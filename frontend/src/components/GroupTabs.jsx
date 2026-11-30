@@ -2,7 +2,7 @@
    상단 메뉴 대신 이 줄에서 모임을 고르고 기능을 오간다. 상단 메뉴 바로 아래(Shell)에서 네 화면에만 보인다.
    - 모임 선택은 이 줄 한 곳에서만 한다 (각 화면의 선택 칸은 없앰). 선택한 모임은 주소의 ?groupId= 로 넘긴다
    - 주소에 모임이 없거나 내 모임이 아니면 내 첫 모임으로 바꿔 둔다 → 네 화면이 항상 같은 모임을 본다 */
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import useMyGroups from '../common/useMyGroups';
 import { useApp } from '../common/store';
@@ -80,16 +80,65 @@ export function GroupSwitcher() {
   if (!GROUP_TAB_PATHS.includes(pathname) || pathname === '/chat' || !my.items.length) return null;
   const gid = params.get('groupId') || '';
   const current = my.items.some(g => String(g.groupId) === gid) ? gid : String(my.items[0].groupId);
-  return <label className="group-tabs-select head-switch">
-    <span className="sr-only">모임 선택</span>
-    <select value={current} onChange={e => nav(`${pathname}?groupId=${e.target.value}`)}>
+  return <GroupPicker items={my.items} current={current} onPick={id => nav(`${pathname}?groupId=${id}`)} />;
+}
+
+/* 모임 선택 드롭다운 — 브라우저 기본 select 는 그룹 제목 아래 모임 이름을 들여쓰기하고 회색으로 칠해서(바꿀 수 없음)
+   앱 디자인에 맞춘 목록으로 직접 그린다 (MOA-105). 그룹 제목·모임 이름 줄을 맞추고, 선택한 모임은 파란 글자 + 체크 */
+function GroupPicker({ items, current, onPick }) {
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef(null);
+  const btnRef = useRef(null);
+  const selected = items.find(g => String(g.groupId) === current);
+
+  // 바깥을 누르거나 Esc 를 누르면 닫는다
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = e => { if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false); };
+    const onKey = e => { if (e.key === 'Escape') { setOpen(false); btnRef.current?.focus(); } };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  // 열면 지금 선택한 모임에 포커스 (키보드로 바로 위아래 이동)
+  useEffect(() => {
+    if (open) boxRef.current?.querySelector('.gp-option.active, .gp-option')?.focus();
+  }, [open]);
+
+  /** 위·아래 화살표로 모임 사이 이동 */
+  const onListKey = e => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const opts = [...boxRef.current.querySelectorAll('.gp-option')];
+    const i = opts.indexOf(document.activeElement);
+    const next = e.key === 'ArrowDown' ? Math.min(i + 1, opts.length - 1) : Math.max(i - 1, 0);
+    opts[next]?.focus();
+  };
+
+  const choose = id => { setOpen(false); if (id !== current) onPick(id); };
+
+  return <div className="gp head-switch" ref={boxRef}>
+    <button ref={btnRef} type="button" className="gp-trigger" aria-haspopup="listbox" aria-expanded={open}
+      aria-label={`모임 선택, 현재 ${selected?.title || ''}`} onClick={() => setOpen(o => !o)}>
+      <span className="gp-trigger-text">{selected?.title || '모임 선택'}</span>
+      <Icon name="down" size={16} />
+    </button>
+    {open && <div className="gp-panel" role="listbox" aria-label="모임 선택" onKeyDown={onListKey}>
       {[['OWNER', '내가 만든 모임'], ['MEMBER', '참여 중인 모임']].map(([role, label]) => {
-        const part = my.items.filter(g => (role === 'OWNER') === (g.role === 'OWNER'));
-        return part.length ? <optgroup key={role} label={label}>
-          {part.map(g => <option key={g.groupId} value={String(g.groupId)}>{g.title}</option>)}
-        </optgroup> : null;
+        const part = items.filter(g => (role === 'OWNER') === (g.role === 'OWNER'));
+        return part.length ? <div key={role} className="gp-group" role="group" aria-label={label}>
+          <div className="gp-group-label" aria-hidden="true">{label}</div>
+          {part.map(g => {
+            const id = String(g.groupId);
+            const on = id === current;
+            return <button key={id} type="button" role="option" aria-selected={on}
+              className={`gp-option ${on ? 'active' : ''}`} onClick={() => choose(id)}>
+              <span className="gp-option-text">{g.title}</span>
+              {on && <Icon name="check" size={16} />}
+            </button>;
+          })}
+        </div> : null;
       })}
-    </select>
-    <Icon name="down" size={16} />
-  </label>;
+    </div>}
+  </div>;
 }

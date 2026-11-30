@@ -186,21 +186,23 @@ export default function LeaderTransferPanel({ groupId }) {
       style={{ marginTop: 16 }}
       aria-busy={loading || sending}
     >
-      <h3>모임장 권한 승계</h3>
+      {/* 제목 줄 오른쪽에 새로고침 (아래 글자와 붙어 보이지 않게, MOA-105) */}
+      <div className="item-head leader-head">
+        <h3>모임장 권한 승계</h3>
+        <button
+          type="button"
+          className="btn small soft"
+          disabled={loading || sending}
+          onClick={load}
+        >
+          {loading ? '조회 중...' : '새로고침'}
+        </button>
+      </div>
 
       <p className="muted">
         승계 대상 회원 수락과 활성 회원 전원 동의가
         완료되면 기존 모임장이 권한을 이전할 수 있습니다.
       </p>
-
-      <button
-        type="button"
-        className="btn soft"
-        disabled={loading || sending}
-        onClick={load}
-      >
-        {loading ? '조회 중...' : '새로고침'}
-      </button>
 
       {error && (
         <p
