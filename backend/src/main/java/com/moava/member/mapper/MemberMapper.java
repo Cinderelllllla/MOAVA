@@ -61,4 +61,16 @@ public interface MemberMapper {
         @Param("signupType") String signupType);
 
     Long lockMember(@Param("memberId") Long memberId);
+
+    List<Long> findActiveTermsIds();
+
+    List<Long> findRequiredTermsIds();
+
+    int insertMemberConsent(
+        @Param("memberId") Long memberId,
+        @Param("termsId") Long termsId,
+        @Param("ipAddrEnc") String ipAddrEnc,
+        @Param("keyVer") int keyVer);
+
+    int updateSynId(@Param("memberId") Long memberId, @Param("synId") String synId);
 }

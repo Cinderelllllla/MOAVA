@@ -93,4 +93,20 @@
                  WHERE MEMBER_ID = #{memberId}
                )
     </insert>
+
+    <select id="countMemberConsents" resultType="int">
+        SELECT COUNT(*)
+          FROM MEMBER_CONSENT
+         WHERE MEMBER_ID = #{memberId}
+    </select>
+
+    <select id="countAgreedCreditAiConsent" resultType="int">
+        SELECT COUNT(*)
+          FROM MEMBER_CONSENT mc
+          JOIN TERMS_POLICY tp
+            ON tp.TERMS_ID = mc.TERMS_ID
+         WHERE mc.MEMBER_ID = #{memberId}
+           AND tp.TERMS_CODE = 'CREDIT_AI_PROFI'
+           AND mc.AGREED_YN = 'Y'
+    </select>
 </mapper>

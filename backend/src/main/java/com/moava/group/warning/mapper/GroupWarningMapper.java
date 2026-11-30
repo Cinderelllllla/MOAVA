@@ -46,4 +46,6 @@ public interface GroupWarningMapper {
     int countUnconfirmedActiveMembers(@Param("groupId") long groupId);
 
     void updateGroupOrderConfirmedYn(@Param("groupId") long groupId, @Param("yn") String yn);
+
+    int resolveOpenOverdueCasesByMember(@Param("groupId") long groupId, @Param("targetMemberId") long targetMemberId);
 }

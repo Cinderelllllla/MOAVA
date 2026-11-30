@@ -24,8 +24,8 @@ public class MemberController {
 
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse signup(@RequestBody SignupRequest request) {
-        return memberService.signup(request);
+    public AuthResponse signup(@RequestBody SignupRequest request, jakarta.servlet.http.HttpServletRequest httpRequest) {
+        return memberService.signup(request, httpRequest == null ? null : httpRequest.getRemoteAddr());
     }
 
     @PostMapping ("/login")
@@ -36,8 +36,7 @@ public class MemberController {
     //정보 조회
     @GetMapping("/me")
     public MemberView me(Authentication authentication) {
-        Long memberId = Long.valueOf(authentication.getName());
-        return memberService.getActiveMember(memberId);
+        return memberService.getActiveMember(getMemberId(authentication));
     }
 
     @GetMapping("/check-email")

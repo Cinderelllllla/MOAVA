@@ -1,5 +1,5 @@
 /* S12 납입 증빙 — 서버에서 모임장 소유 모임과 증빙을 조회·심사 */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../common/store';
 import { useInitialGroupId } from '../common/useInitialGroupId';
@@ -44,6 +44,17 @@ export default function Evidence() {
   const [form, setForm] = useState({ period: currentPeriod(), round: 1, date: todayStr() });
   const [files, setFiles] = useState([]);
   const [redo, setRedo] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [reviewingId, setReviewingId] = useState(null);
+  const [attachmentsByProof, setAttachmentsByProof] = useState({});
+  const objectUrlsRef = useRef([]);
+
+  const revokeAllObjectUrls = () => {
+    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    objectUrlsRef.current = [];
+  };
+
+  useEffect(() => () => revokeAllObjectUrls(), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,9 +82,13 @@ export default function Evidence() {
     (group) => String(group.groupId) === String(selectedGroupId)
   );
   const isOwner = selectedGroup?.role === 'OWNER';   // 승인·보완 요청은 모임장만 (서버도 403으로 막음)
+  const isActiveGroup = selectedGroup?.status === 'ACTIVE';
   const amountInManwon = Number(selectedGroup?.amount || 0) / 10000;
 
   useEffect(() => {
+    revokeAllObjectUrls();
+    setAttachmentsByProof({});
+
     if (!selectedGroup) {
       setItems([]);
       setProofsError('');
@@ -82,7 +97,6 @@ export default function Evidence() {
     }
 
     let cancelled = false;
-    const objectUrls = [];
     setItems([]);
     setProofsError('');
     setProofsLoading(true);
@@ -90,37 +104,15 @@ export default function Evidence() {
     async function loadProofs() {
       try {
         const list = await proofs.fetchProofsFromServer(selectedGroup.groupId);
-        const detailed = await Promise.all(list.map(async (proof) => {
-          const detail = await proofs.fetchProofDetailFromServer(selectedGroup.groupId, proof.id);
-          const files = await Promise.all((detail.files || []).map(async (file) => {
-            const blob = await proofs.fetchProofFileFromServer(
-              selectedGroup.groupId,
-              proof.id,
-              file.fileId
-            );
-            const url = URL.createObjectURL(blob);
-            if (cancelled) {
-              URL.revokeObjectURL(url);
-              return { ...file, url: '' };
-            }
-            objectUrls.push(url);
-            return { ...file, url };
-          }));
-
-          return {
+        if (!cancelled) {
+          const normalized = (list || []).map((proof) => ({
             ...proof,
-            memberName: detail.memberName || proof.memberName,
-            reviewMemo: detail.reviewMemo || proof.reviewMemo,
-            resubmitCount: detail.resubmitCount ?? proof.resubmitCount,
-            status: STATUS_FROM_BE[detail.status] || detail.status || proof.status,
-            files,
-          };
-        }));
-
-        if (!cancelled) setItems(detailed.reverse());
+            status: STATUS_FROM_BE[proof.status] || proof.status,
+            files: proof.files || [],
+          }));
+          setItems(normalized.reverse());
+        }
       } catch (error) {
-        objectUrls.forEach((url) => URL.revokeObjectURL(url));
-        objectUrls.length = 0;
         if (!cancelled) {
           setProofsError(error.message || '증빙 목록을 불러오지 못했습니다.');
         }
@@ -132,26 +124,86 @@ export default function Evidence() {
     void loadProofs();
     return () => {
       cancelled = true;
-      objectUrls.forEach((url) => URL.revokeObjectURL(url));
+      revokeAllObjectUrls();
     };
   }, [selectedGroup?.groupId, refresh]);
 
-  const review = (proof, decision, reviewMemo = '') => run(async () => {
-    await proofs.reviewProofOnServer(
-      selectedGroup.groupId,
-      proof.id,
-      decision,
-      reviewMemo
-    );
-    setRefresh((current) => current + 1);
-  }, decision === 'CONFIRMED' ? '납입을 승인했어요.' : '보완 요청을 보냈어요.');
+  const loadAttachments = async (proof) => {
+    if (!selectedGroup) return;
+    const current = attachmentsByProof[proof.id];
+    if (current?.loading || current?.loaded) return;
+
+    setAttachmentsByProof((prev) => ({
+      ...prev,
+      [proof.id]: { loading: true, loaded: false, files: [], error: '' },
+    }));
+
+    try {
+      const detail = await proofs.fetchProofDetailFromServer(selectedGroup.groupId, proof.id);
+      const loadedFiles = await Promise.all((detail.files || []).map(async (file) => {
+        const blob = await proofs.fetchProofFileFromServer(
+          selectedGroup.groupId,
+          proof.id,
+          file.fileId
+        );
+        const url = URL.createObjectURL(blob);
+        objectUrlsRef.current.push(url);
+        return { ...file, url };
+      }));
+
+      setItems((prev) => prev.map((item) => (
+        item.id === proof.id
+          ? {
+            ...item,
+            memberName: detail.memberName || item.memberName,
+            reviewMemo: detail.reviewMemo || item.reviewMemo,
+            resubmitCount: detail.resubmitCount ?? item.resubmitCount,
+            status: STATUS_FROM_BE[detail.status] || detail.status || item.status,
+          }
+          : item
+      )));
+
+      setAttachmentsByProof((prev) => ({
+        ...prev,
+        [proof.id]: { loading: false, loaded: true, files: loadedFiles, error: '' },
+      }));
+    } catch (error) {
+      setAttachmentsByProof((prev) => ({
+        ...prev,
+        [proof.id]: {
+          loading: false,
+          loaded: false,
+          files: [],
+          error: error?.message || '첨부 파일을 불러오지 못했습니다.',
+        },
+      }));
+    }
+  };
+
+  const review = async (proof, decision, reviewMemo = '') => {
+    if (reviewingId != null) return;
+    setReviewingId(proof.id);
+    try {
+      await run(async () => {
+        await proofs.reviewProofOnServer(
+          selectedGroup.groupId,
+          proof.id,
+          decision,
+          reviewMemo
+        );
+        setRefresh((current) => current + 1);
+      }, decision === 'CONFIRMED' ? '납입을 승인했어요.' : '보완 요청을 보냈어요.');
+    } finally {
+      setReviewingId(null);
+    }
+  };
 
   // 보완 요청 사유는 그 증빙 아래 입력칸으로 받는다 (브라우저 기본 팝업 대신, MOA-105)
   const [revision, setRevision] = useState({ id: null, memo: '' });
   const requestRevision = (proof) => setRevision({ id: proof.id, memo: '' });
   const sendRevision = (proof) => {
     const memo = revision.memo.trim();
-    if (!memo) return;
+    if (!memo || reviewingId != null) return;
     setRevision({ id: null, memo: '' });
     void review(proof, 'REVISION', memo);
   };
@@ -207,16 +259,22 @@ export default function Evidence() {
 
   const submitProof = async (event) => {
     event.preventDefault();
-    const result = await run(
-      () => redo
-        ? proofs.resubmitProofOnServer(selectedGroup.groupId, redo.id, form.date, files)
-        : proofs.registerProofOnServer(selectedGroup.groupId, selectedGroup, form, files),
-      redo ? '보완 증빙을 재제출했어요.' : '증빙이 등록됐어요.'
-    );
-    if (result.ok) {
-      setFiles([]);
-      setRedo(null);
-      setRefresh((current) => current + 1);
+    if (submitting || !isActiveGroup) return;
+    setSubmitting(true);
+    try {
+      const result = await run(
+        () => redo
+          ? proofs.resubmitProofOnServer(selectedGroup.groupId, redo.id, form.date, files)
+          : proofs.registerProofOnServer(selectedGroup.groupId, selectedGroup, form, files),
+        redo ? '보완 증빙을 재제출했어요.' : '증빙이 등록됐어요.'
+      );
+      if (result.ok) {
+        setFiles([]);
+        setRedo(null);
+        setRefresh((current) => current + 1);
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -304,22 +362,28 @@ export default function Evidence() {
                 </div>
                 {selectedGroup.status === 'RECRUITING' && (
                   <p className="info mini" style={{ marginBottom: 10 }}>
-                    아직 <b>모집 중</b>인 모임이에요. 모임장이 모집을 마감(정원의 절반 이상)하거나 정원이 채워져 운영이 시작된 뒤 납입 증빙을 등록할 수 있어요.
+                    아직 <b>모집 중</b>인 모임이에요. 모임 대표 계좌 소유 인증을 완료하고 모집이 마감되어 운영이 시작된 뒤 납입 증빙을 등록할 수 있어요.
+                  </p>
+                )}
+                {selectedGroup.status !== 'RECRUITING' && !isActiveGroup && (
+                  <p className="info mini" style={{ marginBottom: 10 }}>
+                    현재 모임 상태(<b>{selectedGroup.status}</b>)에서는 납입 증빙을 등록할 수 없어요.
                   </p>
                 )}
                 <p className="muted mini">
                   약정액(매월 {selectedGroup.payDay}일 · {won(amountInManwon)})에 맞는 증빙만 등록할 수 있습니다.
                 </p>
-                <button className="btn primary" disabled={!files.length || selectedGroup.status === 'RECRUITING'}>
-                  {redo ? '보완 증빙 재제출' : '증빙 등록'}
+                <button className="btn primary" disabled={submitting || !files.length || !isActiveGroup}>
+                  {submitting ? '처리 중...' : (redo ? '보완 증빙 재제출' : '증빙 등록')}
                 </button>
                 {redo && <button
                   type="button"
                   className="btn soft"
+                  disabled={submitting}
                   onClick={() => setRedo(null)}
                 >재제출 취소</button>}
               </form>
-              {proofsLoading ? <p className="muted section">증빙 목록과 첨부 파일을 불러오는 중입니다.</p>
+              {proofsLoading ? <p className="muted section">증빙 목록을 불러오는 중입니다.</p>
                 : proofsError ? <p className="warning section" role="alert">
                   {proofsError}{' '}
                   <button type="button" className="btn small soft" onClick={() => setRefresh((current) => current + 1)}>
@@ -329,7 +393,9 @@ export default function Evidence() {
                   : items.length === 0 ? <Empty>이 모임에 등록된 납입 증빙이 없습니다.</Empty>
                     : <div className="section">
                       <h2>증빙 목록 · {selectedGroup?.title}</h2>
-                      {items.map((proof) => (
+                      {items.map((proof) => {
+                        const att = attachmentsByProof[proof.id];
+                        return (
                         <div className="list-item" key={proof.id}>
                           <div className="item-head">
                             <b>{proof.period || '귀속 월 미지정'}월분 · {proof.round}회차 · {proof.memberName}</b>
@@ -342,22 +408,39 @@ export default function Evidence() {
                             {proof.resubmitCount > 0 && ` · 재제출 ${proof.resubmitCount}회`}
                           </p>
                           {proof.reviewMemo && <p className="warning mini">보완 사유: {proof.reviewMemo}</p>}
-                          {proof.files.map((file) => file.url && (
-                            file.mimeType === 'application/pdf'
-                              ? <a
-                                className="pdf-proof-link"
-                                href={file.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                key={file.fileId}
-                              >PDF 증빙 보기</a>
-                              : <ProofAttachment key={file.fileId} data={file.url} />
-                          ))}
+                          <div className="actions" style={{ marginTop: 6, marginBottom: 6 }}>
+                            {!att?.loaded && (
+                              <button
+                                type="button"
+                                className="btn small soft"
+                                disabled={att?.loading}
+                                onClick={() => void loadAttachments(proof)}
+                              >
+                                {att?.loading ? '첨부파일 불러오는 중...' : '첨부파일 보기'}
+                              </button>
+                            )}
+                            {att?.error && <span className="warning mini">{att.error}</span>}
+                          </div>
+                          {att?.loaded && (att.files.length === 0
+                            ? <p className="muted mini">첨부 파일이 없습니다.</p>
+                            : att.files.map((file) => file.url && (
+                              file.mimeType === 'application/pdf'
+                                ? <a
+                                  className="pdf-proof-link"
+                                  href={file.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  key={file.fileId}
+                                >PDF 증빙 보기</a>
+                                : <ProofAttachment key={file.fileId} data={file.url} />
+                            ))
+                          )}
                           {proof.status === '보완 요청' &&
                             Number(proof.memberId) === getAccessTokenMemberId() && (
                               <button
                                 type="button"
                                 className="btn small primary"
+                                disabled={submitting}
                                 onClick={() => {
                                   setRedo(proof);
                                   setForm((current) => ({
@@ -375,22 +458,25 @@ export default function Evidence() {
                             <button
                               type="button"
                               className="btn small primary"
+                              disabled={reviewingId != null}
                               onClick={() => void review(proof, 'CONFIRMED')}
-                            >납입 승인</button>
+                            >{reviewingId === proof.id ? '처리 중...' : '납입 승인'}</button>
                             <button
                               type="button"
                               className="btn small soft"
+                              disabled={reviewingId != null}
                               onClick={() => requestRevision(proof)}
                             >보완 요청</button>
                           </div>}
                           {revision.id === proof.id && <form className="revision-form" onSubmit={(e) => { e.preventDefault(); sendRevision(proof); }}>
                             <input className="control" autoFocus maxLength={200} placeholder="보완 요청 사유 (예: 입금자명 불일치, 금액 식별 불가)"
                               aria-label="보완 요청 사유" value={revision.memo} onChange={(e) => setRevision(r => ({ ...r, memo: e.target.value }))} />
-                            <button type="submit" className="btn small primary" disabled={!revision.memo.trim()}>보내기</button>
-                            <button type="button" className="btn small soft" onClick={() => setRevision({ id: null, memo: '' })}>취소</button>
+                            <button type="submit" className="btn small primary" disabled={reviewingId != null || !revision.memo.trim()}>보내기</button>
+                            <button type="button" className="btn small soft" disabled={reviewingId != null} onClick={() => setRevision({ id: null, memo: '' })}>취소</button>
                           </form>}
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>}
             </>}
     </Card>

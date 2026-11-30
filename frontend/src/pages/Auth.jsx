@@ -7,7 +7,7 @@
  * 기존 MOAVA 디자인 유지
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Link,
   Navigate,
@@ -224,6 +224,10 @@ export function Login() {
 
       <a
           href="/api/auth/social/kakao/authorize"
+          onClick={() => {
+            if (returnPath) sessionStorage.setItem('MOAVA_OAUTH_RETURN', returnPath);
+            else sessionStorage.removeItem('MOAVA_OAUTH_RETURN');
+          }}
           className="btn"
           style={{
               background: '#FEE500',
@@ -236,6 +240,10 @@ export function Login() {
 
       <a
           href="/api/auth/social/naver/authorize"
+          onClick={() => {
+            if (returnPath) sessionStorage.setItem('MOAVA_OAUTH_RETURN', returnPath);
+            else sessionStorage.removeItem('MOAVA_OAUTH_RETURN');
+          }}
           className="btn"
           style={{
               background: '#03C75A',
@@ -248,6 +256,10 @@ export function Login() {
 
       <a
           href="/api/auth/social/google/authorize"
+          onClick={() => {
+            if (returnPath) sessionStorage.setItem('MOAVA_OAUTH_RETURN', returnPath);
+            else sessionStorage.removeItem('MOAVA_OAUTH_RETURN');
+          }}
           className="btn"
           style={{
               background: '#FFFFFF',
@@ -298,8 +310,22 @@ export function Signup() {
     termsAgreed: false,
     privacyAgreed: false
   });
-
+  const [termsList, setTermsList] = useState([]);
+  const [agreedTermsIds, setAgreedTermsIds] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/auth/social/terms')
+      .then(res => (res.ok ? res.json() : []))
+      .then(data => {
+        if (alive && Array.isArray(data) && data.length > 0) {
+          setTermsList(data);
+        }
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   const { hasInviteTarget, query: q, returnPath } = resolveInviteReturn(searchParams);
 
@@ -310,20 +336,36 @@ export function Signup() {
     }));
   };
 
+  const toggleTerm = (termsId, checked) => {
+    setAgreedTermsIds(prev => (
+      checked
+        ? Array.from(new Set([...prev, termsId]))
+        : prev.filter(id => id !== termsId)
+    ));
+  };
+
+  const requiredTerms = termsList.filter(t => t.requiredYn === 'Y');
+  const allRequiredTermsChecked = termsList.length > 0
+    ? requiredTerms.every(t => agreedTermsIds.includes(t.termsId))
+    : (f.termsAgreed && f.privacyAgreed);
+
   const submit = async e => {
     e.preventDefault();
 
     if (submitting) return;
 
-    if (!f.termsAgreed || !f.privacyAgreed) {
+    if (!allRequiredTermsChecked) {
       return;
     }
 
     setSubmitting(true);
 
     try {
+      const payload = termsList.length > 0
+        ? { ...f, termsAgreed: true, privacyAgreed: true, agreedTermsIds }
+        : f;
       const r = await run(() =>
-        auth.signupWithServer(f)
+        auth.signupWithServer(payload)
       );
 
       if (r.ok) {
@@ -416,42 +458,72 @@ export function Signup() {
           }
         />
 
-        <label className="checkline">
-          <input
-            type="checkbox"
-            required
-            checked={f.termsAgreed}
-            onChange={e =>
-              setF(prev => ({
-                ...prev,
-                termsAgreed: e.target.checked
-              }))
-            }
-          />
+        {termsList.length > 0 ? (
+          <>
+            <label className="checkline">
+              <input
+                type="checkbox"
+                checked={termsList.every(t => agreedTermsIds.includes(t.termsId))}
+                onChange={e =>
+                  setAgreedTermsIds(e.target.checked ? termsList.map(t => t.termsId) : [])
+                }
+              />
+              <span>전체 약관에 동의합니다.</span>
+            </label>
+            {termsList.map(term => (
+              <label key={term.termsId} className="checkline">
+                <input
+                  type="checkbox"
+                  required={term.requiredYn === 'Y'}
+                  checked={agreedTermsIds.includes(term.termsId)}
+                  onChange={e => toggleTerm(term.termsId, e.target.checked)}
+                />
+                <span>
+                  {term.title} ({term.requiredYn === 'Y' ? '필수' : '선택'})
+                </span>
+              </label>
+            ))}
+          </>
+        ) : (
+          <>
+            <label className="checkline">
+              <input
+                type="checkbox"
+                required
+                checked={f.termsAgreed}
+                onChange={e =>
+                  setF(prev => ({
+                    ...prev,
+                    termsAgreed: e.target.checked
+                  }))
+                }
+              />
 
-          <span>
-            서비스 이용약관에 동의합니다. (필수)
-          </span>
-        </label>
+              <span>
+                서비스 이용약관에 동의합니다. (필수)
+              </span>
+            </label>
 
-        <label className="checkline">
-          <input
-            type="checkbox"
-            required
-            checked={f.privacyAgreed}
-            onChange={e =>
-              setF(prev => ({
-                ...prev,
-                privacyAgreed: e.target.checked
-              }))
-            }
-          />
+            <label className="checkline">
+              <input
+                type="checkbox"
+                required
+                checked={f.privacyAgreed}
+                onChange={e =>
+                  setF(prev => ({
+                    ...prev,
+                    privacyAgreed: e.target.checked
+                  }))
+                }
+              />
 
-          <span>
-            개인정보 수집·이용에 동의합니다.
-            (필수 · 연락처는 암호화 저장)
-          </span>
-        </label>
+              <span>
+                개인정보 수집·이용에 동의합니다.
+                (필수 · 연락처는 암호화 저장)
+              </span>
+            </label>
+          </>
+        )}
 
         <button
           className="btn primary"

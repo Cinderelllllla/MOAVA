@@ -210,6 +210,7 @@ public class DissolutionService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "모임 상태가 변경되어 해산을 승인할 수 없습니다.");
         }
         dissolutionMapper.retireGroupAccounts(groupId);
+        dissolutionMapper.resolveOpenOverdueCasesByGroup(groupId);
 
         // 3) 전 회원 해산 완료 및 정산 안내 인앱 알림 발송
         //    (이미 지급된 곗돈과 중도 탈퇴 정산 내역이 반영되지 않은 단순 1/N 금액을 환급액처럼 노출하지 않는다.)

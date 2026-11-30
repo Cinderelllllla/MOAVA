@@ -323,6 +323,15 @@
         WHERE GROUP_ID = #{groupId}
     </update>
 
+    <update id="resolveOpenOverdueCasesByMember">
+        UPDATE OVERDUE_CASE
+        SET STATUS = 'RESOLVED',
+            RESOLVED_AT = SYSDATE
+        WHERE GROUP_ID = #{groupId}
+          AND MEMBER_ID = #{memberId}
+          AND STATUS != 'RESOLVED'
+    </update>
+
     <!-- 신청자 제외 나머지 ACTIVE 회원 ID 목록 조회 -->
     <select id="selectOtherActiveMemberIds" resultType="long">
         SELECT MEMBER_ID

@@ -198,6 +198,14 @@
           AND ACCOUNT_STATUS IN ('CURRENT', 'PENDING')
     </update>
 
+    <update id="resolveOpenOverdueCasesByGroup">
+        UPDATE OVERDUE_CASE
+        SET STATUS = 'RESOLVED',
+            RESOLVED_AT = SYSDATE
+        WHERE GROUP_ID = #{groupId}
+          AND STATUS != 'RESOLVED'
+    </update>
+
     <!-- 2. [승인 검증] 미종결 증빙(STATUS != 'CONFIRMED') 건수 카운트 -->
     <select id="countUnconfirmedProofs" resultType="int">
         SELECT COUNT(*)

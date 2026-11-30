@@ -47,6 +47,11 @@ public interface OverdueMapper {
                              @Param("from") String from,
                              @Param("to") String to);
 
+    // 다중 월 연체 시 해당 건 외 잔여 미해소 채팅 제한(RESTRICTED) 건수 조회
+    int countOtherRestrictedCases(@Param("groupId") Long groupId,
+                                  @Param("memberId") Long memberId,
+                                  @Param("excludeCaseId") Long excludeCaseId);
+
     // 제재 이력 번호 미리 받기 (감사 로그에 'SANCTION #번호'로 남기려고)
     Long nextSanctionId();
 

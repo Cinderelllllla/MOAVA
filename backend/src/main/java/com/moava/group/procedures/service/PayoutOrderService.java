@@ -3,6 +3,8 @@ package com.moava.group.procedures.service;
 import com.moava.group.procedures.dto.PayoutOrderDTO;
 import com.moava.group.procedures.mapper.PayoutOrderMapper;
 import com.moava.group.search.event.GroupSearchSyncEvent;
+import com.moava.notification.common.domain.NotifType;
+import com.moava.notification.common.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -19,15 +21,25 @@ public class PayoutOrderService {
 
     private final PayoutOrderMapper payoutOrderMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final NotificationService notificationService;
 
     @Autowired
-    public PayoutOrderService(PayoutOrderMapper payoutOrderMapper, ApplicationEventPublisher eventPublisher) {
+    public PayoutOrderService(
+            PayoutOrderMapper payoutOrderMapper,
+            ApplicationEventPublisher eventPublisher,
+            NotificationService notificationService
+    ) {
         this.payoutOrderMapper = payoutOrderMapper;
         this.eventPublisher = eventPublisher;
+        this.notificationService = notificationService;
+    }
+
+    public PayoutOrderService(PayoutOrderMapper payoutOrderMapper, ApplicationEventPublisher eventPublisher) {
+        this(payoutOrderMapper, eventPublisher, null);
     }
 
     public PayoutOrderService(PayoutOrderMapper payoutOrderMapper) {
-        this(payoutOrderMapper, null);
+        this(payoutOrderMapper, null, null);
     }
     /**
      * 신청·동의 현황 목록 조회 (AI 제안 회차 포함)
@@ -94,6 +106,9 @@ public class PayoutOrderService {
         // 2. [AI 제안] 모임원 연체 확률 내림차순 추천 회차 조회 (AI_SUGGESTED_ROUND)
         Integer aiSuggestedRound = payoutOrderMapper.selectAiSuggestedRound(groupId, memberId);
 
+        Long ownerId = groupInfo.get("OWNER_ID") instanceof Number n ? n.longValue() : null;
+        String groupTitle = groupInfo.get("TITLE") != null ? String.valueOf(groupInfo.get("TITLE")) : ("모임 #" + groupId);
+
         if (existingReq != null) {
             String currentStatus = (String) existingReq.get("STATUS");
 
@@ -103,6 +118,15 @@ public class PayoutOrderService {
                 payoutOrderMapper.deleteConsentsByRequestId(excludeRequestId);
                 payoutOrderMapper.insertAuditLog(groupId, memberId, "ORDER_REQUEST",
                         "수령 순서 신청 수정: " + roundNo + "회차");
+                if (notificationService != null && ownerId != null && !ownerId.equals(memberId)) {
+                    notificationService.notifyMember(ownerId, NotifType.ORDER_REQUEST, excludeRequestId, Map.of(
+                            "member", "모임원",
+                            "group", groupTitle,
+                            "round", roundNo,
+                            "stage", "수정",
+                            "groupId", groupId
+                    ));
+                }
                 return "기존 신청 건이 수정되었습니다.";
             }
         }
@@ -111,6 +135,15 @@ public class PayoutOrderService {
         payoutOrderMapper.insertPayoutRequest(groupId, memberId, roundNo, cleanReason, aiSuggestedRound);
         payoutOrderMapper.insertAuditLog(groupId, memberId, "ORDER_REQUEST",
                 "수령 순서 신규 신청: " + roundNo + "회차");
+        if (notificationService != null && ownerId != null && !ownerId.equals(memberId)) {
+            notificationService.notifyMember(ownerId, NotifType.ORDER_REQUEST, groupId, Map.of(
+                    "member", "모임원",
+                    "group", groupTitle,
+                    "round", roundNo,
+                    "stage", "신청",
+                    "groupId", groupId
+            ));
+        }
         return "수령 순서 신청이 완료되었습니다.";
     }
 

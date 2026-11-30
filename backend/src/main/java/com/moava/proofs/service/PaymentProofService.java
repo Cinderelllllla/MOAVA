@@ -15,6 +15,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
@@ -25,6 +27,8 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class PaymentProofService {
+
+    private static final DateTimeFormatter YM_FMT = DateTimeFormatter.ofPattern("yyyyMM");
 
     private final PaymentProofMapper paymentProofMapper;
     private final NotificationService notificationService;
@@ -58,10 +62,11 @@ public class PaymentProofService {
         // 3. 참여 회원만 (REQ-SEC-04 서버 재검증)
         proofAccessChecker.checkActiveMember(req.getGroupId(), memberId, "참여 회원만 증빙을 등록할 수 있습니다.");
 
-        // 4. 회차 범위 1 ~ MONTHS
+        // 4. 회차 범위 1 ~ MONTHS 및 귀속 월(payMonth) 대응 검증
         if (req.getRoundNo() < 1 || req.getRoundNo() > group.getMonths()) {
             throw badRequest("납입 회차는 1 ~ " + group.getMonths() + " 사이여야 합니다.");
         }
+        validateRoundPayMonth(group, req.getRoundNo(), req.getPayMonth());
 
         // 5. 약정액 일치 (F22-02)
         if (!req.getAmount().equals(group.getAmount())) {
@@ -184,6 +189,20 @@ public class PaymentProofService {
         }
         notificationService.notifyMember(group.getOwnerId(), NotifType.PROOF_PENDING, proofId,
                 Map.of("group", group.getTitle(), "groupId", group.getGroupId()));
+    }
+
+    private void validateRoundPayMonth(ProofGroupDto group, int roundNo, String payMonth) {
+        if (group.getStartedAt() == null || group.getPayDay() == null || group.getPayDay() < 1) {
+            return;
+        }
+        YearMonth startYm = YearMonth.from(group.getStartedAt());
+        int clampedDay = Math.min(group.getPayDay(), startYm.lengthOfMonth());
+        LocalDate startMonthDue = startYm.atDay(clampedDay);
+        YearMonth firstYm = !startMonthDue.isBefore(group.getStartedAt()) ? startYm : startYm.plusMonths(1);
+        String expectedPayMonth = firstYm.plusMonths(roundNo - 1L).format(YM_FMT);
+        if (!expectedPayMonth.equals(payMonth)) {
+            throw badRequest(roundNo + "회차의 납입 귀속 월은 " + expectedPayMonth + "이어야 합니다.");
+        }
     }
 
     private ResponseStatusException badRequest(String message) {

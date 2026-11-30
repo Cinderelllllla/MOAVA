@@ -139,6 +139,14 @@ public interface GroupJoinRequestMapper {
             @Param("groupId") Long groupId
     );
 
+    int countVerifiedCurrentAccount(
+            @Param("groupId") Long groupId
+    );
+
+    int expirePendingRequestsOnClose(
+            @Param("groupId") Long groupId
+    );
+
     List<Map<String, Object>> findPendingRequestsForClose(
             @Param("groupId") Long groupId
     );

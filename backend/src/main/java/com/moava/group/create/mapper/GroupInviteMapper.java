@@ -4,6 +4,8 @@ import com.moava.group.create.dto.GroupInviteResponse;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.Map;
+
 @Mapper
 public interface GroupInviteMapper {
 
@@ -11,8 +13,8 @@ public interface GroupInviteMapper {
             @Param("inviteCode") String inviteCode
     );
 
-    // [F18 추가] 모임장 권한 확인 후 초대 토큰 조회
-    String findInviteCodeForOwner(
+    // [L-11] 모임장 권한 확인 후 초대 메타(inviteCode, visibility, status) 조회
+    Map<String, Object> findOwnerInviteMeta(
             @Param("groupId") Long groupId,
             @Param("ownerId") Long ownerId
     );

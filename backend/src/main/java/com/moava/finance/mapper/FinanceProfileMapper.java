@@ -39,4 +39,10 @@ public interface FinanceProfileMapper {
 
     /** 최신 RISK_SCORE 1건을 FALLBACK_YN='Y' 로 복사 INSERT (ML 장애 대체값 PREVIOUS). 기록이 없으면 0건 */
     int insertRiskScoreCopyOfLatest(@Param("memberId") long memberId);
+
+    /** 회원의 약관 동의 이력 존재 여부 */
+    int countMemberConsents(@Param("memberId") long memberId);
+
+    /** 회원의 CREDIT_AI_PROFI 약관 동의(AGREED_YN='Y') 건수 */
+    int countAgreedCreditAiConsent(@Param("memberId") long memberId);
 }

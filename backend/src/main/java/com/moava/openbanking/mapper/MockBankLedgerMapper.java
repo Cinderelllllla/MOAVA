@@ -234,12 +234,13 @@ public interface MockBankLedgerMapper {
             FROM GYE_GROUP g
             INNER JOIN GYE_MEMBER gm
               ON gm.GROUP_ID = g.GROUP_ID
-            LEFT JOIN GYE_ACCOUNT ga
+            INNER JOIN GYE_ACCOUNT ga
               ON ga.GROUP_ID = g.GROUP_ID
              AND ga.ACCOUNT_STATUS = 'CURRENT'
+             AND ga.VERIFY_STATUS = 'VERIFIED'
             WHERE gm.MEMBER_ID = #{memberId}
               AND gm.STATUS = 'ACTIVE'
-              AND g.STATUS IN ('RECRUITING', 'ACTIVE')
+              AND g.STATUS = 'ACTIVE'
             ORDER BY g.CREATED_AT DESC
             """)
     List<MockBankDto.MemberGroupInfo> findMemberActiveGroups(@Param("memberId") Long memberId);

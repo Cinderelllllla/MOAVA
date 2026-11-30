@@ -58,6 +58,7 @@ class GroupRecruitmentCloseTest {
     void closeRecruitment_succeedsAtHalfCapacityAndRejectsPendingRequests() {
         when(mapper.lockGroup(GROUP_ID)).thenReturn(groupRow("RECRUITING", 6));
         when(mapper.countCurrentMembers(GROUP_ID)).thenReturn(3);
+        when(mapper.countVerifiedCurrentAccount(GROUP_ID)).thenReturn(1);
         when(mapper.closeRecruitment(GROUP_ID)).thenReturn(1);
         when(mapper.findPendingRequestsForClose(GROUP_ID)).thenReturn(List.of(
                 Map.of("JOIN_REQUEST_ID", PENDING_REQUEST_ID, "MEMBER_ID", PENDING_MEMBER_ID)
@@ -85,6 +86,21 @@ class GroupRecruitmentCloseTest {
                 eq(GROUP_ID), eq(OWNER_ID), isNull(), eq("RECRUIT_CLOSE"),
                 contains("3/6명"));
         verify(eventPublisher).publishEvent(any(GroupSearchSyncEvent.class));
+    }
+
+    @Test
+    @DisplayName("수동 마감: 대표 계좌 미인증 상태면 예외 발생")
+    void closeRecruitment_rejectsUnverifiedAccount() {
+        when(mapper.lockGroup(GROUP_ID)).thenReturn(groupRow("RECRUITING", 6));
+        when(mapper.countCurrentMembers(GROUP_ID)).thenReturn(3);
+        when(mapper.countVerifiedCurrentAccount(GROUP_ID)).thenReturn(0);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> service.closeRecruitment(GROUP_ID, OWNER_ID));
+
+        assertEquals(true, ex.getMessage().contains("계좌 소유 인증"));
+        verify(mapper, never()).closeRecruitment(anyLong());
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test
@@ -134,6 +150,7 @@ class GroupRecruitmentCloseTest {
         when(mapper.approveJoinRequest(GROUP_ID, REQUEST_ID, OWNER_ID)).thenReturn(1);
         when(mapper.insertApprovedMember(GROUP_ID, MEMBER_ID)).thenReturn(1);
         when(mapper.insertAuditLog(eq(GROUP_ID), eq(OWNER_ID), any(), anyString(), anyString())).thenReturn(1);
+        when(mapper.countVerifiedCurrentAccount(GROUP_ID)).thenReturn(1);
         when(mapper.closeRecruitment(GROUP_ID)).thenReturn(1);
         when(mapper.findPendingRequestsForClose(GROUP_ID)).thenReturn(List.of(
                 Map.of("JOIN_REQUEST_ID", PENDING_REQUEST_ID, "MEMBER_ID", PENDING_MEMBER_ID)

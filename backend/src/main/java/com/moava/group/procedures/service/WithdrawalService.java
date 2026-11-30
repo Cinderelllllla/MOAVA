@@ -446,6 +446,7 @@ public class WithdrawalService {
         // 2-1) 탈퇴 회원의 미확정 수령 순서 신청·승계 요청 정리 및 잔여 전원 순서 확정 시 ORDER_CONFIRMED_YN 동기화
         withdrawalMapper.rejectOpenPayoutRequestsByMember(groupId, applicantId);
         withdrawalMapper.cancelPendingLeaderTransferForMember(groupId, applicantId);
+        withdrawalMapper.resolveOpenOverdueCasesByMember(groupId, applicantId);
         if (withdrawalMapper.countActiveMembers(groupId) > 0
                 && withdrawalMapper.countUnconfirmedActiveMembers(groupId) == 0) {
             withdrawalMapper.updateGroupOrderConfirmedYn(groupId, "Y");

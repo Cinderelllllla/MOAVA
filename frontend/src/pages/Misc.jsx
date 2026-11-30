@@ -189,12 +189,29 @@ export function Account() {
 
   const parsedRegion = parseRegionFromServer(user?.regionSido, user?.regionSigungu, user?.regionDong);
 
+  // 서버(/api/auth/me)에서 내려준 전화번호를 로컬 state 로 유지해 수정 시 재입력을 강제하지 않는다.
+  const [serverPhone, setServerPhone] = useState(user?.phone || '');
+
+  useEffect(() => {
+    let alive = true;
+    auth.refreshMe()
+      .then(me => {
+        if (alive && me?.phone) {
+          setServerPhone(me.phone);
+          // 수정 폼이 이미 열려 있고 전화번호가 비어 있으면 채워 넣는다.
+          setForm(prev => (prev.phone ? prev : { ...prev, phone: me.phone }));
+        }
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
   const buildInitialForm = () => {
     const r = parseRegionFromServer(user?.regionSido, user?.regionSigungu, user?.regionDong);
     return {
       name: user?.name || '',
       email: user?.email || '',
-      phone: '',
+      phone: serverPhone || user?.phone || '',
       regionSido: r.sido,
       regionSigungu: r.sigungu,
       regionDong: r.dong
@@ -280,7 +297,7 @@ export function Account() {
           }
         />
       </div>
-      <p className="info mini">전화번호는 암호화되어 서버에 저장됩니다. 수정 시 전화번호를 다시 입력해주세요.</p>
+      <p className="info mini">전화번호는 암호화되어 서버에 저장됩니다.</p>
       <div className="actions">
         <button className="btn primary" type="submit" disabled={saving}>{saving ? '저장 중...' : '수정 완료'}</button>
         <button className="btn soft" type="button" onClick={cancelUpdate} disabled={saving}>취소</button>

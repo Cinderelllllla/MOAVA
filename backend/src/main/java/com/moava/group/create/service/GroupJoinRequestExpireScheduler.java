@@ -13,7 +13,7 @@ import java.util.List;
 @ConditionalOnProperty(
         name = "moava.group.join-request.expire.enabled",
         havingValue = "true",
-        matchIfMissing = false
+        matchIfMissing = true
 )
 public class GroupJoinRequestExpireScheduler {
 

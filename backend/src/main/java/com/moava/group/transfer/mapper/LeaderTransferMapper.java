@@ -15,6 +15,10 @@ public interface LeaderTransferMapper {
             @Param("groupId") Long groupId
     );
 
+    Map<String, Object> findGroup(
+            @Param("groupId") Long groupId
+    );
+
     Map<String, Object> findPending(
             @Param("groupId") Long groupId
     );

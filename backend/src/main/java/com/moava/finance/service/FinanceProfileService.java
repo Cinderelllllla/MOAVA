@@ -5,8 +5,11 @@ import com.moava.finance.dto.FinanceProfileRow;
 import com.moava.finance.dto.FinanceProfileUpsertRequest;
 import com.moava.finance.dto.RiskScoreRow;
 import com.moava.finance.mapper.FinanceProfileMapper;
+import com.moava.notification.common.domain.NotifType;
+import com.moava.notification.common.service.NotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,9 +32,16 @@ public class FinanceProfileService {
     private static final Set<String> VALID_TIERS = RiskPolicy.TIERS;
 
     private final FinanceProfileMapper mapper;
+    private final NotificationService notificationService;
 
     public FinanceProfileService(FinanceProfileMapper mapper) {
+        this(mapper, null);
+    }
+
+    @Autowired
+    public FinanceProfileService(FinanceProfileMapper mapper, NotificationService notificationService) {
         this.mapper = mapper;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -78,7 +88,13 @@ public class FinanceProfileService {
 
         boolean consent = Boolean.TRUE.equals(req.consent());
         if (!consent) {
-            throw new FinanceException(HttpStatus.BAD_REQUEST, "CONSENT_REQUIRED", "금융정보 분석 이용에 동의해 주세요.");
+            FinanceProfileRow existing = mapper.selectProfile(memberId);
+            if (existing == null) {
+                throw new FinanceException(HttpStatus.BAD_REQUEST, "CONSENT_REQUIRED", "금융정보 분석 이용에 동의해 주세요.");
+            }
+            int step = req.journeyStep() != null ? validateStep(req.journeyStep()) : clampStep(existing.journeyStep());
+            mapper.upsertProfile(memberId, income, fixedExp, variableExp, saving, reserve, goalAmount, "N", step);
+            return getProfile(memberId);
         }
 
         int step = req.journeyStep() != null ? validateStep(req.journeyStep()) : 2;
@@ -86,10 +102,37 @@ public class FinanceProfileService {
         return getProfile(memberId);
     }
 
+    @Transactional(readOnly = true)
+    public boolean hasAnalysisConsent(long memberId) {
+        FinanceProfileRow row = mapper.selectProfile(memberId);
+        if (row == null || !"Y".equalsIgnoreCase(row.consentYn())) {
+            return false;
+        }
+        int totalConsents = mapper.countMemberConsents(memberId);
+        if (totalConsents > 0 && mapper.countAgreedCreditAiConsent(memberId) <= 0) {
+            return false;
+        }
+        return true;
+    }
+
+    @Transactional(readOnly = true)
+    public void requireAnalysisConsent(long memberId) {
+        if (!hasAnalysisConsent(memberId)) {
+            throw new FinanceException(
+                    HttpStatus.FORBIDDEN,
+                    "CONSENT_REQUIRED",
+                    "금융정보 분석 이용 및 신용·AI 프로파일링 약관 동의가 필요합니다.");
+        }
+    }
+
     @Transactional
     public int updateJourneyStep(long memberId, Integer step) {
         int validStep = validateStep(step);
-        mapper.updateJourneyStep(memberId, validStep);
+        int updated = mapper.updateJourneyStep(memberId, validStep);
+        if (updated <= 0) {
+            throw new FinanceException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND",
+                    "저장된 금융 프로필이 없습니다. 먼저 금융 정보를 입력해 주세요.");
+        }
         return validStep;
     }
 
@@ -116,11 +159,26 @@ public class FinanceProfileService {
             prob = prob.setScale(4, RoundingMode.HALF_UP);
             safetyK = safetyK.setScale(2, RoundingMode.HALF_UP);
 
+            RiskScoreRow previous = notificationService != null ? mapper.selectLatestRiskScore(memberId) : null;
             mapper.insertRiskScore(memberId, prob, tier, safetyK, "N");
+
+            if (notificationService != null && previous != null
+                    && tierSeverity(tier) > tierSeverity(previous.tier())) {
+                notificationService.notifyMember(memberId, NotifType.RISK_UP, memberId, Map.of());
+            }
         } catch (Exception e) {
             // RISK_SCORE 저장 실패가 AI 분석 응답 자체를 막지 않도록 경고만 남김
             log.warn("RISK_SCORE 저장 실패 memberId={} cause={}", memberId, e.getMessage());
         }
+    }
+
+    private static int tierSeverity(String tier) {
+        if (tier == null) return 0;
+        return switch (tier.trim().toUpperCase()) {
+            case "RISK" -> 2;
+            case "CAUTION" -> 1;
+            default -> 0;
+        };
     }
 
     /** 회원의 최신 RISK_SCORE (없으면 null). ML 장애 시 대체값(PREVIOUS)에 쓴다. 연체 확률은 담겨 있지 않다. */
@@ -146,8 +204,14 @@ public class FinanceProfileService {
     static FinanceProfileResponse.SavedAssessment buildAssessment(FinanceProfileRow profile, RiskScoreRow risk) {
         String tier = RiskPolicy.normalizeTier(risk.tier());
         BigDecimal safetyK = risk.safetyK() != null ? risk.safetyK() : RiskPolicy.safetyKOf(tier);
+        long totalExpense;
+        try {
+            totalExpense = Math.addExact(profile.fixedExp(), profile.variableExp());
+        } catch (ArithmeticException e) {
+            totalExpense = MAX_AMOUNT;
+        }
         RiskPolicy.Recommendation r = RiskPolicy.recommend(
-                profile.income(), profile.fixedExp() + profile.variableExp(), profile.saving(), profile.reserve(), safetyK);
+                profile.income(), totalExpense, profile.saving(), profile.reserve(), safetyK);
         return new FinanceProfileResponse.SavedAssessment(
                 r.available(),
                 r.recommended(),
@@ -159,8 +223,10 @@ public class FinanceProfileService {
         );
     }
 
+    public static final long MAX_AMOUNT = 999_999_999_999L;
+
     private static long requireNonNegative(Long value) {
-        if (value == null || value < 0) {
+        if (value == null || value < 0 || value > MAX_AMOUNT) {
             throw new FinanceException(HttpStatus.BAD_REQUEST, "INVALID_AMOUNT", "금액을 확인해 주세요.");
         }
         return value;

@@ -61,8 +61,18 @@ public class NotificationService {
     @Transactional
     public int notifyGroup(long groupId, NotifType type, Long refId, Map<String, ?> params,
                            Collection<Long> excludeMemberIds) {
-        NotificationInsert row = build(type, refId, params);
         List<Long> exclude = excludeMemberIds == null ? List.of() : List.copyOf(excludeMemberIds);
+        if (type.sms()) {
+            List<Long> memberIds = mapper.findActiveGroupMemberIds(groupId, exclude);
+            if (memberIds == null || memberIds.isEmpty()) {
+                return 0;
+            }
+            for (Long memberId : memberIds) {
+                notifyMember(memberId, type, refId, params);
+            }
+            return memberIds.size();
+        }
+        NotificationInsert row = build(type, refId, params);
         return mapper.insertForGroup(groupId, exclude, row);
     }
 

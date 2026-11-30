@@ -94,6 +94,7 @@ public class GroupWarningService {
 
         mapper.rejectOpenPayoutRequestsByMember(groupId, targetId);
         mapper.cancelPendingLeaderTransferForMember(groupId, targetId);
+        mapper.resolveOpenOverdueCasesByMember(groupId, targetId);
         if (mapper.countActiveMembers(groupId) > 0
                 && mapper.countUnconfirmedActiveMembers(groupId) == 0) {
             mapper.updateGroupOrderConfirmedYn(groupId, "Y");

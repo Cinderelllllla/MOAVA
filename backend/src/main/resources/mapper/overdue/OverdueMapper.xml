@@ -20,8 +20,14 @@
                        gm.MEMBER_ID,
                        mb.NAME                                  AS MEMBER_NAME,
                        TO_CHAR(mo.YM, 'YYYYMM')                 AS PAY_MONTH,
+                       mo.YM                                    AS PAY_YM,
                        mo.YM + (g.PAY_DAY - 1)                  AS DUE_DATE,
                        TRUNC(#{today}) - (mo.YM + (g.PAY_DAY - 1)) AS ELAPSED_DAYS,
+                       CASE
+                           WHEN TRUNC(g.STARTED_AT, 'MM') + (g.PAY_DAY - 1) >= TRUNC(g.STARTED_AT)
+                           THEN TRUNC(g.STARTED_AT, 'MM')
+                           ELSE ADD_MONTHS(TRUNC(g.STARTED_AT, 'MM'), 1)
+                       END                                      AS FIRST_YM,
                        g.STARTED_AT, gm.JOINED_AT, g.MONTHS, g.AMOUNT
                   FROM GYE_GROUP g
                   JOIN GYE_MEMBER gm ON gm.GROUP_ID = g.GROUP_ID AND gm.STATUS = 'ACTIVE'
@@ -32,9 +38,9 @@
                  WHERE g.STATUS = 'ACTIVE'
                    AND g.STARTED_AT IS NOT NULL
                ) d
-         WHERE d.DUE_DATE >= TRUNC(d.STARTED_AT)                         -- ①
-           AND d.DUE_DATE >= TRUNC(d.JOINED_AT)                          -- ②
-           AND d.DUE_DATE &lt; ADD_MONTHS(TRUNC(d.STARTED_AT), d.MONTHS)   -- ③
+         WHERE d.PAY_YM >= d.FIRST_YM                                     -- ① 첫 납입 귀속 월부터
+           AND d.DUE_DATE >= TRUNC(d.JOINED_AT)                           -- ② 회원 가입일 이후 기한
+           AND d.PAY_YM &lt; ADD_MONTHS(d.FIRST_YM, d.MONTHS)             -- ③ 정확히 MONTHS개 회차만 산출
            AND NOT EXISTS (SELECT 1 FROM PAYMENT_PROOF p
                             WHERE p.GROUP_ID = d.GROUP_ID
                               AND p.MEMBER_ID = d.MEMBER_ID
@@ -100,7 +106,8 @@
         SELECT o.OVERDUE_CASE_ID, o.GROUP_ID, g.TITLE AS GROUP_TITLE,
         o.MEMBER_ID, mb.NAME AS MEMBER_NAME,
         o.PAY_MONTH, o.DUE_DATE, TRUNC(SYSDATE) - o.DUE_DATE AS ELAPSED_DAYS,
-        o.STATUS, g.OVERDUE_POLICY, gm.CHAT_RESTRICTED_YN, o.WARNED_AT, o.RESOLVED_AT
+        o.STATUS, g.OVERDUE_POLICY, gm.CHAT_RESTRICTED_YN, o.WARNED_AT, o.RESOLVED_AT,
+        g.STATUS AS GROUP_STATUS, gm.STATUS AS MEMBER_STATUS
         FROM OVERDUE_CASE o
         JOIN GYE_GROUP g       ON g.GROUP_ID = o.GROUP_ID
         JOIN MEMBER mb         ON mb.MEMBER_ID = o.MEMBER_ID
@@ -154,6 +161,15 @@
         AND STATUS = 'ACTIVE'
         AND CHAT_RESTRICTED_YN = #{from}
     </update>
+
+    <select id="countOtherRestrictedCases" resultType="int">
+        SELECT COUNT(*)
+        FROM OVERDUE_CASE
+        WHERE GROUP_ID = #{groupId}
+        AND MEMBER_ID = #{memberId}
+        AND OVERDUE_CASE_ID != #{excludeCaseId}
+        AND STATUS = 'RESTRICTED'
+    </select>
 
     <select id="nextSanctionId" resultType="long">
         SELECT SEQ_SANCTION.NEXTVAL FROM DUAL

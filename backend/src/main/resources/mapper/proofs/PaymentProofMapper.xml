@@ -7,7 +7,7 @@
 
     <!-- 모임 기본 정보 -->
     <select id="findGroupForProof" resultType="com.moava.proofs.dto.ProofGroupDto">
-        SELECT GROUP_ID, OWNER_ID, TITLE, AMOUNT, MONTHS, STATUS
+        SELECT GROUP_ID, OWNER_ID, TITLE, AMOUNT, MONTHS, PAY_DAY, TRUNC(STARTED_AT) AS STARTED_AT, STATUS
         FROM GYE_GROUP
         WHERE GROUP_ID = #{groupId}
     </select>
@@ -28,14 +28,13 @@
         AND STATUS    = 'ACTIVE'
     </select>
 
-    <!-- 중복 제출: 상태와 무관하게 1건이라도 있으면 중복 (REVISION은 같은 행 재제출) -->
+    <!-- 중복 제출: 동일 귀속 월 또는 동일 회차에 이미 제출된 증빙이 있으면 차단 (REVISION은 같은 행 재제출) -->
     <select id="countDuplicateProof" resultType="int">
         SELECT COUNT(*)
         FROM PAYMENT_PROOF
         WHERE GROUP_ID  = #{groupId}
         AND MEMBER_ID = #{memberId}
-        AND PAY_MONTH = #{payMonth}
-        AND ROUND_NO  = #{roundNo}
+        AND (PAY_MONTH = #{payMonth} OR ROUND_NO = #{roundNo})
     </select>
 
     <!-- 파일 해시 재사용 (재제출이면 본인 증빙의 기존 파일은 제외) -->
@@ -162,6 +161,23 @@
         AND MEMBER_ID = #{memberId}
         AND PAY_MONTH = #{payMonth}
         AND STATUS   != 'RESOLVED'
+    </update>
+
+    <select id="countRemainingRestrictedOverdueCases" resultType="int">
+        SELECT COUNT(*)
+        FROM OVERDUE_CASE
+        WHERE GROUP_ID  = #{groupId}
+        AND MEMBER_ID = #{memberId}
+        AND STATUS    = 'RESTRICTED'
+    </select>
+
+    <update id="releaseChatRestrictionIfActive">
+        UPDATE GYE_MEMBER
+        SET CHAT_RESTRICTED_YN = 'N'
+        WHERE GROUP_ID = #{groupId}
+        AND MEMBER_ID = #{memberId}
+        AND STATUS = 'ACTIVE'
+        AND CHAT_RESTRICTED_YN = 'Y'
     </update>
 
     <!-- 알림: 오늘 같은 모임 증빙으로 모임장에게 보낸 PROOF_PENDING 수 (REF_ID = 증빙 ID). 조회만 하고 저장은 NotificationService가 함 -->

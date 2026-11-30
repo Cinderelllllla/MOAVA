@@ -202,4 +202,55 @@
         WHERE MEMBER_ID = #{memberId}
         FOR UPDATE
     </select>
+
+    <!-- 활성 약관 ID 목록 -->
+    <select id="findActiveTermsIds" resultType="java.lang.Long">
+        SELECT TERMS_ID
+        FROM TERMS_POLICY
+        WHERE ACTIVE_YN = 'Y'
+            AND EFFECTIVE_AT &lt;= SYSDATE
+        ORDER BY TERMS_ID
+    </select>
+
+    <!-- 필수 약관 ID 목록 -->
+    <select id="findRequiredTermsIds" resultType="java.lang.Long">
+        SELECT TERMS_ID
+        FROM TERMS_POLICY
+        WHERE ACTIVE_YN = 'Y'
+            AND REQUIRED_YN = 'Y'
+            AND EFFECTIVE_AT &lt;= SYSDATE
+        ORDER BY TERMS_ID
+    </select>
+
+    <!-- 약관 동의 이력 저장 -->
+    <insert id="insertMemberConsent">
+        INSERT INTO MEMBER_CONSENT (
+            MEMBER_CONSENT_ID,
+            MEMBER_ID,
+            TERMS_ID,
+            AGREED_YN,
+            CONSENT_CHANNEL,
+            IP_ADDR_ENC,
+            KEY_VER,
+            AGREED_AT
+        )
+        VALUES (
+            SEQ_MEMBER_CONSENT.NEXTVAL,
+            #{memberId},
+            #{termsId},
+            'Y',
+            'SIGNUP',
+            #{ipAddrEnc, jdbcType=VARCHAR},
+            #{keyVer},
+            SYSDATE
+        )
+    </insert>
+
+    <!-- 가입 회원 가상 신용 ID(SYN_ID) 매핑 -->
+    <update id="updateSynId">
+        UPDATE MEMBER
+        SET SYN_ID = #{synId}
+        WHERE MEMBER_ID = #{memberId}
+            AND SYN_ID IS NULL
+    </update>
 </mapper>

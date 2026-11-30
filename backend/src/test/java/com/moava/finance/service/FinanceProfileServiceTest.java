@@ -123,6 +123,9 @@ class FinanceProfileServiceTest {
     void aiContribution_recordsRiskScoreToDbAndStripsProbFromResponse() {
         MlClient ml = mock(MlClient.class);
         AiPayoutMapper payoutMapper = mock(AiPayoutMapper.class);
+        when(mapper.selectProfile(7L)).thenReturn(new FinanceProfileRow(
+                3_200_000L, 1_200_000L, 880_000L, 350_000L, 250_000L, 200_000L,
+                "Y", "2026-11-27 10:00", 2, "2026-11-27 10:00"));
         when(ml.contribution(anyMap())).thenReturn(Map.of(
                 "available_amount", 520_000,
                 "recommended_amount", 250_000,

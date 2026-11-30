@@ -101,6 +101,8 @@ public interface WithdrawalMapper {
 
     void updateGroupOrderConfirmedYn(@Param("groupId") Long groupId, @Param("yn") String yn);
 
+    int resolveOpenOverdueCasesByMember(@Param("groupId") Long groupId, @Param("memberId") Long memberId);
+
     // 신청자 제외 ACTIVE 회원 ID 목록 조회 (알림 발송용)
     List<Long> selectOtherActiveMemberIds(@Param("groupId") Long groupId, @Param("excludeMemberId") Long excludeMemberId);
 

@@ -84,9 +84,13 @@ public class ProofReviewService {
 
         boolean confirmed = "CONFIRMED".equals(decision);
 
-        // 7. 승인 시 같은 회원·귀속 월 미납 건 해소 (F23-2, F26 연계) — 미납 건이 없으면 0행이라 결과 확인 안 함
+        // 7. 승인 시 같은 회원·귀속 월 미납 건 해소 (F23-2, F26 연계) 및 잔여 채팅 제한 미납 건이 없으면 채팅 제한 자동 복원
         if (confirmed) {
-            paymentProofMapper.resolveOverdueCase(groupId, proof.getMemberId(), proof.getPayMonth());
+            int resolved = paymentProofMapper.resolveOverdueCase(groupId, proof.getMemberId(), proof.getPayMonth());
+            if (resolved > 0
+                    && paymentProofMapper.countRemainingRestrictedOverdueCases(groupId, proof.getMemberId()) == 0) {
+                paymentProofMapper.releaseChatRestrictionIfActive(groupId, proof.getMemberId());
+            }
         }
 
         // 8. 보완 요청이면 작성 회원에게 알림 (승인 알림은 보내지 않음 — 알림 README: 알림 축소 결정)

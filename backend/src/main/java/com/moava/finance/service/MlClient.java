@@ -85,6 +85,21 @@ public class MlClient {
                 .retrieve().body(JSON_OBJECT));
     }
 
+    /**
+     * POST /risk/payout-order — DB 점수 포함 (L-12).
+     * probabilities: 회원별 최신 RISK_SCORE 확률, personaIds: 확률이 없는 회원의 SYN_ID. 둘 다 없는 회원은 ML 이 맨 뒤로 보낸다.
+     */
+    public Map<String, Object> payoutOrder(List<Long> memberIds, Map<Long, Double> probabilities,
+                                           Map<Long, String> personaIds) {
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("member_ids", memberIds);
+        payload.put("probabilities", probabilities);
+        payload.put("persona_ids", personaIds);
+        return call("/risk/payout-order", () -> restClient.post().uri("/risk/payout-order")
+                .contentType(MediaType.APPLICATION_JSON).body(payload)
+                .retrieve().body(JSON_OBJECT));
+    }
+
     /** ML 호출 + 오류 변환. 로그에는 경로와 오류 종류만 남긴다 (공유 키·금융 정보 X). */
     private Map<String, Object> call(String path, Supplier<Map<String, Object>> request) {
         try {
