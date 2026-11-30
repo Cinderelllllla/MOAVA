@@ -55,28 +55,12 @@
 
 /* ---------- 3. 사이드바 ---------- */
 :root[data-theme] .app{grid-template-columns:252px minmax(0,1fr)}
-:root[data-theme] .sidebar{background:var(--t-surface)!important;border-right:1px solid var(--t-line-soft)!important;box-shadow:none!important;padding:22px 14px;color:var(--t-text3)}
 :root[data-theme] .brand{padding:4px 10px 18px;gap:10px}
 :root[data-theme] .brand-logo,:root[data-theme] .auth-brand .auth-logo{color:var(--t-blue)}
 :root[data-theme] .brand-logo{width:36px;height:36px;border-radius:11px!important;background:var(--t-blue)!important;border:0!important;box-shadow:none!important;transform:none!important;font-size:0;display:grid;place-items:center}
 :root[data-theme] .brand b{font-size:20px;letter-spacing:-.04em;color:var(--t-text)!important}
 :root[data-theme] .brand small{font-size:10px;letter-spacing:.14em;color:var(--t-text5)!important;font-weight:700}
-:root[data-theme] .nav-label{padding:14px 12px 8px;color:var(--t-text5)!important;font-size:11px;letter-spacing:.06em;font-weight:700}
-:root[data-theme] .nav-btn{color:var(--t-text3)!important;font-weight:600;font-size:15px;padding:10px 12px;border-radius:12px!important;margin:2px 0;gap:12px;transition:background .15s,color .15s}
-:root[data-theme] .nav-btn:hover{background:var(--t-fill)!important;color:var(--t-text)!important}
-:root[data-theme] .nav-btn.active{background:var(--t-blue-pale)!important;color:var(--t-blue-text)!important;box-shadow:none!important;font-weight:700}
-:root[data-theme] .nav-ico{width:22px;display:grid;place-items:center;color:var(--t-text5)}
-:root[data-theme] .nav-btn:hover .nav-ico{color:var(--t-text3)}
-:root[data-theme] .nav-btn.active .nav-ico{color:var(--t-blue)}
-:root[data-theme] .sidebar .compact-parent-active:not(.active){background:transparent!important;color:var(--t-text)!important}
-:root[data-theme] .sidebar .compact-chevron{color:var(--t-text6);display:grid;place-items:center}
-:root[data-theme] .sidebar .compact-children{margin:2px 0 8px 22px;padding-left:10px;border-left:2px solid var(--t-line-soft)}
-:root[data-theme] .sidebar .compact-subnav{font-size:14px;min-height:38px;padding:8px 10px}
-:root[data-theme] .sidebar .compact-subnav .nav-ico{transform:scale(.88)}
-:root[data-theme] .side-foot{background:var(--t-fill)!important;border:0!important;border-radius:16px;color:var(--t-text4)!important;font-size:13px;line-height:1.7;padding:16px}
-:root[data-theme] .side-foot b{color:var(--t-text2)}
 /* 하단 문구 상자: 문구가 바뀌어도 높이가 출렁이지 않게 최소 높이는 두되, 내용을 세로 가운데에 둬서 아래만 비지 않게 */
-:root[data-theme] .side-bottom .side-foot{min-height:96px;display:flex;flex-direction:column;justify-content:center;gap:4px}:root[data-theme] .side-foot br{display:none}
 :root[data-theme] .sidebar-theme{background:transparent!important;border:0!important;padding:0;margin:0 7px 4px}
 :root[data-theme] .sidebar-theme-title{color:var(--t-text5);font-size:12px;font-weight:600;margin-bottom:8px;letter-spacing:0}
 :root[data-theme] .sidebar-theme-actions{background:var(--t-fill);padding:4px;border-radius:12px;gap:4px}
@@ -85,17 +69,10 @@
 :root[data-theme="v9meeting"] .sidebar-theme-btn.selected{background:var(--t-fill2)!important}
 
 /* ---------- 4. 상단바·푸터 ---------- */
-:root[data-theme] .topbar{position:sticky;top:0;z-index:30;height:64px;background:color-mix(in srgb,var(--t-bg) 82%,transparent)!important;backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);border-bottom:0!important;padding:0 36px}
-:root[data-theme] .topbar .actions{margin:0;gap:6px;font-size:15px}
-:root[data-theme] .topbar .muted{color:var(--t-text5)!important}
-:root[data-theme] .topbar strong{color:var(--t-text)!important;font-weight:700}
 :root[data-theme] .top-actions{gap:8px}
 :root[data-theme] .top-icon{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0!important;border-radius:12px;background:transparent!important;color:var(--t-text4)!important;transition:background .15s}
 :root[data-theme] .top-icon:hover{background:var(--t-fill2)!important;color:var(--t-text)!important}
 :root[data-theme] .notification-count{top:3px;right:2px;background:var(--t-red);box-shadow:0 0 0 2px var(--t-bg)}
-:root[data-theme] .profile-link{display:inline-flex;align-items:center;gap:6px;background:var(--t-surface)!important;color:var(--t-text2)!important;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;box-shadow:var(--t-shadow)}
-:root[data-theme] .profile-link .moa-icon{color:var(--t-text5)}
-:root[data-theme] .mobile-menu{display:none}
 :root[data-theme] .top-actions .btn{background:var(--t-surface)!important;box-shadow:var(--t-shadow)!important;min-height:36px;border-radius:999px;padding:7px 14px}
 :root[data-theme] .top-actions .btn:hover{background:var(--t-fill2)!important}
 :root[data-theme] .footer{color:var(--t-text6);font-size:12px;text-align:center}
@@ -155,14 +132,14 @@
 :root[data-theme] .btn.danger:hover:not(:disabled){filter:brightness(.96);color:var(--t-red)!important}
 :root[data-theme] .btn.small{min-height:34px;padding:7px 12px;font-size:13px;border-radius:10px}
 :root[data-theme] .btn:disabled{opacity:.4}
-:root[data-theme] .btn:focus-visible,:root[data-theme] .top-icon:focus-visible,:root[data-theme] .nav-btn:focus-visible{outline:3px solid var(--t-blue-pale2);outline-offset:2px}
+:root[data-theme] .btn:focus-visible,:root[data-theme] .top-icon:focus-visible{outline:3px solid var(--t-blue-pale2);outline-offset:2px}
 :root[data-theme] .toggle{color:var(--t-blue)!important;font-weight:700}
 
 /* ---------- 9. 입력칸 ---------- */
 :root[data-theme] .field{gap:8px}
 :root[data-theme] .field label{font-size:14px;font-weight:600;color:var(--t-text3)!important;margin:0!important}
 :root[data-theme] .field input,:root[data-theme] .field select,:root[data-theme] .field textarea,:root[data-theme] .control,
-:root[data-theme] .chat-entry input,:root[data-theme] .policy-admin-filter select,:root[data-theme] .policy-late-grid select,:root[data-theme] .policy-late-grid input{
+:root[data-theme] .chat-entry input,:root[data-theme] .policy-admin-filter select{
   background:var(--t-fill)!important;border:1.5px solid transparent!important;border-radius:14px!important;padding:13px 16px;min-height:50px;color:var(--t-text)!important;font-size:15px;transition:border-color .15s,background .15s,box-shadow .15s}
 :root[data-theme] .field textarea{min-height:110px}
 :root[data-theme] .field input::placeholder,:root[data-theme] .field textarea::placeholder,:root[data-theme] .chat-entry input::placeholder{color:var(--t-text6)!important}
@@ -176,8 +153,6 @@
   background-repeat:no-repeat!important;background-position:right 14px center!important}
 :root[data-theme] .checkline{line-height:1.7;color:var(--t-text3)}
 :root[data-theme] .checkline input,:root[data-theme] .notice-check,:root[data-theme] input[type=checkbox],:root[data-theme] input[type=radio]{accent-color:var(--t-blue)!important;width:20px;height:20px}
-:root[data-theme] .moava-invalid{border:1.5px solid var(--t-red)!important;background:var(--t-red-pale)!important}
-:root[data-theme] .moava-validation-error{color:var(--t-red)}
 
 /* ---------- 10. 뱃지·안내 상자 ---------- */
 :root[data-theme] .pill{align-items:center;gap:4px;padding:4px 9px;border-radius:8px;background:var(--t-fill)!important;color:var(--t-text3)!important;font-size:12px;font-weight:600;border:0}
@@ -245,8 +220,6 @@
 :root[data-theme] .bar.income{background:var(--t-blue)!important}
 :root[data-theme] .bar.expense{background:var(--t-blue-pale2)!important}
 :root[data-theme] .chart-labels{color:var(--t-text5)!important;font-size:13px}
-:root[data-theme] .mini-progress{background:var(--t-fill);height:8px}
-:root[data-theme] .mini-progress span{background:var(--t-blue)}
 
 /* ---------- 14. 표 ---------- */
 :root[data-theme] table{font-variant-numeric:tabular-nums}
@@ -260,10 +233,6 @@
 :root[data-theme] .policy-panel,:root[data-theme] .detail-panel,:root[data-theme] .policy-invite-card,:root[data-theme] .journey-recommend-info,:root[data-theme] .theme-settings,:root[data-theme] .policy-admin-filter{
   background:var(--t-surface2)!important;border:0!important;border-radius:20px!important;color:var(--t-text)}
 :root[data-theme] .policy-panel h3{margin-bottom:8px}
-:root[data-theme] .moava-code-box{background:var(--t-surface2);border:0;border-radius:var(--t-radius-m)}
-:root[data-theme] .moava-code-value{color:var(--t-blue)}
-:root[data-theme] .policy-history-items{border:0;background:var(--t-surface2);border-radius:var(--t-radius-m)}
-:root[data-theme] .policy-history-item{border-color:var(--t-line-soft)}
 :root[data-theme] .quick-results>div{background:var(--t-surface2)!important;border:0!important;border-radius:14px!important}
 :root[data-theme] .quick-results strong{color:var(--t-text)!important;font-weight:800}
 :root[data-theme] .quick-results .quick-total{background:var(--t-blue-pale)!important}
@@ -273,24 +242,8 @@
 :root[data-theme] .upload-preview{border:0;border-radius:var(--t-radius-s)}
 
 /* 운영 홈 '처리할 일' */
-:root[data-theme] .ops-todo{gap:10px}
-:root[data-theme] .ops-todo .todo{background:var(--t-surface2)!important;border:0!important;border-radius:20px;padding:20px;color:var(--t-text);gap:4px}
-:root[data-theme] .ops-todo .todo:hover{transform:translateY(-2px);background:var(--t-fill)!important;box-shadow:none!important}
-:root[data-theme] .ops-todo .todo small{font-size:14px;color:var(--t-text4)}
-:root[data-theme] .ops-todo .todo b{font-size:26px;font-weight:800;color:var(--t-text)!important}
-:root[data-theme] .ops-todo .todo.urgent{background:var(--t-blue-pale)!important}
-:root[data-theme] .ops-todo .todo.urgent b{color:var(--t-blue-text)!important}
-:root[data-theme] .ops-todo .todo.zero b{color:var(--t-text6)!important}
-:root[data-theme] .ops-todo .todo .todo-ico{opacity:1;color:var(--t-text6);top:18px;right:18px}
-:root[data-theme] .ops-todo .todo.urgent .todo-ico{color:var(--t-blue)}
-:root[data-theme] .ops-log>div{background:var(--t-surface2)!important;border:0!important;border-radius:14px;padding:12px 14px}
-:root[data-theme] .ops-log .when{color:var(--t-text5)}
 
 /* 계정 화면 테마 고르기 */
-:root[data-theme] .theme-option{background:var(--t-surface)!important;border:1.5px solid var(--t-line)!important;border-radius:16px}
-:root[data-theme] .theme-option.chosen{border-color:var(--t-blue)!important;box-shadow:none!important}
-:root[data-theme] .theme-swatch.sky{background:linear-gradient(135deg,#e5f3ff 50%,#238cdb 50%)}
-:root[data-theme] .theme-swatch.mint{background:linear-gradient(135deg,#10233e 50%,#17b897 50%)}
 
 /* ---------- 16. 지도 ---------- */
 :root[data-theme] .map{border:0!important;border-radius:20px;background:
@@ -299,9 +252,6 @@
   radial-gradient(ellipse at 60% 15%,color-mix(in srgb,var(--t-blue) 14%,transparent) 0 9%,transparent 10%),
   var(--t-fill)!important}
 :root[data-theme] .map:before{background:repeating-linear-gradient(38deg,transparent 0 56px,var(--t-surface) 58px 63px,transparent 65px 124px),repeating-linear-gradient(120deg,transparent 0 82px,var(--t-surface) 84px 89px,transparent 91px 155px);opacity:.85}
-:root[data-theme] .map-pin{background:var(--t-blue)!important;color:#fff!important;border:2px solid #fff!important;border-radius:999px;padding:7px 12px;font-weight:700;font-size:13px;box-shadow:0 4px 14px color-mix(in srgb,var(--t-blue) 35%,transparent)!important}
-:root[data-theme] .map-pin:hover{background:var(--t-blue-hover)!important}
-:root[data-theme] .map-pin.active{background:var(--t-text)!important;color:var(--t-surface)!important;outline:4px solid color-mix(in srgb,var(--t-blue) 30%,transparent)!important;border-color:var(--t-surface)!important}
 :root[data-theme] .map-hint{background:var(--t-surface)!important;color:var(--t-text4)!important;border-radius:12px;box-shadow:var(--t-shadow)}
 
 /* ---------- 17. 채팅 ---------- */
@@ -310,7 +260,7 @@
 :root[data-theme] .chat-sidebar-head{border-color:var(--t-line-soft)!important}
 :root[data-theme] .chat-sidebar-kicker{color:var(--t-blue)!important;letter-spacing:0;font-size:12px}
 :root[data-theme] .chat-sidebar-head h2,:root[data-theme] .chat-main-head h2,:root[data-theme] .chat-room-copy b{color:var(--t-text)!important}
-:root[data-theme] .chat-sidebar-head p,:root[data-theme] .chat-room-copy small,:root[data-theme] .chat-sidebar-head small,:root[data-theme] .chat-main .muted,:root[data-theme] .chat-main small,:root[data-theme] .chat-demo-note{color:var(--t-text5)!important}
+:root[data-theme] .chat-sidebar-head p,:root[data-theme] .chat-room-copy small,:root[data-theme] .chat-sidebar-head small,:root[data-theme] .chat-main .muted,:root[data-theme] .chat-main small{color:var(--t-text5)!important}
 :root[data-theme] .chat-room{border:0!important;border-radius:14px;color:var(--t-text)!important;box-shadow:none!important}
 :root[data-theme] .chat-room:hover{background:var(--t-fill)!important}
 /* 채팅 시스템 메시지(운영 규칙 변경 안내 등, F31·F34): 이름·말풍선 없이 가운데 회색 안내 줄 */
@@ -355,7 +305,6 @@
 /* 초대 환영 화면 */
 :root[data-theme] .moava-guest-wrap{background:var(--t-bg)}
 :root[data-theme] .moava-guest-card{background:var(--t-surface);border-radius:28px;box-shadow:var(--t-shadow)}
-:root[data-theme] .moava-invite-success{background:var(--t-green-pale);border:0;border-radius:var(--t-radius-m)}
 
 /* ---------- 20. 랜딩 ---------- */
 :root[data-theme] .landing{background:var(--t-surface)!important;color:var(--t-text)}
@@ -603,8 +552,6 @@
 :root[data-theme] .btn.primary{box-shadow:0 6px 18px -4px var(--t-glow),inset 0 1px 0 rgba(255,255,255,.22)!important}
 :root[data-theme] .btn.primary:hover:not(:disabled){box-shadow:0 10px 26px -4px color-mix(in srgb,var(--t-blue) 42%,transparent),inset 0 1px 0 rgba(255,255,255,.25)!important}
 /* 사이드바 선택 메뉴 · 상단 프로필 */
-:root[data-theme] .nav-btn.active{box-shadow:0 6px 18px -8px var(--t-glow),inset 0 0 0 1px color-mix(in srgb,var(--t-blue) 14%,transparent)!important}
-:root[data-theme] .sidebar{box-shadow:1px 0 0 var(--t-line-soft),12px 0 40px -24px var(--t-glow-soft)!important}
 /* 마이 홈 파란 배너 */
 :root[data-theme] .hero{box-shadow:0 20px 50px -18px color-mix(in srgb,var(--t-blue) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.25)!important}
 /* 입력칸 포커스 빛 조금 더 */
@@ -612,7 +559,6 @@
 
 /* ---------- 21. 반응형 ---------- */
 /* 서랍 메뉴 뒤 가림막: 넓은 화면에서는 배치에 끼어들지 않게 항상 숨김 (좁은 화면 규칙에서만 보임) */
-:root[data-theme] .sidebar-dim{display:none}
 @keyframes moa-drawer{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes moa-fade{from{opacity:0}to{opacity:1}}
 /* 큰 모니터: 로그인 후 화면의 본문 최대 너비를 넓혀서 양옆 빈 공간을 줄인다 (노트북 화면은 그대로 1240px) */
@@ -624,7 +570,6 @@
   :root[data-theme] body{font-size:16px}
   :root[data-theme] .mini{font-size:14px}:root[data-theme] small{font-size:14px}
   :root[data-theme] .app{grid-template-columns:276px minmax(0,1fr)}
-  :root[data-theme] .nav-btn{font-size:16px;padding:11px 13px}:root[data-theme] .sidebar .compact-subnav{font-size:15px}
   :root[data-theme] .head h1{font-size:32px}:root[data-theme] .head p{font-size:17px}
 }
 /* 아주 큰 모니터(2000px 이상): 본문 영역 전체를 15% 확대(글씨·버튼·여백이 같은 비율로 커짐) + 사이드바 300px
@@ -632,26 +577,18 @@
 @media(min-width:2000px){
   :root[data-theme] .content{zoom:1.15;max-width:1530px;padding:18px 48px 48px}
   :root[data-theme] .app{grid-template-columns:300px minmax(0,1fr)}
-  :root[data-theme] .sidebar{padding:28px 18px}
-  :root[data-theme] .brand-logo{width:42px;height:42px}:root[data-theme] .brand b{font-size:23px}:root[data-theme] .nav-label{font-size:12px}
-  :root[data-theme] .nav-btn{font-size:17px;padding:13px 14px;gap:14px}:root[data-theme] .sidebar .compact-subnav{font-size:16px;min-height:44px}
-  :root[data-theme] .nav-ico .moa-icon{width:22px;height:22px}:root[data-theme] .side-foot{font-size:14px}:root[data-theme] .sidebar-theme-btn{font-size:14px;padding:10px 4px}
-  :root[data-theme] .topbar{height:72px}:root[data-theme] .topbar .actions{font-size:17px}:root[data-theme] .profile-link{font-size:15px}:root[data-theme] .top-actions .btn{font-size:15px}
+  :root[data-theme] .brand-logo{width:42px;height:42px}:root[data-theme] .brand b{font-size:23px}:root[data-theme] .sidebar-theme-btn{font-size:14px;padding:10px 4px}:root[data-theme] .top-actions .btn{font-size:15px}
 }
 @media(max-width:1080px){:root[data-theme] .content{padding:12px 22px 32px}}
 @media(max-width:980px){:root[data-theme] .ld-section h2{font-size:30px}}
 @media(max-width:760px){
   :root[data-theme] .app{grid-template-columns:1fr}
-  :root[data-theme] .mobile-menu{display:grid}
-  :root[data-theme] .topbar{padding:0 14px;height:58px}
   :root[data-theme] .content{padding:8px 16px 28px}
   :root[data-theme] .card{padding:22px;border-radius:20px!important}
   :root[data-theme] .head h1{font-size:25px}
   :root[data-theme] .hero{padding:28px 24px}
   :root[data-theme] .hero h2{font-size:23px}
-  :root[data-theme] .profile-link{padding:7px 11px;font-size:13px}
   /* 좁은 화면: 사이드바를 왼쪽에서 겹쳐 나오는 서랍 메뉴로 (뒤는 어둡게, 바깥 누르면 닫힘) */
-  :root[data-theme] .sidebar.open{position:fixed;top:0;left:0;bottom:0;z-index:200;width:min(300px,86vw);height:auto;max-height:none!important;min-height:0;display:flex!important;overflow-y:auto;box-shadow:0 0 60px rgba(0,0,0,.25)!important;animation:moa-drawer .25s cubic-bezier(.2,.8,.2,1)}
   /* 폰 글자: 자간을 조금 풀고 줄 간격을 넉넉히, 제목은 줄마다 고르게 나뉘게(마지막에 한 단어만 남지 않게) */
   :root[data-theme] body{letter-spacing:-.005em}
   :root[data-theme] h1,:root[data-theme] h2,:root[data-theme] h3{text-wrap:balance}
@@ -670,13 +607,10 @@
   :root[data-theme] .stat small{font-size:13px;line-height:1.4}
   :root[data-theme] .stat .value{font-size:21px;line-height:1.25;letter-spacing:-.02em;margin:6px 0 8px}
   :root[data-theme] .stat .value+small{font-size:12px}
-  :root[data-theme] .sidebar-dim{display:block;position:fixed;inset:0;z-index:190;background:var(--t-dim);animation:moa-fade .2s ease}
-  :root[data-theme] .side-bottom{margin-top:auto}
 }
-@media(max-width:510px){:root[data-theme] .top-actions .profile-link{display:none}:root[data-theme] .topbar{height:auto;min-height:58px}}
 /* 폰: 상단 메뉴를 한 줄로 (테마 버튼은 해·달 아이콘만, 버튼 크기 줄임) */
 @media(max-width:600px){:root[data-theme] .ld-nav .actions{flex-wrap:nowrap;gap:6px}:root[data-theme] .ld-theme button span{display:none}:root[data-theme] .ld-theme button{padding:6px 8px}:root[data-theme] .ld-nav .btn{min-height:36px;padding:7px 12px;font-size:13px}:root[data-theme] .ld-brand{font-size:18px}:root[data-theme] .ld-brand small{display:none}:root[data-theme] .ld-nav{padding:10px 16px}:root[data-theme] .ld-section{padding:60px 0}:root[data-theme] .ld-section h2{font-size:26px}:root[data-theme] .ld-cta{padding:44px 22px}:root[data-theme] .ld-cta h2{font-size:26px}}
-@media(prefers-reduced-motion:reduce){:root[data-theme] .sidebar.open,:root[data-theme] .sidebar-dim{animation:none}#toast.show{animation:none}:root[data-theme] .card,:root[data-theme] .btn,:root[data-theme] .ld-feature{transition:none}}
+@media(prefers-reduced-motion:reduce){#toast.show{animation:none}:root[data-theme] .card,:root[data-theme] .btn,:root[data-theme] .ld-feature{transition:none}}
 /* ---------- F09 위험 등급 배지 (MOA-93) ----------
    안정=초록 / 주의=주황 / 위험=빨강 / 알 수 없음=회색. 글자(안정·주의·위험)는 항상 함께 보인다.
    밝음 테마에서 기존 --t-green 등을 글자색으로 쓰면 연한 배경 위 대비가 2~3.4:1 로 낮아서,
@@ -720,9 +654,7 @@
 :root[data-theme] .topnav-link.active{color:var(--t-text)}
 :root[data-theme] .topnav-link.active::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--t-text)}
 :root[data-theme] .topnav-link:focus-visible,:root[data-theme] .topnav-dropdown-item:focus-visible{outline:3px solid var(--t-blue-pale2);outline-offset:2px}
-:root[data-theme] .topnav-chevron{color:var(--t-text5);transition:transform .15s}
 :root[data-theme] .topnav-group{position:relative}
-:root[data-theme] .topnav-group.open .topnav-chevron{transform:rotate(180deg)}
 :root[data-theme] .topnav-dropdown{position:absolute;top:calc(100% - 6px);left:50%;transform:translateX(-50%);min-width:200px;padding:8px;background:var(--t-surface);border:1px solid var(--t-line-soft);border-radius:14px;box-shadow:0 12px 32px rgba(16,35,62,.12);z-index:60;display:flex;flex-direction:column}
 :root[data-theme="v9meeting"] .topnav-dropdown{box-shadow:0 12px 32px rgba(0,0,0,.45)}
 :root[data-theme] .topnav-dropdown-right{left:auto;right:0;transform:none;top:calc(100% + 10px)}
@@ -789,19 +721,17 @@
 /* 모임 공통 탭 (운영 홈 · 모임 절차 · 채팅 · 납입 증빙) — 상단 메뉴 바로 아래, 본문과 같은 너비 */
 :root[data-theme] .group-tabs{background:var(--t-surface);border-bottom:1px solid var(--t-line-soft)}
 :root[data-theme] .group-tabs-inner{display:flex;align-items:center;gap:20px;max-width:1240px;margin:0 auto;padding:0 36px;min-height:52px}
-:root[data-theme] .group-tabs-back{display:inline-flex;align-items:center;gap:4px;color:var(--t-text4);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
-:root[data-theme] .group-tabs-back:hover{color:var(--t-text)}
 :root[data-theme] .group-tabs-list{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 :root[data-theme] .group-tabs-list::-webkit-scrollbar{display:none}
 :root[data-theme] .group-tab{position:relative;display:inline-flex;align-items:center;gap:6px;height:52px;padding:0 14px;color:var(--t-text3);font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
 :root[data-theme] .group-tab:hover{color:var(--t-text)}
 :root[data-theme] .group-tab.active{color:var(--t-blue-text);font-weight:700}
 :root[data-theme] .group-tab.active::after{content:'';position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--t-blue)}
-:root[data-theme] .group-tab:focus-visible,:root[data-theme] .group-tabs-back:focus-visible{outline:3px solid var(--t-blue-pale2);outline-offset:-3px}
+:root[data-theme] .group-tab:focus-visible{outline:3px solid var(--t-blue-pale2);outline-offset:-3px}
 @media(min-width:1600px){:root[data-theme] .group-tabs-inner{max-width:1480px;padding:0 48px}}
 @media(min-width:2000px){:root[data-theme] .group-tabs-inner{zoom:1.15;max-width:1530px;padding:0 48px}}
 @media(max-width:1080px){:root[data-theme] .group-tabs-inner{padding:0 22px}}
-@media(max-width:760px){:root[data-theme] .group-tabs-inner{padding:0 16px;gap:8px}:root[data-theme] .group-tabs-back span,:root[data-theme] .group-tab{font-size:14px;padding:0 10px}}
+@media(max-width:760px){:root[data-theme] .group-tabs-inner{padding:0 16px;gap:8px}:root[data-theme] .group-tab{font-size:14px;padding:0 10px}}
 /* 금융 분석 화면 (MOA-105) — 결론 카드 1개 + 숫자 한 줄 + 월별 흐름. 상자 안 상자 없이 */
 :root[data-theme] .fin-summary{padding:28px 30px}
 :root[data-theme] .fin-summary-main{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
@@ -852,11 +782,7 @@
 :root[data-theme] .chart-legend .dot.expense{background:var(--t-blue-pale2)}
 @media(max-width:600px){:root[data-theme] .chart,:root[data-theme] .chart-labels{gap:4px}:root[data-theme] .chart-labels{font-size:11px}}
 /* 모임 탭 줄의 모임 선택 (MOA-105) */
-:root[data-theme] .group-tabs-select{position:relative;display:inline-flex;align-items:center;flex:0 0 auto}
-:root[data-theme] .group-tabs-select select{appearance:none;-webkit-appearance:none;height:36px;max-width:240px;padding:0 32px 0 12px;border:1px solid var(--t-line);border-radius:10px;background:var(--t-surface2);color:var(--t-text);font-size:14px;font-weight:700;cursor:pointer;text-overflow:ellipsis}
-:root[data-theme] .group-tabs-select select:focus{outline:none;border-color:var(--t-blue);box-shadow:0 0 0 3px var(--t-blue-pale)}
-:root[data-theme] .group-tabs-select .moa-icon{position:absolute;right:10px;pointer-events:none;color:var(--t-text4)}
-@media(max-width:760px){:root[data-theme] .group-tabs-inner{flex-wrap:wrap;padding-top:8px}:root[data-theme] .group-tabs-select,:root[data-theme] .group-tabs-select select{width:100%;max-width:none}}
+@media(max-width:760px){:root[data-theme] .group-tabs-inner{flex-wrap:wrap;padding-top:8px}}
 :root[data-theme] .mg-section+.mg-section{margin-top:28px}
 :root[data-theme] .mg-section-title{margin:0 0 2px;font-size:18px;color:var(--t-text)}
 :root[data-theme] .mg-section-title small{color:var(--t-blue-text)!important;font-size:15px;font-weight:700;margin-left:4px}
@@ -868,10 +794,7 @@
 :root[data-theme] .revision-form{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 :root[data-theme] .revision-form .control{flex:1 1 240px;height:38px}
 /* 모임 탭 줄 오른쪽: 전체 목록 · 계모임 만들기 · 초대코드로 가입 (MOA-105) */
-:root[data-theme] .group-tabs-more{display:flex;gap:14px;margin-left:auto;white-space:nowrap}
-:root[data-theme] .group-tabs-more a{color:var(--t-text4);font-size:13px;font-weight:600;text-decoration:none}
-:root[data-theme] .group-tabs-more a:hover,:root[data-theme] .group-tabs-more a.active{color:var(--t-blue-text)}
-@media(max-width:1080px){:root[data-theme] .group-tabs-inner{flex-wrap:wrap}:root[data-theme] .group-tabs-more{margin-left:0;padding-bottom:8px}}
+@media(max-width:1080px){:root[data-theme] .group-tabs-inner{flex-wrap:wrap}}
 /* 모임 홈 (MOA-105) — 상단 배지, 핵심 숫자 4칸, 카드 안 패널은 상자 없이 구역으로만 */
 :root[data-theme] .ops-badges{display:inline-flex;gap:6px;align-items:center}
 :root[data-theme] .ops-badges .pill{padding:6px 12px;font-size:13px;font-weight:700;background:var(--t-surface)!important;color:var(--t-text2)!important;box-shadow:inset 0 0 0 1px var(--t-line)}
@@ -903,15 +826,9 @@
 @media(max-width:560px){:root[data-theme] .acct-card-stats{grid-template-columns:1fr}}
 :root[data-theme] .ops-flat .list-item{padding:12px 4px!important;border-radius:0!important;background:transparent!important;border-bottom:1px solid var(--t-line-soft)!important;align-items:center}
 :root[data-theme] .ops-flat .list-item p{margin:2px 0 0!important}
-:root[data-theme] .topnav-dropdown-label{display:block;padding:8px 12px 4px;color:var(--t-text5);font-size:12px;font-weight:700}
-:root[data-theme] .topnav-dropdown-note{display:block;padding:10px 12px;color:var(--t-text4);font-size:13px}
-:root[data-theme] .topnav-dropdown-sep{height:1px;margin:6px 4px;background:var(--t-line-soft)}
 :root[data-theme] .head-title{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 :root[data-theme] .head-title h1{margin-bottom:0}
 :root[data-theme] .head-title+p{margin-top:6px}
-:root[data-theme] .card-stack{display:flex;flex-direction:column;gap:18px}
-:root[data-theme] .card-stack>*{margin:0!important}
-:root[data-theme] .card-stack .card .btn+p{margin-top:12px}
 /* 정렬 (MOA-105) — 탭 줄 첫 탭 글자를 로고·본문 왼쪽 끝과 맞추고, 스크롤바 유무로 화면이 좌우로 흔들리지 않게 */
 :root[data-theme] .group-tabs-list>.group-tab:first-child{padding-left:0}
 :root[data-theme] .group-tabs-list>.group-tab:first-child.active::after{left:0}
@@ -1003,4 +920,32 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .support-form .form-grid{margin:0!important}
 :root[data-theme] .support-form .actions{margin:4px 0 0!important}
 
-@media(prefers-reduced-motion:reduce){:root[data-theme] .topnav-chevron{transition:none}}
+/* ===== 화면 세로 여백 통일 (MOA-105) =====
+   화면마다 블록(제목·탭 버튼 줄·카드·섹션)의 위아래 여백이 제각각이라 붙거나 벌어져 보였다.
+   → 본문(.content) 바로 아래 블록끼리는 margin 대신 같은 간격(gap) 하나로만 띄운다.
+     제목(.head) 아래 24px, 그 밖의 블록 사이 20px. 블록에 따로 붙은 margin(인라인 style 포함)은 0으로. */
+:root[data-theme]{--t-page-gap:20px}
+:root[data-theme] .content{display:flex;flex-direction:column;gap:var(--t-page-gap)}
+:root[data-theme] .content>*{margin-top:0!important;margin-bottom:0!important}
+:root[data-theme] .content>.head{margin-bottom:4px!important}
+/* 카드 위에 바로 오는 버튼 줄(탭처럼 쓰는 .actions)은 카드와 같은 간격으로 — 예전엔 카드에 딱 붙어 있었다 */
+:root[data-theme] .content>.actions{margin-top:0!important}
+/* 섹션 안에 세로로 쌓인 카드도 같은 간격. 카드를 옆으로 나란히 두는 줄(.grid)은 제외
+   (예전엔 grid 안 2·3번째 카드까지 아래로 밀려 첫 카드만 튀어나와 보였다) */
+:root[data-theme] .content>.section:not(.grid):not(.matching-layout)>.card+.card,:root[data-theme] .content>.section:not(.grid):not(.matching-layout)>.card+.section,:root[data-theme] .content>.section:not(.grid):not(.matching-layout)>.section+.section{margin-top:var(--t-page-gap)!important}
+/* 카드 여러 개를 나란히 둔 줄(grid)도 같은 간격 */
+:root[data-theme] .content>.grid{gap:var(--t-page-gap)}
+@media(max-width:760px){:root[data-theme]{--t-page-gap:16px}}
+
+/* 초대코드로 가입 (MOA-105) — 모임 ID · 인증코드 칸을 다른 입력 칸과 같은 모양으로, 두 칸 나란히.
+   인증코드는 가운데 정렬 + 넓은 글자 간격으로 6자리가 한눈에 보이게 */
+:root[data-theme] .invite-form{display:flex;flex-direction:column;gap:18px;margin-top:20px}
+:root[data-theme] .invite-fields{display:grid;grid-template-columns:repeat(2,minmax(0,240px));gap:14px}
+/* 나란히 둔 두 칸: 예전 '입력 칸 다음 칸은 위 15px' 규칙이 두 번째 칸만 내려 버려서 위 여백을 없애고, 두 칸 높이를 같게 */
+:root[data-theme] .invite-fields>.field{margin:0!important;align-self:start}
+:root[data-theme] .invite-form .field input{height:52px;min-height:52px;box-sizing:border-box}
+:root[data-theme] .invite-code-only{max-width:240px}
+:root[data-theme] .invite-form .actions{margin:0!important}
+:root[data-theme] .field input.code-input{text-align:center;font-size:18px;font-weight:800;letter-spacing:.4em;font-variant-numeric:tabular-nums;padding-left:calc(16px + .4em)}
+:root[data-theme] .field input.code-input::placeholder{letter-spacing:.4em;font-weight:600}
+@media(max-width:560px){:root[data-theme] .invite-fields{grid-template-columns:1fr}:root[data-theme] .invite-code-only{max-width:none}}

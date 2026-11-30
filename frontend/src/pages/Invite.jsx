@@ -613,15 +613,11 @@ export default function Invite() {
             )}
 
             {!directVerified && (
-              <form onSubmit={handleDirectVerify}>
-                <div style={{ marginTop: 20 }}>
-                  <label
-                    htmlFor="direct-group-id"
-                    style={{
-                      display: 'block',
-                      marginBottom: 8
-                    }}
-                  >
+              <form className="invite-form" onSubmit={handleDirectVerify}>
+                {/* 다른 입력 칸과 같은 모양(field), 모임 ID · 인증코드 두 칸 나란히 (MOA-105) */}
+                <div className="invite-fields">
+                <div className="field">
+                  <label htmlFor="direct-group-id">
                     모임 ID
                   </label>
 
@@ -643,24 +639,11 @@ export default function Invite() {
                       setDirectJoinResult(null);
                       setDirectError('');
                     }}
-                    style={{
-                      width: '100%',
-                      maxWidth: 300,
-                      padding: 12,
-                      fontSize: 16,
-                      marginBottom: 16
-                    }}
                   />
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="direct-join-code"
-                    style={{
-                      display: 'block',
-                      marginBottom: 8
-                    }}
-                  >
+                <div className="field">
+                  <label htmlFor="direct-join-code">
                     6자리 인증코드
                   </label>
 
@@ -670,7 +653,7 @@ export default function Invite() {
                     inputMode="numeric"
                     autoComplete="off"
                     maxLength={6}
-                    placeholder="6자리 숫자"
+                    placeholder="000000"
                     value={directCode}
                     disabled={
                       directVerifying ||
@@ -686,16 +669,9 @@ export default function Invite() {
 
                       setDirectError('');
                     }}
-                    style={{
-                      width: '100%',
-                      maxWidth: 300,
-                      padding: 12,
-                      fontSize: 20,
-                      letterSpacing: 4,
-                      textAlign: 'center',
-                      marginBottom: 12
-                    }}
+                    className="code-input"
                   />
+                </div>
                 </div>
 
                 <div className="actions">
@@ -900,13 +876,17 @@ export default function Invite() {
                   </p>
 
                   {!verified && !tokenStateLoading && (
-                    <form onSubmit={handleVerifyJoinCode}>
+                    <form className="invite-form" onSubmit={handleVerifyJoinCode}>
+                      <div className="field invite-code-only">
+                      <label htmlFor="token-join-code">6자리 인증코드</label>
                       <input
+                        id="token-join-code"
+                        className="code-input"
                         type="text"
                         inputMode="numeric"
                         autoComplete="off"
                         maxLength={6}
-                        placeholder="6자리 인증코드"
+                        placeholder="000000"
                         value={joinCode}
                         disabled={
                           verifying ||
@@ -922,16 +902,8 @@ export default function Invite() {
 
                           setVerifyError('');
                         }}
-                        style={{
-                          width: '100%',
-                          maxWidth: 260,
-                          padding: 12,
-                          fontSize: 20,
-                          letterSpacing: 4,
-                          textAlign: 'center',
-                          marginBottom: 12
-                        }}
                       />
+                      </div>
 
                       <div className="actions">
                         <button
