@@ -14,7 +14,6 @@ export const SECTION_TABS = {
   gye: [
     ['/groups', '계모임 찾기', 'pin'],
     ['/groups/new', '계모임 만들기', 'plus'],
-    ['/invite', '초대코드로 가입', 'lock'],
   ],
 };
 
