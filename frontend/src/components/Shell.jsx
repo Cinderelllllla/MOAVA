@@ -8,6 +8,7 @@ import { NOTIFICATIONS_CHANGED } from '../common/notificationEvents';
 import Icon, { Logo } from './Icon';
 import NotificationDropdown from './NotificationDropdown';
 import GroupTabs, { GROUP_TAB_PATHS } from './GroupTabs';
+import SectionTabs, { SECTION_TABS } from './SectionTabs';
 import { PromptHost } from './PromptDialog';
 
 export const MENU = [
@@ -22,15 +23,15 @@ export const ADMIN_MENU = [
 /* 상단 드롭다운 묶음. 'also' 화면에 있을 때도 그 묶음을 선택된 것으로 표시한다.
    모임 상세·모임 절차·채팅·납입 증빙은 모임 하위 기능이라 메뉴 대신 모임 공통 탭(GroupTabs)으로 오간다 */
 const GROUPS = [
-  { key: 'money', title: '금융', icon: '◉', pages: ['/finance', '/finance/monthly', '/openbanking', '/simulator'] },
-  { key: 'gye', title: '계모임', icon: '☁', pages: ['/groups', '/groups/new', '/invite'] },
+  { key: 'money', title: '금융', icon: '◉', pages: SECTION_TABS.money.map(([p]) => p) },
+  { key: 'gye', title: '계모임', icon: '☁', pages: SECTION_TABS.gye.map(([p]) => p) },
+  // 모임 홈: 내 계모임 목록 + 모임 하위 화면들 (하위 화면은 최근 본 모임으로 연다, MOA-105)
+  { key: 'mine', title: '모임 홈', icon: '☁', pages: ['/my-groups', ...GROUP_TAB_PATHS], withGroup: true },
 ];
 /** 회원 상단 메뉴 순서 (그룹은 'group:key') */
-const MEMBER_TOP = ['/dashboard', '/journey', 'group:money', 'group:gye', 'mine', '/support'];
-/** '모임 홈' 메뉴가 선택된 것으로 보이는 화면 */
-const MINE_PATHS = [...GROUP_TAB_PATHS, '/my-groups'];
+const MEMBER_TOP = ['/dashboard', '/journey', 'group:money', 'group:gye', 'group:mine', '/support'];
 /** 드롭다운 안에서만 쓰는 이름 */
-const DROP_LABEL = { '/my-groups': '내 계모임 목록' };
+const DROP_LABEL = { '/my-groups': '모임 홈', '/chat': '채팅' };
 /** 상단 메뉴에 보이는 짧은 이름 (화면 제목·드롭다운은 MENU 의 원래 이름을 쓴다) */
 const SHORT = {
   '/journey': '맞춤 추천', '/groups': '계모임 찾기', '/evidence': '납입 증빙', '/support': '고객센터',
@@ -59,36 +60,44 @@ const TopLink = ({ p, title }) => <NavLink to={p} end className={({ isActive }) 
 const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1181px)').matches;
 
 function TopGroup({ g, pathname, open, onToggle }) {
+  const { ui } = useApp();
+  // 모임 하위 화면은 최근 본 모임(?groupId=)으로 연다. 없으면 모임 탭 줄이 내 첫 모임으로 맞춘다
+  const linkTo = p => (g.withGroup && p !== '/my-groups' && ui.lastGroupId ? `${p}?groupId=${ui.lastGroupId}` : p);
   const active = g.pages.includes(pathname) || (g.also || []).includes(pathname);
   const find = p => MENU.find(m => m[0] === p);
-  const onKey = e => { if (e.key === 'Escape' && open) { e.stopPropagation(); onToggle(null); } };
+  // Esc 닫기 · ↓ 하위 메뉴 펼치기 (누르면 바로 이동하므로 키보드는 ↓ 로 하위 메뉴를 연다)
+  const onKey = e => {
+    if (e.key === 'Escape' && open) { e.stopPropagation(); onToggle(null); }
+    if (e.key === 'ArrowDown' && !open && e.target.classList.contains('topnav-group-btn')) { e.preventDefault(); onToggle(g.key); }
+  };
   // 마우스를 올리면 열고, 벗어나면 잠깐 뒤 닫는다 (메뉴 → 하위 메뉴로 옮겨 가는 사이 닫히지 않게)
   const closeTimer = useRef(null);
   useEffect(() => () => clearTimeout(closeTimer.current), []);
   const enter = () => { if (!canHover()) return; clearTimeout(closeTimer.current); onToggle(g.key); };
   const leave = () => { if (!canHover()) return; clearTimeout(closeTimer.current); closeTimer.current = setTimeout(() => onToggle(cur => (cur === g.key ? null : cur)), 150); };
+  const nav = useNavigate();
+  // 누르면 첫 하위 메뉴로 이동 (MOA-105). 마우스가 없는 화면(휴대폰 메뉴)은 눌러서 하위 메뉴를 펼쳐야 하므로 펼치기만 한다
+  const onClick = () => {
+    if (canHover()) { clearTimeout(closeTimer.current); onToggle(null); nav(g.pages[0]); return; }
+    onToggle(open ? null : g.key);
+  };
   return <div className={`topnav-group ${open ? 'open' : ''}`} onKeyDown={onKey} onMouseEnter={enter} onMouseLeave={leave}>
     <button type="button" className={`topnav-link topnav-group-btn ${active ? 'active' : ''}`} aria-expanded={open} aria-haspopup="true"
-      onClick={() => { if (canHover() && open) return; onToggle(open ? null : g.key); }}>
+      onClick={onClick}>
       {g.title}
     </button>
     {open && <div className="topnav-dropdown" role="menu">
-      {g.pages.map(p => { const [, , title] = find(p); return <NavLink key={p} to={p} end role="menuitem"
+      {g.pages.map(p => { const [, , title] = find(p); return <NavLink key={p} to={linkTo(p)} end role="menuitem"
         className={({ isActive }) => `topnav-dropdown-item ${isActive ? 'active' : ''}`}>{DROP_LABEL[p] || title}</NavLink>; })}
     </div>}
   </div>;
 }
 
-/** 회원 상단 메뉴: 마이 홈 · 맞춤 추천 · 금융▾ · 계모임▾(찾기·만들기·초대코드 가입) · 모임 홈(내 계모임 목록) · 고객센터 */
-/** '모임 홈': 누르면 내 계모임 목록 → 거기서 모임을 고르면 그 모임의 홈(탭 줄)으로 들어간다.
-    모임 안 화면(홈·절차·채팅·증빙)과 목록에 있을 때 선택된 것으로 표시 */
-function MineLink({ pathname }) {
-  return <NavLink to="/my-groups" className={() => `topnav-link ${MINE_PATHS.includes(pathname) ? 'active' : ''}`}>모임 홈</NavLink>;
-}
+/** 회원 상단 메뉴: 마이 홈 · 맞춤 추천 · 금융▾ · 계모임▾ · 모임 홈▾(목록·상세·절차·채팅·증빙·경고) · 고객센터
+    묶음 메뉴는 누르면 첫 하위 화면으로, 마우스를 올리면 하위 메뉴가 펼쳐진다 */
 
 function MemberTopMenu({ pathname, openKey, setOpenKey }) {
   return <>{MEMBER_TOP.map(item => {
-    if (item === 'mine') return <MineLink key={item} pathname={pathname} />;
     if (item.startsWith('group:')) {
       const g = GROUPS.find(x => x.key === item.slice(6));
       return <TopGroup key={item} g={g} pathname={pathname} open={openKey === g.key} onToggle={setOpenKey} />;
@@ -200,6 +209,7 @@ export default function Shell({ role }) {
       </div>
     </header>
     {!isAdmin && <GroupTabs />}
+    {!isAdmin && <SectionTabs />}
     <main className="content"><Outlet /></main>
     <PromptHost />
     <footer className="footer"><p className="footer-quote"><b>함께 모으는 내일</b> · <Quote /></p>© 2026 MOAVA · KDT 팀 프로젝트 · 실제 금융 거래는 일어나지 않아요</footer>

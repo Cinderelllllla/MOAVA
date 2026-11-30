@@ -6,6 +6,7 @@ import { openbanking } from '../api';
 import { formatKrw } from '../common/format';
 import { Card, Empty, Input, PageHead, Pill, Select } from '../components/ui';
 import Icon from '../components/Icon';
+import { askConfirm } from '../components/PromptDialog';
 
 function fmtYmd(ymd, hms) {
   if (!ymd || ymd.length !== 8) return ymd || '-';
@@ -187,7 +188,7 @@ export default function OpenBanking() {
   // ==================== 연결 해제 핸들러 ====================
 
   const handleDisconnect = async conn => {
-    if (!window.confirm(`${conn.bankName} 은행 연결 이력을 해제할까요?`)) return;
+    if (!await askConfirm(`${conn.bankName} 은행 연결 이력을 해제할까요?`)) return;
     setBusyKey(`disc:${conn.organization}`);
     const r = await run(
       () => openbanking.disconnectBank(conn.organization),

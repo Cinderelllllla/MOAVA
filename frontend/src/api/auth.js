@@ -9,15 +9,9 @@
 import {
   db,
   save,
-  nowText,
   fail,
-  audit,
   isAdmin,
   currentUser,
-  activeJoined,
-  leader,
-  isEnded,
-  reset,
   ensureFinanceOwner,
   clearFinance
 } from './mock/db';
@@ -303,16 +297,9 @@ export async function withdrawAccount(password) {
 // 9. Mock 초기화 (화면 버튼은 제거됨. 목업 데이터 정리용으로만 남김)
 // ========================================
 
-export async function resetDemo() {
-  clearAccessToken();
-  reset();
-}
-
 // ========================================
 // 10. 세션 및 회원정보 조회
 // ========================================
-
-export const session = () => db.session;
 
 export {
   isAdmin,

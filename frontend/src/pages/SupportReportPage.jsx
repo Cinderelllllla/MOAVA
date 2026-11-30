@@ -165,9 +165,9 @@ export default function SupportReportPage() {
 
       {/* 필수 법적·안전 안내 배너 */}
       <Card>
-        <div className="warning" role="note" style={{ margin: 0 }}>
-          <b>중요 안내 (실제 계좌 동결·피해 구제 불가)</b>
-          <p style={{ marginTop: 6, marginBottom: 0 }}>{reportsState.guidanceNotice}</p>
+        <div className="warning notice-box" role="note" style={{ margin: 0 }}>
+          <b className="notice-title">중요 안내 (실제 계좌 동결·피해 구제 불가)</b>
+          <p className="notice-body">{reportsState.guidanceNotice}</p>
         </div>
       </Card>
 
@@ -175,14 +175,13 @@ export default function SupportReportPage() {
       <div className="section">
         <Card>
           <h2>신고 접수</h2>
-          <p className="muted mini">
-            신고 상세 내용은 AES-256-GCM으로 암호화되어 저장되며, 신고자 본인과 플랫폼 관리자만 열람할 수 있습니다. 타인의 신고는 열람할 수 없습니다.
-          </p>
-          <p className="muted mini">
-            신고를 처리하는 동안 관리자가 대상 모임의 채팅 내용을 열람할 수 있어요. 열람 기록은 남아요.
-          </p>
+          {/* 안내 두 줄은 한 묶음으로, 폼 칸들은 같은 간격으로 (MOA-105) */}
+          <ul className="support-notes">
+            <li>신고 내용은 암호화되어 저장되고, 신고자 본인과 플랫폼 관리자만 볼 수 있어요.</li>
+            <li>신고를 처리하는 동안 관리자가 대상 모임의 채팅 내용을 열람할 수 있어요. 열람 기록은 남아요.</li>
+          </ul>
 
-          <form onSubmit={handleSubmit}>
+          <form className="support-form" onSubmit={handleSubmit}>
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="support-group-select">대상 모임 (선택)</label>

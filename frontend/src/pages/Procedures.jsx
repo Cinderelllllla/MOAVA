@@ -16,7 +16,7 @@ import { PageHead, Card, Flow, Select, Input, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
 import { formatKrw } from '../common/format';
 import LeaderTransferPanel from '../components/LeaderTransferPanel';
-import { askText } from '../components/PromptDialog';
+import { askText, askConfirm } from '../components/PromptDialog';
 
 const REASON_LABELS = {
   ECONOMIC: '경제적 사정',
@@ -261,12 +261,11 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
   const mine = payouts.find(r => Number(r.memberId) === myMemberId && ['REQUESTED', 'CONSENT_PENDING'].includes(r.status));
   const myConfirmed = payouts.find(r => Number(r.memberId) === myMemberId && r.status === 'CONFIRMED');
   const isRecruiting = selectedGroup?.status === 'RECRUITING';
-  const isActiveGroup = selectedGroup?.status === 'ACTIVE';
+  const isActiveGroup = !selectedGroup || selectedGroup.status === 'ACTIVE';
   const maxOrderRound = selectedGroup?.currentMembers || selectedGroup?.maxMembers || 0;
 
   const [roundNo, setRoundNo] = useState(() => String(mine?.roundNo || 1));
   const [reason, setReason] = useState(() => mine?.reason || '');
-  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (mine) {
@@ -276,20 +275,14 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
   }, [mine?.payoutRequestId, mine?.roundNo, mine?.reason]);
 
   const submit = async () => {
-    if (submitting || !isActiveGroup) return;
-    if (mine && !confirm('기존 수령 순서 신청을 새 내용으로 수정할까요?')) return;
-    setSubmitting(true);
-    try {
-      const r = await run(
-        () => P.requestPayoutOrder(groupId, { roundNo: Number(roundNo), reason }),
-        res => res?.message || '수령 순서 신청이 반영되었어요.'
-      );
-      if (r.ok) {
-        if (!mine) setReason('');
-        onChanged();
-      }
-    } finally {
-      setSubmitting(false);
+    if (mine && !await askConfirm('기존 수령 순서 신청을 새 내용으로 수정할까요?')) return;
+    const r = await run(
+      () => P.requestPayoutOrder(groupId, { roundNo: Number(roundNo), reason }),
+      res => res?.message || '수령 순서 신청이 반영되었어요.'
+    );
+    if (r.ok) {
+      if (!mine) setReason('');
+      onChanged();
     }
   };
 
@@ -298,26 +291,18 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
   return (
     <Card>
       <h2>수령 순서 신청 · 조정</h2>
-      <Flow steps={[['모집 마감', '대표 계좌 인증 후 모집 마감'], ['월 납입 승인', '납입 증빙 확인 완료'], ['신청·동의', '희망 회차 제출 및 전원 동의'], ['확정', '모임장 최종 확정']]} />
+      <Flow steps={[['모집 마감', '절반 이상 마감·정원 자동 마감'], ['월 납입 승인', '납입 증빙 확인 완료'], ['신청·동의', '희망 회차 제출 및 전원 동의'], ['확정', '모임장 최종 확정']]} />
 
-      {!selectedGroup ? (
+      {isRecruiting ? (
         <div className="info" style={{ marginBottom: 14 }}>
-          참여 중인 모임 정보를 확인하고 있어요. 모임 목록에 없는 모임은 신청할 수 없어요.
-        </div>
-      ) : isRecruiting ? (
-        <div className="info" style={{ marginBottom: 14 }}>
-          아직 <b>모집 중</b>인 모임이에요. 모임 대표 계좌 소유 인증을 완료한 뒤 모집이 마감되어 운영이 시작되면 수령 순서를 신청·확정할 수 있어요.
+          아직 <b>모집 중</b>인 모임이에요. 모임장이 모임 상세에서 모집을 마감(정원의 절반 이상)하거나 정원이 채워져 운영이 시작된 뒤, 월 납입 증빙이 승인되면 수령 순서를 신청·확정할 수 있어요.
           {isOwner && (
             <div className="actions" style={{ marginTop: 10 }}>
               <button type="button" className="btn small soft" onClick={() => nav(`/operations?groupId=${groupId}`)}>
-                모임 상세에서 계좌 인증·모집 마감하기 →
+                모임 상세에서 모집 마감하기 →
               </button>
             </div>
           )}
-        </div>
-      ) : !isActiveGroup ? (
-        <div className="info" style={{ marginBottom: 14 }}>
-          현재 모임 상태(<b>{selectedGroup.status}</b>)에서는 수령 순서를 새로 신청하거나 수정할 수 없어요.
         </div>
       ) : myConfirmed ? (
         <p className="info">
@@ -350,7 +335,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
                 options={Array.from({ length: maxOrderRound }, (_, i) => [String(i + 1), `${i + 1}회차`])}
                 value={roundNo}
                 onChange={e => setRoundNo(e.target.value)}
-                disabled={!isActiveGroup || submitting || mine?.status === 'CONSENT_PENDING'}
+                disabled={!isActiveGroup || mine?.status === 'CONSENT_PENDING'}
               />
             ) : (
               <Input
@@ -360,7 +345,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
                 min={1}
                 value={roundNo}
                 onChange={e => setRoundNo(e.target.value)}
-                disabled={!isActiveGroup || submitting || mine?.status === 'CONSENT_PENDING'}
+                disabled={!isActiveGroup || mine?.status === 'CONSENT_PENDING'}
               />
             )}
             <Input
@@ -369,16 +354,16 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
               placeholder="희망 회차 신청 사유를 입력해 주세요"
               value={reason}
               onChange={e => setReason(e.target.value)}
-              disabled={!isActiveGroup || submitting || mine?.status === 'CONSENT_PENDING'}
+              disabled={!isActiveGroup || mine?.status === 'CONSENT_PENDING'}
             />
           </div>
           <div className="actions">
             <button
               className="btn primary"
-              disabled={!isActiveGroup || submitting || mine?.status === 'CONSENT_PENDING'}
+              disabled={!isActiveGroup || mine?.status === 'CONSENT_PENDING'}
               onClick={submit}
             >
-              {submitting ? '처리 중...' : (mine ? '신청 내용 수정' : '수령 순서 신청')}
+              {mine ? '신청 내용 수정' : '수령 순서 신청'}
             </button>
           </div>
           <div className="divider" />
@@ -447,7 +432,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
                     </button>
                     <button
                       className="btn small danger"
-                      onClick={() => confirm('거부하면 이 신청이 반려(재조정) 상태로 전환됩니다. 거부하시겠습니까?')
+                      onClick={async () => await askConfirm('거부하면 이 신청이 반려(재조정) 상태로 전환됩니다. 거부하시겠습니까?')
                         && run(
                           () => P.submitPayoutConsent(groupId, rid, 'N'),
                           res => res?.message || '거부 의사를 기록했어요.'
@@ -508,7 +493,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
 
   const applyWithdrawal = async () => {
     if (!detail.trim() || normalWithdrawBlocked) return;
-    if (!confirm('탈퇴 신청 내용을 다시 확인해 주세요. 신청하시겠습니까?')) return;
+    if (!await askConfirm('탈퇴 신청 내용을 다시 확인해 주세요. 신청하시겠습니까?')) return;
     const r = await run(
       () => P.requestWithdrawal(groupId, {
         reasonType,
@@ -688,7 +673,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
                     </button>
                     <button
                       className="btn small danger"
-                      onClick={() => confirm('정산안을 거부하면 재협의(반려) 상태로 전환됩니다. 거부하시겠습니까?')
+                      onClick={async () => await askConfirm('정산안을 거부하면 재협의(반려) 상태로 전환됩니다. 거부하시겠습니까?')
                         && run(
                           () => P.submitWithdrawalConsent(groupId, wid, 'N'),
                           res => res?.message || '정산안 거부를 기록했어요.'
@@ -702,7 +687,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
                 {isOwner && w.status === 'CONSENT_PENDING' && (
                   <button
                     className="btn small primary"
-                    onClick={() => confirm(`정산(${formatKrw(w.settlementAmount)}) 완료 및 전원 동의를 확인했나요? 실제 송금은 이루어지지 않습니다.`)
+                    onClick={async () => await askConfirm(`정산(${formatKrw(w.settlementAmount)}) 완료 및 전원 동의를 확인했나요? 실제 송금은 이루어지지 않습니다.`)
                       && run(
                         () => P.approveWithdrawal(groupId, wid),
                         res => res?.message || '탈퇴를 최종 승인했어요.'
@@ -769,7 +754,7 @@ function DissolveTab({ groupId, isOwner, dissolution, onChanged }) {
 
   const apply = async () => {
     if (!reason.trim()) return;
-    if (!confirm('계모임 해산 신청을 접수할까요? 관리자 검토 및 승인 후 해산이 완료됩니다.')) return;
+    if (!await askConfirm('계모임 해산 신청을 접수할까요? 관리자 검토 및 승인 후 해산이 완료됩니다.')) return;
     const r = await run(
       () => P.requestDissolution(groupId, reason.trim()),
       res => res?.message || '해산 신청을 접수했어요.'
@@ -1004,7 +989,7 @@ export function WarningCard({ groupId, leader, dissolved }) {
     const message = isWarn
         ? `${form.memberName}님에게 경고를 등록할까요? 경고는 모임별 최대 2회이며 취소할 수 없어요.`
         : `${form.memberName}님을 강제 탈퇴시킬까요?\n본인 소명과 정산 내용을 먼저 확인했는지 다시 확인해 주세요. 탈퇴 후에는 같은 모임에 다시 가입할 수 없어요.`;
-    if (!confirm(message)) return;
+    if (!await askConfirm(message)) return;
 
     setBusy(true);
     const r = await run(

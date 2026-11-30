@@ -120,7 +120,7 @@ export default function GroupAuditLogPanel({ groupId, refreshKey = 0 }) {
             <option value="ALL">전체 이벤트</option>
             {eventTypes.map(code => (
               <option key={code} value={code}>
-                {formatAuditEventLabel(code)} ({code})
+                {formatAuditEventLabel(code)}
               </option>
             ))}
           </select>

@@ -7,6 +7,7 @@ import { groups, proofs } from '../api';
 import { getAccessTokenMemberId } from '../api/auth';
 import { PageHead, Card, Empty, Field, Input } from '../components/ui';
 import { ProofAttachment } from '../components/shared';
+import DatePicker from '../components/DatePicker';
 import { krw, todayStr, won } from '../common/format';
 
 const STATUS_FROM_BE = {
@@ -326,13 +327,12 @@ export default function Evidence() {
                   <Field label="약정 납입액 (변경 불가)">
                     <div className="control">{won(amountInManwon)}</div>
                   </Field>
-                  <Input
+                  {/* 브라우저 기본 달력 대신 앱 디자인 달력 (MOA-105) */}
+                  <DatePicker
                     label="실제 납입일"
                     name="date"
-                    type="date"
-                    required
                     value={form.date}
-                    onChange={(event) => setForm((current) => ({ ...current, date: event.target.value }))}
+                    onChange={(date) => setForm((current) => ({ ...current, date }))}
                   />
                   <Field label="거래 증빙 파일 (JPG/PNG/WebP/PDF · 최대 5개 · 파일당 1MB)">
                     <input

@@ -25,6 +25,7 @@ import {
 
 import GroupAccountOwnerConsent
   from './GroupAccountOwnerConsent';
+import { askConfirm } from './PromptDialog';
 
 // =========================================================
 // 1. 입력값 검증
@@ -388,7 +389,7 @@ function GroupAccountChangeContent({ groupId, onReload }) {
       return;
     }
 
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       '새 계좌로 변경 신청하시겠어요?\n\n' +
       '신청 후 회원 전원 동의와 계좌 소유 인증이 필요합니다.\n' +
       '신청만으로 잔액이 이전되지는 않습니다.'
@@ -656,10 +657,6 @@ function GroupAccountChangeContent({ groupId, onReload }) {
       {/* 패널 제목 */}
       <div className="item-head">
         <h3>모임 계좌 변경</h3>
-
-        <span className="pill">
-          모임장 전용
-        </span>
       </div>
 
       <p className="muted">

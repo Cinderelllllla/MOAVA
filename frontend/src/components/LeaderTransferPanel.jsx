@@ -13,6 +13,7 @@ import {
   confirmLeaderTransfer,
   cancelLeaderTransfer
 } from '../api/leaderTransfers';
+import { askConfirm } from './PromptDialog';
 
 export default function LeaderTransferPanel({ groupId }) {
 
@@ -111,7 +112,7 @@ export default function LeaderTransferPanel({ groupId }) {
 
     if (
       question &&
-      !window.confirm(question)
+      !await askConfirm(question)
     ) {
       return;
     }
@@ -186,21 +187,23 @@ export default function LeaderTransferPanel({ groupId }) {
       style={{ marginTop: 16 }}
       aria-busy={loading || sending}
     >
-      <h3>모임장 권한 승계</h3>
+      {/* 제목 줄 오른쪽에 새로고침 (아래 글자와 붙어 보이지 않게, MOA-105) */}
+      <div className="item-head leader-head">
+        <h3>모임장 권한 승계</h3>
+        <button
+          type="button"
+          className="btn small soft"
+          disabled={loading || sending}
+          onClick={load}
+        >
+          {loading ? '조회 중...' : '새로고침'}
+        </button>
+      </div>
 
       <p className="muted">
         승계 대상 회원 수락과 활성 회원 전원 동의가
         완료되면 기존 모임장이 권한을 이전할 수 있습니다.
       </p>
-
-      <button
-        type="button"
-        className="btn soft"
-        disabled={loading || sending}
-        onClick={load}
-      >
-        {loading ? '조회 중...' : '새로고침'}
-      </button>
 
       {error && (
         <p
@@ -226,12 +229,13 @@ export default function LeaderTransferPanel({ groupId }) {
 
       {data?.status === 'NONE' &&
         data.isOwner && (
-          <div style={{ marginTop: 12 }}>
-
+          // 다른 입력 칸과 같은 모양(field): 위에 이름표, 아래 선택 칸 + 오른쪽 신청 버튼 (MOA-105)
+          <div className="transfer-form">
+           <div className="field">
             <label
               htmlFor={`transfer-target-${groupId}`}
             >
-              승계 대상 활성 회원
+              다음 모임장
             </label>
 
             <select
@@ -243,7 +247,7 @@ export default function LeaderTransferPanel({ groupId }) {
               }
             >
               <option value="">
-                대상 회원 선택
+                승계할 회원을 골라 주세요
               </option>
 
               {candidates.map(member => (
@@ -251,10 +255,11 @@ export default function LeaderTransferPanel({ groupId }) {
                   key={member.memberId}
                   value={member.memberId}
                 >
-                  {member.name} (#{member.memberId})
+                  {member.name}
                 </option>
               ))}
             </select>
+           </div>
 
             <button
               type="button"

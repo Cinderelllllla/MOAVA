@@ -87,21 +87,6 @@ export async function fetchAccountChangeMockLinks(
   );
 }
 
-// F20: 변경 신청 계좌의 소유 인증
-// 실제 연결은 인증 제공자 준비 후 진행
-export async function verifyPendingAccount(
-  groupId,
-  accountId
-) {
-  return apiFetch(
-    `${changePath(groupId, accountId)}/verify`,
-    {
-      method: 'POST',
-      cache: 'no-store'
-    }
-  );
-}
-
 
 /*
  * F20: 신규 계좌 변경 신청
