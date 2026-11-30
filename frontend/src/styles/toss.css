@@ -713,7 +713,7 @@
 :root[data-theme] .topnav-brand-text{display:flex;align-items:baseline;gap:6px}
 :root[data-theme] .topnav-brand-text b{font-size:20px;font-weight:800;letter-spacing:-.04em;color:var(--t-text)}
 :root[data-theme] .topnav-brand-text small{font-size:10px;letter-spacing:.12em;color:var(--t-text5)!important;font-weight:700}
-:root[data-theme] .topnav-menu{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:36px}
+:root[data-theme] .topnav-menu{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:52px}
 :root[data-theme] .topnav-menu-admin{gap:24px}
 :root[data-theme] .topnav-link{position:relative;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;height:72px;padding:0;border:0;border-radius:0;background:transparent!important;color:var(--t-text2);font-size:15px;font-weight:700;letter-spacing:-.02em;text-decoration:none;cursor:pointer}
 :root[data-theme] .topnav-link:hover{color:var(--t-blue-text)}
@@ -913,4 +913,39 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .chat-main .chat-entry input::placeholder{color:var(--t-text5)!important}
 :root[data-theme] .chat-main .chat-entry input:focus{background:var(--t-surface)!important;color:var(--t-text)!important;border-color:var(--t-blue)!important}
 :root[data-theme] .chat-main .chat-entry input:disabled{color:var(--t-text4)!important}
+/* 모임 선택 드롭다운 (MOA-105) — 브라우저 기본 select 대신 직접 그린 목록. 그룹 제목·모임 이름 줄 맞춤, 선택은 파란 글자 + 체크 */
+:root[data-theme] .gp{position:relative;display:inline-flex;flex:0 0 auto}
+:root[data-theme] .gp-trigger{display:inline-flex;align-items:center;gap:8px;height:36px;max-width:240px;padding:0 10px 0 12px;border:1px solid var(--t-line);border-radius:10px;background:var(--t-surface2);color:var(--t-text);font-size:14px;font-weight:700;cursor:pointer}
+:root[data-theme] .gp-trigger:hover{border-color:var(--t-text6)}
+:root[data-theme] .gp-trigger:focus-visible,:root[data-theme] .gp-trigger[aria-expanded="true"]{outline:none;border-color:var(--t-blue);box-shadow:0 0 0 3px var(--t-blue-pale)}
+:root[data-theme] .gp-trigger-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-theme] .gp-trigger .moa-icon{flex:0 0 auto;color:var(--t-text4);transition:transform .15s}
+:root[data-theme] .gp-trigger[aria-expanded="true"] .moa-icon{transform:rotate(180deg)}
+:root[data-theme] .gp-panel{position:absolute;top:calc(100% + 6px);left:0;min-width:220px;max-width:320px;max-height:360px;overflow:auto;padding:6px;background:var(--t-surface);border:1px solid var(--t-line-soft);border-radius:14px;box-shadow:0 12px 32px rgba(16,35,62,.12);z-index:60}
+:root[data-theme="v9meeting"] .gp-panel{box-shadow:0 12px 32px rgba(0,0,0,.45)}
+:root[data-theme] .gp-group+.gp-group{margin-top:4px;padding-top:4px;border-top:1px solid var(--t-line-soft)}
+:root[data-theme] .gp-group-label{padding:8px 12px 4px;color:var(--t-text4);font-size:12px;font-weight:700}
+:root[data-theme] .gp-option{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:9px 12px;border:0;border-radius:9px;background:transparent;color:var(--t-text2);font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+:root[data-theme] .gp-option:hover,:root[data-theme] .gp-option:focus-visible{background:var(--t-fill);color:var(--t-text);outline:none}
+:root[data-theme] .gp-option.active{color:var(--t-blue-text);font-weight:700}
+:root[data-theme] .gp-option-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-theme] .gp-option .moa-icon{flex:0 0 auto}
+@media(max-width:760px){:root[data-theme] .gp,:root[data-theme] .gp-trigger{width:100%;max-width:none}:root[data-theme] .gp-trigger{justify-content:space-between}:root[data-theme] .gp-panel{right:0;max-width:none}}
+
+/* 중요 안내 상자 (MOA-105) — 제목은 크고 굵게, 설명은 작게 */
+:root[data-theme] .notice-box .notice-title{display:block;font-size:16px;font-weight:800;color:var(--t-text)}
+:root[data-theme] .notice-box .notice-body{margin:6px 0 0;font-size:13px;line-height:1.6;color:var(--t-text3)}
+
+/* 모임장 권한 승계 — 제목 줄(제목 + 새로고침)과 설명 사이 간격 (MOA-105) */
+:root[data-theme] .leader-head{margin-bottom:8px}
+:root[data-theme] .leader-head h3{margin:0}
+
+/* 고객센터 신고 접수 (MOA-105) — 안내 두 줄은 한 묶음, 폼 칸 사이 간격 통일 */
+:root[data-theme] .support-notes{margin:8px 0 0;padding:12px 16px;list-style:none;background:var(--t-fill);border-radius:var(--t-radius-s);display:flex;flex-direction:column;gap:6px}
+:root[data-theme] .support-notes li{position:relative;padding-left:12px;color:var(--t-text4);font-size:13px;line-height:1.55}
+:root[data-theme] .support-notes li::before{content:'';position:absolute;left:0;top:.62em;width:4px;height:4px;border-radius:50%;background:var(--t-text6)}
+:root[data-theme] .support-form{display:flex;flex-direction:column;gap:20px;margin-top:24px}
+:root[data-theme] .support-form .form-grid{margin:0!important}
+:root[data-theme] .support-form .actions{margin:4px 0 0!important}
+
 @media(prefers-reduced-motion:reduce){:root[data-theme] .topnav-chevron{transition:none}}

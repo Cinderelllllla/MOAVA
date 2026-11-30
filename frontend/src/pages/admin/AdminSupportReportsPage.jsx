@@ -152,9 +152,9 @@ export default function AdminSupportReportsPage() {
 
       {/* 법적·안전 안내 배너 */}
       <Card>
-        <div className="warning" role="note" style={{ margin: 0 }}>
-          <b>중요 안내 (실제 계좌 동결·피해 구제 불가)</b>
-          <p style={{ marginTop: 6, marginBottom: 0 }}>{listState.guidanceNotice}</p>
+        <div className="warning notice-box" role="note" style={{ margin: 0 }}>
+          <b className="notice-title">중요 안내 (실제 계좌 동결·피해 구제 불가)</b>
+          <p className="notice-body">{listState.guidanceNotice}</p>
         </div>
         <p className="muted mini" style={{ marginTop: 10, marginBottom: 0 }}>
           관리자는 신고 접수 화면을 이용할 수 없으며 조회·처리만 수행합니다. 신고 상세 원문은 관리자 응답 시에만 복호화되며, 상태 변경마다 처리 메모와 담당 관리자 이력이 기록되고 신고자에게 알림이 전송됩니다.
