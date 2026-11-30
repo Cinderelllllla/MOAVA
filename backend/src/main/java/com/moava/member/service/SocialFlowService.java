@@ -1,11 +1,13 @@
 package com.moava.member.service;
 
+import java.sql.Types;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.SqlParameterValue;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -89,33 +91,17 @@ public class SocialFlowService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 연결된 소셜 계정입니다.");
         }
         List<Terms> policies = getTerms();
+        if(policies == null || policies.isEmpty()){
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "등록된 활성 약관이 없습니다.");
+        }
 
         Set<Long> agreed = new HashSet<>(request.agreedTermsIds() == null ? List.of() : request.agreedTermsIds());
-
-        Set<String> requiredCodes = Set.of("TOS_SERVICE",
-            "PRIVACY_COLLECT",
-            "CREDIT_AI_PROFI",
-            "E_FIN_SETTLE");
-        
-        Set<String> optionalCodes = Set.of("LOC_KAKAOMAP", "MKT_SMS_OPT");
-
-        Set<String> actualRequired = new HashSet<>();
-        Set<String> actualOptional = new HashSet<>();
         Set<Long> validIds = new HashSet<>();
 
         for(Terms terms : policies){
             validIds.add(terms.termsId());
-
-            if("Y".equals(terms.requiredYn())){
-                actualRequired.add(terms.termsCode());
-            }else{
-                actualOptional.add(terms.termsCode());
-            }
         }
 
-        if(policies.size() != 6 || !actualRequired.equals(requiredCodes) || !actualOptional.equals(optionalCodes)){
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "활성 약관 6종을 확인해주세요.");
-        }
         if(!validIds.containsAll(agreed)){
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "최신 약관을 다시 확인해주세요.");
         }
@@ -138,7 +124,9 @@ public class SocialFlowService {
         socialAccountMapper.insertSocialAccount(memberId, user.provider(), user.providerUserId(), user.email());
 
         int keyVer = phoneCryptoService.currentKeyVersion();
-        String ipEnc = phoneCryptoService.encrypt(ip, keyVer);
+        String ipEnc = (ip != null && !ip.isBlank())
+                ? phoneCryptoService.encrypt(ip.trim(), keyVer)
+                : null;
 
         for(Terms terms : policies){
             if(!agreed.contains(terms.termsId())){
@@ -166,7 +154,7 @@ public class SocialFlowService {
                 """,
                 memberId,
                 terms.termsId(),
-                ipEnc,
+                new SqlParameterValue(Types.VARCHAR, ipEnc),
                 keyVer
             );
         }

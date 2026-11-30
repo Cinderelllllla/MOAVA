@@ -45,6 +45,17 @@ function resolveBankOrgFromQuery(banks, rawBank) {
   return partial ? partial.organization : '';
 }
 
+function generateKftcBankTranId() {
+  const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const buf = new Uint32Array(9);
+  crypto.getRandomValues(buf);
+  let suffix = '';
+  for (let i = 0; i < buf.length; i += 1) {
+    suffix += chars[buf[i] % chars.length];
+  }
+  return `M202600001U${suffix}`;
+}
+
 export default function OpenBanking() {
   const { user, run, toast } = useApp();
   const nav = useNavigate();
@@ -92,7 +103,18 @@ export default function OpenBanking() {
     wdPrintContent: '모임 회비 납부',
     dpsPrintContent: '',
   });
+  const [transferTranId, setTransferTranId] = useState('');
   const [transferReceipt, setTransferReceipt] = useState(null);
+
+  useEffect(() => {
+    setTransferTranId('');
+  }, [
+    transferForm.fromFintechUseNum,
+    transferForm.toFintechUseNum,
+    transferForm.amount,
+    transferForm.wdPrintContent,
+    transferForm.dpsPrintContent,
+  ]);
 
   useEffect(() => {
     setTab(resolvedTab);
@@ -282,7 +304,12 @@ export default function OpenBanking() {
       return;
     }
     setBusyKey('transfer');
+    const bankTranId = transferTranId || generateKftcBankTranId();
+    if (!transferTranId) {
+      setTransferTranId(bankTranId);
+    }
     const payload = {
+      bankTranId,
       fromFintechUseNum: transferForm.fromFintechUseNum,
       toFintechUseNum: transferForm.toFintechUseNum,
       amount: Number(transferForm.amount),
@@ -295,6 +322,7 @@ export default function OpenBanking() {
     );
     setBusyKey('');
     if (r.ok) {
+      setTransferTranId('');
       setTransferReceipt(r.value);
       await loadAll();
     }

@@ -143,6 +143,20 @@ export async function submitAccountChangeConsent(
   );
 }
 
+// F20: 변경 신청 계좌 소유 인증
+export async function verifyPendingAccount(
+  groupId,
+  accountId
+) {
+  return apiFetch(
+    `${changePath(groupId, accountId)}/verify`,
+    {
+      method: 'POST',
+      cache: 'no-store'
+    }
+  );
+}
+
 // F20: 모임장 계좌 변경 신청 취소
 export async function cancelAccountChange(
   groupId,

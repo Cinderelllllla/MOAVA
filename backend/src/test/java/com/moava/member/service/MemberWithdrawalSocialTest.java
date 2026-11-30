@@ -126,6 +126,22 @@ class MemberWithdrawalSocialTest {
     }
 
     @Test
+    @DisplayName("단건 회원 파기 중 예외가 발생해도 다음 탈퇴 회원 파기는 계속 진행되며 purgeOne은 @Transactional이다")
+    void deleteExpireMember_isolatesFailurePerMember() throws NoSuchMethodException {
+        when(memberMapper.findExpiredWithdrawnMember()).thenReturn(List.of(100L, 101L));
+        when(memberMapper.deleteWithdrawnMember(100L)).thenThrow(new RuntimeException("DB error"));
+        when(memberMapper.deleteWithdrawnMember(101L)).thenReturn(1);
+
+        withdrawalScheduler.deleteExpireMember();
+
+        verify(memberMapper).rejectPendingJoinRequests(101L);
+        verify(socialAccountMapper).deleteAllSocialAccounts(101L);
+        assertThat(MemberWithdrawalPurgeService.class.getMethod("purgeOne", Long.class)
+                .isAnnotationPresent(org.springframework.transaction.annotation.Transactional.class))
+                .isTrue();
+    }
+
+    @Test
     @DisplayName("가입 제한(BANNED_YN=Y) 상태의 ACTIVE 회원도 로그인과 내 정보 조회가 가능하며 bannedYn=Y를 반환한다")
     void bannedMember_canLoginAndGetActiveMember() {
         MemberResponse bannedMember = new MemberResponse(

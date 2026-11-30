@@ -118,14 +118,13 @@ public class OverdueAdminService {
                 "채팅 제한 SANCTION #" + sanctionId + " (미납 #" + c.getOverdueCaseId() + ")");
     }
 
-    // 제한 해제: 타 월 미해소 RESTRICTED 건이 없을 때만 GYE_MEMBER Y→N, SANCTION
+    // 제한 해제: GYE_MEMBER Y→N, 해당 건 및 동일 모임·회원의 타 RESTRICTED 건을 WARNED/DETECTED로 복귀(RESOLVED 유지), SANCTION
     private void releaseChat(Long adminId, OverdueCaseDto c, String reason) {
-        if (overdueMapper.countOtherRestrictedCases(c.getGroupId(), c.getMemberId(), c.getOverdueCaseId()) > 0) {
-            throw conflict("다른 미해소 채팅 제한 미납 건이 남아 있어 채팅 제한을 해제할 수 없습니다.");
-        }
         if (overdueMapper.updateChatRestricted(c.getGroupId(), c.getMemberId(), "Y", "N") == 0) {
             throw conflict("채팅이 제한된 회원이 아닙니다.");
         }
+        overdueMapper.updateCaseChatReleased(c.getOverdueCaseId());
+        overdueMapper.updateOtherCasesChatReleased(c.getGroupId(), c.getMemberId(), c.getOverdueCaseId());
         Long sanctionId = saveSanction("CHAT_RELEASE", adminId, c, reason);
         overdueMapper.insertAdminAuditLog(c.getGroupId(), adminId, c.getMemberId(), "CHAT_RELEASE",
                 "채팅 제한 해제 SANCTION #" + sanctionId + " (미납 #" + c.getOverdueCaseId() + ")");

@@ -253,4 +253,20 @@
         WHERE MEMBER_ID = #{memberId}
             AND SYN_ID IS NULL
     </update>
+
+    <!-- CREDIT_SNAPSHOT에서 아직 회원에 매핑되지 않은 SYN_ID 1건 조회 -->
+    <select id="findUnusedSynId" resultType="string">
+        SELECT SYN_ID
+        FROM (
+            SELECT c.SYN_ID
+            FROM CREDIT_SNAPSHOT c
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM MEMBER m
+                WHERE m.SYN_ID = c.SYN_ID
+            )
+            ORDER BY DBMS_RANDOM.VALUE
+        )
+        WHERE ROWNUM = 1
+    </select>
 </mapper>

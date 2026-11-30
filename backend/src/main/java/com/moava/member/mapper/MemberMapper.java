@@ -73,4 +73,6 @@ public interface MemberMapper {
         @Param("keyVer") int keyVer);
 
     int updateSynId(@Param("memberId") Long memberId, @Param("synId") String synId);
+
+    String findUnusedSynId();
 }

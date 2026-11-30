@@ -158,6 +158,22 @@ class OverdueAdminServiceTest {
     }
 
     @Test
+    @DisplayName("제한 해제(다중 월 연체 포함): GYE_MEMBER Y→N, 해당/타 RESTRICTED 건 복귀(WARNED/DETECTED), 데드락 없음")
+    void release_multiMonthRestricted_noDeadlock() {
+        givenAdmin();
+        when(overdueMapper.findOverdueCaseById(CASE_ID)).thenReturn(overdueCase("RESTRICTED", "ALERT_RESTRICT"));
+        when(overdueMapper.updateChatRestricted(GROUP_ID, MEMBER_ID, "Y", "N")).thenReturn(1);
+        when(overdueMapper.nextSanctionId()).thenReturn(80L);
+
+        overdueAdminService.applyAction(ADMIN_ID, CASE_ID, action("CHAT_RELEASE", "완납 및 다중 월 일괄 해제"));
+
+        verify(overdueMapper).updateChatRestricted(GROUP_ID, MEMBER_ID, "Y", "N");
+        verify(overdueMapper).updateCaseChatReleased(CASE_ID);
+        verify(overdueMapper).updateOtherCasesChatReleased(GROUP_ID, MEMBER_ID, CASE_ID);
+        verify(overdueMapper).insertSanction(80L, "CHAT_RELEASE", MEMBER_ID, GROUP_ID, ADMIN_ID, "완납 및 다중 월 일괄 해제");
+    }
+
+    @Test
     @DisplayName("해소된 건이라도 제한 해제는 가능: 회원 Y→N, SANCTION(CHAT_RELEASE), 알림 없음")
     void release_onResolvedCase_ok() {
         givenAdmin();

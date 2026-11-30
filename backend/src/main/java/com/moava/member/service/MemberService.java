@@ -95,7 +95,7 @@ public class MemberService {
         MemberResponse member = memberMapper.findByEmail(profile.email());
         if(member == null) throw new IllegalStateException("회원가입 후 회원 정보를 조회할 수 없습니다.");
 
-        memberMapper.updateSynId(member.id(), String.format("SYN_%06d", member.id()));
+        assignUnusedSynId(member.id());
 
         if (!agreedToSave.isEmpty()) {
             String ipEnc = (clientIp != null && !clientIp.isBlank())
@@ -133,8 +133,15 @@ public class MemberService {
         if(member == null){
             throw new IllegalStateException("회원 정보 조회에 실패했습니다.");
         }
-        memberMapper.updateSynId(member.id(), String.format("SYN_%06d", member.id()));
+        assignUnusedSynId(member.id());
         return member.id();
+    }
+
+    private void assignUnusedSynId(Long memberId) {
+        String synId = memberMapper.findUnusedSynId();
+        if (synId != null && !synId.isBlank()) {
+            memberMapper.updateSynId(memberId, synId);
+        }
     }
 
     public AuthResponse login(LoginRequest request) {

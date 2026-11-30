@@ -44,10 +44,9 @@ export default function TermsAgreementModal({
         terms.every((t) => agreedTermsIds.includes(t.termsId));
 
     const allRequiredAgreed =
-        requiredTerms.length > 0 &&
         requiredTerms.every((t) => agreedTermsIds.includes(t.termsId));
 
-    const canSubmit = !busy && terms.length === 6 && allRequiredAgreed;
+    const canSubmit = !busy && terms.length > 0 && allRequiredAgreed;
 
     const renderRow = (term) => {
         const checked = agreedTermsIds.includes(term.termsId);

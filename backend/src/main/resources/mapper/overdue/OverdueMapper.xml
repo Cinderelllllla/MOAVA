@@ -152,6 +152,24 @@
         AND STATUS IN ('DETECTED', 'WARNED')
     </update>
 
+    <!-- 채팅 제한 해제: RESTRICTED → WARNED / DETECTED (RESOLVED 등 타 상태는 유지) -->
+    <update id="updateCaseChatReleased">
+        UPDATE OVERDUE_CASE
+        SET STATUS = CASE WHEN WARNED_AT IS NOT NULL THEN 'WARNED' ELSE 'DETECTED' END
+        WHERE OVERDUE_CASE_ID = #{overdueCaseId}
+        AND STATUS = 'RESTRICTED'
+    </update>
+
+    <!-- 다중 월 연체 시 동일 모임·회원의 타 RESTRICTED 건도 함께 복귀 -->
+    <update id="updateOtherCasesChatReleased">
+        UPDATE OVERDUE_CASE
+        SET STATUS = CASE WHEN WARNED_AT IS NOT NULL THEN 'WARNED' ELSE 'DETECTED' END
+        WHERE GROUP_ID = #{groupId}
+        AND MEMBER_ID = #{memberId}
+        AND OVERDUE_CASE_ID != #{excludeCaseId}
+        AND STATUS = 'RESTRICTED'
+    </update>
+
     <!-- 회원 채팅 제한 여부: 지금 값이 from인 ACTIVE 회원만 to로 -->
     <update id="updateChatRestricted">
         UPDATE GYE_MEMBER

@@ -187,8 +187,8 @@ export default function SocialCallback() {
             return;
         }
 
-        if (terms.length !== 6) {
-            setError('활성 약관 6종 등록이 필요합니다.');
+        if (terms.length === 0) {
+            setError('활성 약관을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.');
             return;
         }
 
@@ -327,16 +327,16 @@ export default function SocialCallback() {
                             }
                         />
 
-                        {terms.length !== 6 && (
+                        {terms.length === 0 && (
                             <p className="terms-error-msg">
-                                활성 약관 6종 등록이 필요합니다.
+                                활성 약관을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.
                             </p>
                         )}
 
                         <button
                             type="submit"
                             className="btn primary"
-                            disabled={busy || terms.length !== 6}
+                            disabled={busy || terms.length === 0}
                         >
                             {busy
                                 ? '가입 중...'
