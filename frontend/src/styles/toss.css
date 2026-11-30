@@ -907,4 +907,10 @@ html{scrollbar-gutter:stable}
 :root[data-theme] textarea.prompt-input{min-height:84px;resize:vertical}
 :root[data-theme] .prompt-actions{justify-content:flex-end;margin-top:6px}
 :root[data-theme] .prompt-backdrop{background:var(--t-dim)!important}
+/* 채팅 입력칸: 예전 테마(layout.css)의 '흰 배경 + 진한 초록 글자' 규칙이 남아 어두운 화면에서 글자가 안 보이던 문제 (MOA-105)
+   → 글자·배경·안내 글자·테두리를 테마 색으로 (밝음·어두움 공통) */
+:root[data-theme] .chat-main .chat-entry input{background:var(--t-fill)!important;color:var(--t-text)!important;border-color:transparent!important}
+:root[data-theme] .chat-main .chat-entry input::placeholder{color:var(--t-text5)!important}
+:root[data-theme] .chat-main .chat-entry input:focus{background:var(--t-surface)!important;color:var(--t-text)!important;border-color:var(--t-blue)!important}
+:root[data-theme] .chat-main .chat-entry input:disabled{color:var(--t-text4)!important}
 @media(prefers-reduced-motion:reduce){:root[data-theme] .topnav-chevron{transition:none}}
