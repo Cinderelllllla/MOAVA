@@ -726,7 +726,7 @@ function GroupManagement({ g, onReload }) {
                   <span className="pill">
                     {member.role === 'OWNER'
                       ? '모임장'
-                      : '일반 멤버'}
+                      : '회원'}
                   </span>
 
                   <span className="pill">

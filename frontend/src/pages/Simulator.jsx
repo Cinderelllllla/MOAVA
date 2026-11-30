@@ -144,7 +144,7 @@ export default function Simulator() {
 
               {savingState.status === 'ready' && !saving?.available && (
                 <p className="muted mini">
-                  비교할 시중 적금 금리 데이터(PRODUCTS_SAVING)가 아직 등록되지 않았어요.
+                  비교할 시중 적금 금리 데이터가 아직 준비되지 않았어요.
                 </p>
               )}
 

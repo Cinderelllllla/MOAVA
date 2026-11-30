@@ -149,8 +149,8 @@
 :root[data-theme] .btn:active:not(:disabled){transform:scale(.97)}
 :root[data-theme] .btn.primary{background:var(--t-blue)!important;color:#fff!important}
 :root[data-theme] .btn.primary:hover:not(:disabled){background:var(--t-blue-hover)!important;color:#fff!important}
-:root[data-theme] .btn.soft{background:var(--t-blue-pale)!important;color:var(--t-blue-text)!important}
-:root[data-theme] .btn.soft:hover:not(:disabled){background:var(--t-blue-pale2)!important;color:var(--t-blue-text)!important}
+:root[data-theme] .btn.soft{background:var(--t-surface)!important;color:var(--t-blue-text)!important;box-shadow:inset 0 0 0 1px var(--t-blue-pale2)!important}
+:root[data-theme] .btn.soft:hover:not(:disabled){background:var(--t-blue-pale)!important;color:var(--t-blue-text)!important}
 :root[data-theme] .btn.danger{background:var(--t-red-pale)!important;color:var(--t-red)!important}
 :root[data-theme] .btn.danger:hover:not(:disabled){filter:brightness(.96);color:var(--t-red)!important}
 :root[data-theme] .btn.small{min-height:34px;padding:7px 12px;font-size:13px;border-radius:10px}
@@ -696,6 +696,9 @@
 :root[data-theme] .notice-row:not(.notice-read)>p{color:var(--t-text3)!important}
 :root[data-theme] .notice-row.notice-read{opacity:1;background:var(--t-surface)!important;border-color:var(--t-line)!important}
 :root[data-theme] .notice-row.notice-read .item-head b{color:var(--t-text3);font-weight:600}
+/* 안 읽은 알림 왼쪽 파란 점 — 읽은 알림 체크박스(18px)와 같은 자리·크기 (MOA-105) */
+:root[data-theme] .notice-dot{display:inline-grid;place-items:center;flex:0 0 18px;width:18px;height:18px}
+:root[data-theme] .notice-dot::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--t-blue)}
 
 /* ---------- 상단 메뉴 (MOA-105, 사이드바 → 상단) ----------
    단정한 금융 앱 상단처럼: 흰 바탕 한 줄 · 왼쪽 로고 · 가운데 짧은 메뉴(글자만) · 오른쪽 알림·프로필 아이콘.
@@ -754,4 +757,146 @@
 @media(min-width:2000px){:root[data-theme] .topnav-inner{zoom:1.15;max-width:1530px;padding:0 48px}}
 @media(max-width:1080px){:root[data-theme] .topnav-inner{padding:0 22px}}
 @media(max-width:760px){:root[data-theme] .topnav-inner{padding:0 16px}}
+/* 상단 알림 드롭다운 (종 아이콘) — 최근 알림 6개, 안 읽은 알림은 파란 점 + 굵은 제목 */
+:root[data-theme] .notif-panel{width:min(380px,calc(100vw - 24px));padding:0;overflow:hidden}
+:root[data-theme] .notif-panel-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid var(--t-line-soft)}
+:root[data-theme] .notif-panel-head b{font-size:16px;color:var(--t-text)}
+:root[data-theme] .notif-text-btn{border:0;background:transparent;padding:4px 6px;border-radius:8px;color:var(--t-blue-text);font-size:13px;font-weight:700;cursor:pointer}
+:root[data-theme] .notif-text-btn:hover:not(:disabled){background:var(--t-fill)}
+:root[data-theme] .notif-text-btn:disabled{color:var(--t-text6);cursor:default}
+:root[data-theme] .notif-panel-body{max-height:min(420px,60vh);overflow-y:auto;padding:6px}
+:root[data-theme] .notif-item{display:flex;gap:10px;width:100%;padding:12px 10px;border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer}
+:root[data-theme] .notif-item:hover:not(:disabled){background:var(--t-fill)}
+:root[data-theme] .notif-item:focus-visible{outline:3px solid var(--t-blue-pale2);outline-offset:-2px}
+:root[data-theme] .notif-dot{flex:0 0 8px;width:8px;height:8px;margin-top:7px;border-radius:50%;background:transparent}
+:root[data-theme] .notif-item.unread{background:var(--t-blue-pale)}
+:root[data-theme] .notif-item.unread:hover:not(:disabled){background:var(--t-blue-pale2)}
+:root[data-theme] .notif-item+.notif-item{margin-top:4px}
+:root[data-theme] .notif-item.unread .notif-dot{background:var(--t-blue)}
+:root[data-theme] .notif-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+:root[data-theme] .notif-title{color:var(--t-text4);font-size:14px;font-weight:500}
+:root[data-theme] .notif-item.unread .notif-title{color:var(--t-text);font-weight:700}
+:root[data-theme] .notif-body{color:var(--t-text4);font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+:root[data-theme] .notif-item.unread .notif-body{color:var(--t-text2)}
+:root[data-theme] .notif-item.unread .notif-time{color:var(--t-blue-text);font-weight:600}
+:root[data-theme] .notif-time{color:var(--t-text5);font-size:12px}
+:root[data-theme] .notif-panel-empty{margin:0;padding:28px 12px;text-align:center;color:var(--t-text4);font-size:14px}
+:root[data-theme] .notif-panel-error{margin:4px 8px 6px;color:var(--t-red);font-size:12px}
+:root[data-theme] .notif-panel-foot{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;padding:12px;border:0;border-top:1px solid var(--t-line-soft);background:transparent;color:var(--t-text2);font-size:14px;font-weight:700;cursor:pointer}
+:root[data-theme] .notif-panel-foot:hover{background:var(--t-fill);color:var(--t-text)}
+@media(max-width:600px){:root[data-theme] .topnav-notif{position:static}:root[data-theme] .topnav-notif .notif-panel{left:12px;right:12px;width:auto;top:calc(100% + 4px)}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* 모임 공통 탭 (운영 홈 · 모임 절차 · 채팅 · 납입 증빙) — 상단 메뉴 바로 아래, 본문과 같은 너비 */
+:root[data-theme] .group-tabs{background:var(--t-surface);border-bottom:1px solid var(--t-line-soft)}
+:root[data-theme] .group-tabs-inner{display:flex;align-items:center;gap:20px;max-width:1240px;margin:0 auto;padding:0 36px;min-height:52px}
+:root[data-theme] .group-tabs-back{display:inline-flex;align-items:center;gap:4px;color:var(--t-text4);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+:root[data-theme] .group-tabs-back:hover{color:var(--t-text)}
+:root[data-theme] .group-tabs-list{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+:root[data-theme] .group-tabs-list::-webkit-scrollbar{display:none}
+:root[data-theme] .group-tab{position:relative;display:inline-flex;align-items:center;gap:6px;height:52px;padding:0 14px;color:var(--t-text3);font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
+:root[data-theme] .group-tab:hover{color:var(--t-text)}
+:root[data-theme] .group-tab.active{color:var(--t-blue-text);font-weight:700}
+:root[data-theme] .group-tab.active::after{content:'';position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--t-blue)}
+:root[data-theme] .group-tab:focus-visible,:root[data-theme] .group-tabs-back:focus-visible{outline:3px solid var(--t-blue-pale2);outline-offset:-3px}
+@media(min-width:1600px){:root[data-theme] .group-tabs-inner{max-width:1480px;padding:0 48px}}
+@media(min-width:2000px){:root[data-theme] .group-tabs-inner{zoom:1.15;max-width:1530px;padding:0 48px}}
+@media(max-width:1080px){:root[data-theme] .group-tabs-inner{padding:0 22px}}
+@media(max-width:760px){:root[data-theme] .group-tabs-inner{padding:0 16px;gap:8px}:root[data-theme] .group-tabs-back span,:root[data-theme] .group-tab{font-size:14px;padding:0 10px}}
+/* 금융 분석 화면 (MOA-105) — 결론 카드 1개 + 숫자 한 줄 + 월별 흐름. 상자 안 상자 없이 */
+:root[data-theme] .fin-summary{padding:28px 30px}
+:root[data-theme] .fin-summary-main{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
+:root[data-theme] .fin-summary small{color:var(--t-text4)!important;font-size:13px;font-weight:600}
+:root[data-theme] .fin-summary-amount{font-size:36px;font-weight:800;letter-spacing:-.03em;color:var(--t-text);margin:4px 0 6px}
+:root[data-theme] .fin-summary-goal{margin:0;color:var(--t-text3);font-size:14px}
+:root[data-theme] .fin-summary-risk{text-align:right}
+:root[data-theme] .fin-summary-risk>div{margin-top:6px}
+:root[data-theme] .fin-summary-why{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--t-line-soft);color:var(--t-text2);font-size:14px;line-height:1.6}
+:root[data-theme] .fin-summary-why:empty{display:none}
+:root[data-theme] .fin-summary-calc{margin-top:14px}
+:root[data-theme] .fin-summary-calc summary{cursor:pointer;color:var(--t-blue-text);font-size:13px;font-weight:700}
+:root[data-theme] .fin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+:root[data-theme] .fin-stat{background:var(--t-surface);border-radius:var(--t-radius-m);padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+:root[data-theme] .fin-stat small{color:var(--t-text4)!important;font-size:13px}
+:root[data-theme] .fin-stat b{color:var(--t-text);font-size:19px;letter-spacing:-.02em}
+@media(max-width:760px){:root[data-theme] .fin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}:root[data-theme] .fin-summary{padding:22px 20px}:root[data-theme] .fin-summary-amount{font-size:30px}:root[data-theme] .fin-summary-risk{text-align:left}}
+/* 월별 데이터: 여러 달 한 번에 입력 (MOA-105) — 상자 한 겹, 낮은 줄 높이, 숫자 오른쪽 정렬, 스핀 버튼 없음 */
+:root[data-theme] .mb-wrap{margin-top:12px;border-top:1px solid var(--t-line-soft);padding-top:14px}
+:root[data-theme] .mb-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+:root[data-theme] .mb-tools{display:flex;gap:14px}
+:root[data-theme] .mb-link{border:0;background:transparent;padding:0;color:var(--t-blue-text);font-size:13px;font-weight:700;cursor:pointer}
+:root[data-theme] .mb-link:hover{text-decoration:underline}
+:root[data-theme] .mb-table{width:100%;min-width:0;border-collapse:collapse}
+:root[data-theme] .mb-table thead th{padding:8px 10px;font-size:12px;font-weight:600;color:var(--t-text4);text-align:right;border-bottom:1px solid var(--t-line)}
+:root[data-theme] .mb-table thead th:first-child{text-align:left}
+:root[data-theme] .mb-table tbody th{padding:6px 10px;font-size:14px;font-weight:600;color:var(--t-text2);text-align:left;white-space:nowrap;width:40%}
+:root[data-theme] .mb-table td{padding:6px 10px;border:0;width:30%}
+:root[data-theme] .mb-table tbody tr{border-bottom:1px solid var(--t-line-soft)}
+:root[data-theme] .mb-table tbody tr.mb-ok th{color:var(--t-text)}
+:root[data-theme] .mb-input{width:100%;max-width:160px;margin-left:auto;display:block;height:36px;padding:0 10px;border:1px solid var(--t-line);border-radius:8px;background:var(--t-surface);color:var(--t-text);font-size:14px;text-align:right;-moz-appearance:textfield}
+:root[data-theme] .mb-input::-webkit-outer-spin-button,:root[data-theme] .mb-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+:root[data-theme] .mb-input:focus{outline:none;border-color:var(--t-blue);box-shadow:0 0 0 3px var(--t-blue-pale)}
+:root[data-theme] .mb-input::placeholder{color:var(--t-text6)}
+:root[data-theme] .mb-bad .mb-input{border-color:var(--t-red)}
+:root[data-theme] .mb-msg{display:block;margin-top:2px;color:var(--t-red)!important;font-size:12px;font-weight:500}
+:root[data-theme] .mb-foot{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+:root[data-theme] .mb-foot-msg{color:var(--t-red);font-size:13px}
+/* 월별 차트 라벨·범례 (MOA-105) — 라벨은 막대 칸과 같은 너비, 연도는 아래 작은 글씨, 범례 점은 실제 막대 색 */
+:root[data-theme] .chart-labels{display:flex;gap:14px;justify-content:stretch}
+:root[data-theme] .chart-labels>span{flex:1;display:flex;flex-direction:column;align-items:center;line-height:1.3;color:var(--t-text4)}
+:root[data-theme] .chart-labels>span.is-empty{color:var(--t-text6)}
+:root[data-theme] .chart-year{font-size:11px;color:var(--t-text5)!important}
+:root[data-theme] .chart-legend{display:flex;justify-content:flex-end;gap:14px;margin:12px 0 0;color:var(--t-text4);font-size:12px}
+:root[data-theme] .chart-legend span{display:inline-flex;align-items:center;gap:5px}
+:root[data-theme] .chart-legend .dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+:root[data-theme] .chart-legend .dot.income{background:var(--t-blue)}
+:root[data-theme] .chart-legend .dot.expense{background:var(--t-blue-pale2)}
+@media(max-width:600px){:root[data-theme] .chart,:root[data-theme] .chart-labels{gap:4px}:root[data-theme] .chart-labels{font-size:11px}}
+/* 모임 탭 줄의 모임 선택 (MOA-105) */
+:root[data-theme] .group-tabs-select{position:relative;display:inline-flex;align-items:center;flex:0 0 auto}
+:root[data-theme] .group-tabs-select select{appearance:none;-webkit-appearance:none;height:36px;max-width:240px;padding:0 32px 0 12px;border:1px solid var(--t-line);border-radius:10px;background:var(--t-surface2);color:var(--t-text);font-size:14px;font-weight:700;cursor:pointer;text-overflow:ellipsis}
+:root[data-theme] .group-tabs-select select:focus{outline:none;border-color:var(--t-blue);box-shadow:0 0 0 3px var(--t-blue-pale)}
+:root[data-theme] .group-tabs-select .moa-icon{position:absolute;right:10px;pointer-events:none;color:var(--t-text4)}
+@media(max-width:760px){:root[data-theme] .group-tabs-inner{flex-wrap:wrap;padding-top:8px}:root[data-theme] .group-tabs-select,:root[data-theme] .group-tabs-select select{width:100%;max-width:none}}
+:root[data-theme] .mg-section+.mg-section{margin-top:28px}
+:root[data-theme] .mg-section-title{margin:0 0 2px;font-size:18px;color:var(--t-text)}
+:root[data-theme] .mg-section-title small{color:var(--t-blue-text)!important;font-size:15px;font-weight:700;margin-left:4px}
+:root[data-theme] .fin-stats-3{grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0}
+:root[data-theme] .fin-stat-soft{background:var(--t-surface2)}
+:root[data-theme] .journey-calc{margin:14px 0 0;padding:14px 16px;border-radius:var(--t-radius-m);background:var(--t-surface2)}
+:root[data-theme] .mg-desc{margin:4px 0 12px;color:var(--t-text3);font-size:14px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:760px){:root[data-theme] .fin-stats-3{grid-template-columns:minmax(0,1fr)}}
+:root[data-theme] .revision-form{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+:root[data-theme] .revision-form .control{flex:1 1 240px;height:38px}
+/* 모임 탭 줄 오른쪽: 전체 목록 · 계모임 만들기 · 초대코드로 가입 (MOA-105) */
+:root[data-theme] .group-tabs-more{display:flex;gap:14px;margin-left:auto;white-space:nowrap}
+:root[data-theme] .group-tabs-more a{color:var(--t-text4);font-size:13px;font-weight:600;text-decoration:none}
+:root[data-theme] .group-tabs-more a:hover,:root[data-theme] .group-tabs-more a.active{color:var(--t-blue-text)}
+@media(max-width:1080px){:root[data-theme] .group-tabs-inner{flex-wrap:wrap}:root[data-theme] .group-tabs-more{margin-left:0;padding-bottom:8px}}
+/* 모임 홈 (MOA-105) — 상단 배지, 핵심 숫자 4칸, 카드 안 패널은 상자 없이 구역으로만 */
+:root[data-theme] .ops-badges{display:inline-flex;gap:6px;align-items:center}
+:root[data-theme] .ops-badges .pill{padding:6px 12px;font-size:13px;font-weight:700;background:var(--t-surface)!important;color:var(--t-text2)!important;box-shadow:inset 0 0 0 1px var(--t-line)}
+:root[data-theme] .ops-badges .pill.mine{background:var(--t-blue-pale)!important;color:var(--t-blue-text)!important;box-shadow:none}
+
+:root[data-theme] .ops-facts{margin-top:4px}
+:root[data-theme] .ops-meta{margin:12px 2px 0;color:var(--t-text3);font-size:14px;line-height:1.6}
+:root[data-theme] .ops-meta-sep{margin:0 10px;color:var(--t-text6)}
+:root[data-theme] .ops-flat>h2{margin-bottom:4px}
+:root[data-theme] .ops-flat .policy-panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:18px 0 0!important;margin:0!important;border-radius:0!important}
+:root[data-theme] .ops-flat .policy-panel+.policy-panel{margin-top:18px!important;border-top:1px solid var(--t-line-soft)!important}
+:root[data-theme] .ops-flat .policy-panel h3{font-size:16px}
+:root[data-theme] .ops-flat .list-item{padding:12px 4px!important;border-radius:0!important;background:transparent!important;border-bottom:1px solid var(--t-line-soft)!important;align-items:center}
+:root[data-theme] .ops-flat .list-item p{margin:2px 0 0!important}
+:root[data-theme] .topnav-dropdown-label{display:block;padding:8px 12px 4px;color:var(--t-text5);font-size:12px;font-weight:700}
+:root[data-theme] .topnav-dropdown-note{display:block;padding:10px 12px;color:var(--t-text4);font-size:13px}
+:root[data-theme] .topnav-dropdown-sep{height:1px;margin:6px 4px;background:var(--t-line-soft)}
+:root[data-theme] .head-title{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+:root[data-theme] .head-title h1{margin-bottom:0}
+:root[data-theme] .head-title+p{margin-top:6px}
+:root[data-theme] .card-stack{display:flex;flex-direction:column;gap:18px}
+:root[data-theme] .card-stack>*{margin:0!important}
+:root[data-theme] .card-stack .card .btn+p{margin-top:12px}
+/* 정렬 (MOA-105) — 탭 줄 첫 탭 글자를 로고·본문 왼쪽 끝과 맞추고, 스크롤바 유무로 화면이 좌우로 흔들리지 않게 */
+:root[data-theme] .group-tabs-list>.group-tab:first-child{padding-left:0}
+:root[data-theme] .group-tabs-list>.group-tab:first-child.active::after{left:0}
+html{scrollbar-gutter:stable}
 @media(prefers-reduced-motion:reduce){:root[data-theme] .topnav-chevron{transition:none}}

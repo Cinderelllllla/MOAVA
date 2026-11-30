@@ -7,20 +7,29 @@ import { won, krw, signed } from '../common/format';
 import { Empty } from './ui';
 import Icon from './Icon';
 
-/** 차트 아래 라벨: 짧게 "12월". 첫 칸과 1월 칸은 "'25.12", "'26.1"처럼 연도를 붙여 해가 바뀌는 곳을 보인다 (MOA-102) */
+/** 차트 아래 라벨: 위에 "12월", 해가 바뀌는 칸(첫 칸·1월)에만 아래 작은 글씨로 "2025년" (MOA-102·105) */
 const chartLabel = (x, i) => {
   const ym = String(x.yearMonth || '');
   if (!/^\d{6}$/.test(ym)) return x.month;
   const m = Number(ym.slice(4));
-  return i === 0 || m === 1 ? `'${ym.slice(2, 4)}.${m}` : `${m}월`;
+  return <>{m}월{(i === 0 || m === 1) && <small className="chart-year">{ym.slice(0, 4)}년</small>}</>;
+};
+/** 연월이 있는 기록이면 최근 12개월 칸을 모두 채운다(기록 없는 달은 빈칸) → 달 사이 간격이 실제 시간과 맞는다 */
+const fillMonths = data => {
+  if (!data.every(x => /^\d{6}$/.test(String(x.yearMonth || '')))) return data;
+  const byYm = new Map(data.map(x => [x.yearMonth, x]));
+  return finance.recentMonths().map(m => byYm.get(m.yearMonth)
+    || { month: `${Number(m.yearMonth.slice(4))}월`, yearMonth: m.yearMonth, label: m.label, income: 0, expense: 0, empty: true });
 };
 export function BarChart({ data, limit }) {
   if (!data?.length) return <Empty>아직 월별 기록이 없어요. 월별 금융 데이터에서 수입·지출을 저장해 보세요.</Empty>;
-  const a = limit ? data.slice(-limit) : data, max = Math.max(1, ...a.flatMap(x => [x.income, x.expense]));
+  const all = fillMonths(data);
+  const a = limit ? all.slice(-limit) : all, max = Math.max(1, ...a.flatMap(x => [x.income, x.expense]));
   const keyOf = x => x.yearMonth || x.month;
-  return <><div className="chart">{a.map(x => <div className="bar-pair" key={keyOf(x)}><div className="bar income" style={{ height: `${x.income / max * 100}%` }} title={`${x.label || x.month} 수입 ${x.income}만 원`} /><div className="bar expense" style={{ height: `${x.expense / max * 100}%` }} title={`${x.label || x.month} 지출 ${x.expense}만 원`} /></div>)}</div>
-    <div className="chart-labels">{a.map((x, i) => <span key={keyOf(x)}>{chartLabel(x, i)}</span>)}</div>
-    <p className="muted mini" style={{ textAlign: 'right', marginTop: 12 }}>● 수입(진한 색)　● 지출(연한 색) · 단위: 만 원{limit ? ` · 최근 ${a.length}개월` : ''}</p></>;
+  const tip = x => (x.empty ? `${x.label || x.month} 기록 없음` : null);
+  return <><div className="chart">{a.map(x => <div className={`bar-pair ${x.empty ? 'is-empty' : ''}`} key={keyOf(x)} title={tip(x) || undefined}><div className="bar income" style={{ height: `${x.income / max * 100}%` }} title={x.empty ? undefined : `${x.label || x.month} 수입 ${x.income}만 원`} /><div className="bar expense" style={{ height: `${x.expense / max * 100}%` }} title={x.empty ? undefined : `${x.label || x.month} 지출 ${x.expense}만 원`} /></div>)}</div>
+    <div className="chart-labels">{a.map((x, i) => <span key={keyOf(x)} className={x.empty ? 'is-empty' : ''}>{chartLabel(x, i)}</span>)}</div>
+    <p className="chart-legend"><span><i className="dot income" />수입</span><span><i className="dot expense" />지출</span><span>단위: 만 원{limit ? ` · 최근 ${a.length}개월` : ''}</span></p></>;
 }
 
 /** 서버 목록 공통 상태 표시: 불러오는 중 / 오류 + 다시 시도. 정상이면 children 을 그린다. */
@@ -61,7 +70,7 @@ export function GroupCard({ g, selected, onSelect, onSim }) {
   return <div className={`list-item group-choice ${selected ? 'selected' : ''}`} role="button" tabIndex={0} aria-pressed={!!selected} onClick={() => onSelect(g.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(g.id); } }}>
     <div className="item-head"><b>{g.title}</b><span className={`pill ${isJoined ? 'mine' : ''}`}>{isJoined ? (isLeader ? '내 모임 · 모임장' : '참여 중') : g.status}</span></div>
     <p className="muted mini">{g.region} · {g.purpose} · 월 {won(g.amount)} · 매월 {g.payDay}일 · {current}/{max}명{g.healthScore != null ? ` · 건강도 ${g.healthScore}점` : ''}</p>
-    <div className="group-card-actions"><button type="button" className="btn small primary" onClick={e => { e.stopPropagation(); onSelect(g.id); }}>상세 보기</button>{isJoined && <button type="button" className="btn small soft" onClick={e => { e.stopPropagation(); setUi({ selected: targetId }); nav(`/operations?groupId=${encodeURIComponent(targetId)}`); }}>운영 홈</button>}</div>
+    <div className="group-card-actions"><button type="button" className="btn small primary" onClick={e => { e.stopPropagation(); onSelect(g.id); }}>상세 보기</button>{isJoined && <button type="button" className="btn small soft" onClick={e => { e.stopPropagation(); setUi({ selected: targetId }); nav(`/operations?groupId=${encodeURIComponent(targetId)}`); }}>모임 상세</button>}</div>
   </div>;
 }
 
@@ -105,7 +114,7 @@ export function GroupInfo({ g, onSim }) {
     <div className="group-info-rows">{rows.map(([k, v]) => <div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>
     <div className="info" style={{ marginTop: 14 }}><b>운영 규칙 · {g.rulesTitle || '운영 규칙'}</b><p>{rulesText || '등록된 규칙이 없습니다.'}</p></div>
     <div className="actions" style={{ marginTop: 16 }}>{isJoined
-      ? <button type="button" className="btn primary" onClick={() => { setUi({ selected: targetId }); nav(`/operations?groupId=${encodeURIComponent(targetId)}`); }}>운영 홈</button>
+      ? <button type="button" className="btn primary" onClick={() => { setUi({ selected: targetId }); nav(`/operations?groupId=${encodeURIComponent(targetId)}`); }}>모임 상세</button>
       : <button type="button" className="btn primary" disabled={joining || !canJoin} onClick={handleJoin}>{!canJoin ? '모집 마감' : joining ? '신청 중…' : '가입 신청'}</button>
     }<button type="button" className="btn soft" onClick={() => onSim(g)}>시뮬레이션</button></div></div>;
 }
@@ -166,7 +175,7 @@ export function RiskPanel({ compact }) {
 
 const manwon1 = v => `${Math.round(v * 10) / 10}만 원`;   // 소수 첫째 자리까지 (예: 47.3만 원)
 /** 추천 납입액 계산 과정: min(남는 돈 × 안전계수, 월수입 × 상한) → 절사 단위로 내림 */
-function RecommendCalc({ free, k, rec }) {
+export function RecommendCalc({ free, k, rec }) {
   const income = Number(finance.getFinance().income), policy = finance.getPolicy();
   const factor = Number(k);
   if (!Number.isFinite(income) || !Number.isFinite(factor)) return null;
@@ -238,6 +247,7 @@ export function FallbackNotice() {
 }
 
 export function FinanceAssessmentStatus({ status, error, retry }) {
+  if (status === 'success') return null;   // 분석이 끝났으면 결과가 화면에 있으니 안내는 숨긴다 (MOA-105)
   const text = status === 'loading' ? 'AI가 금융정보를 분석하고 있어요.'
     : status === 'success' ? 'AI 금융 분석이 끝났어요.'
       : status === 'needs-answers' ? '맞춤 추천 1단계에서 신용 관련 질문 4개에 답하면 AI 분석을 다시 할 수 있어요.'

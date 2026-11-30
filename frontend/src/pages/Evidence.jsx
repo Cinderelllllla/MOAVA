@@ -1,5 +1,6 @@
 /* S12 납입 증빙 — 서버에서 모임장 소유 모임과 증빙을 조회·심사 */
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../common/store';
 import { useInitialGroupId } from '../common/useInitialGroupId';
 import { groups, proofs } from '../api';
@@ -30,6 +31,8 @@ export default function Evidence() {
   const { run, toast } = useApp();
   const [serverGroups, setServerGroups] = useState([]);
   const pickGroup = useInitialGroupId();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlGroupId = searchParams.get('groupId') || '';
   const [selectedGroupId, setSelectedGroupId] = useState('');
   const [groupsLoading, setGroupsLoading] = useState(true);
   const [groupsError, setGroupsError] = useState('');
@@ -143,10 +146,27 @@ export default function Evidence() {
     setRefresh((current) => current + 1);
   }, decision === 'CONFIRMED' ? '납입을 승인했어요.' : '보완 요청을 보냈어요.');
 
-  const requestRevision = (proof) => {
-    const memo = prompt('보완 요청 사유를 입력해 주세요. (예: 입금자명 불일치, 금액 식별 불가)');
-    if (memo?.trim()) void review(proof, 'REVISION', memo.trim());
+  // 보완 요청 사유는 그 증빙 아래 입력칸으로 받는다 (브라우저 기본 팝업 대신, MOA-105)
+  const [revision, setRevision] = useState({ id: null, memo: '' });
+  const requestRevision = (proof) => setRevision({ id: proof.id, memo: '' });
+  const sendRevision = (proof) => {
+    const memo = revision.memo.trim();
+    if (!memo) return;
+    setRevision({ id: null, memo: '' });
+    void review(proof, 'REVISION', memo);
   };
+
+  // 선택한 모임을 주소(?groupId=)에도 남긴다 → 상단 모임 탭(모임 홈·절차·채팅)이 같은 모임으로 이동 (MOA-105)
+  useEffect(() => {
+    if (selectedGroupId) setSearchParams({ groupId: String(selectedGroupId) }, { replace: true });
+  }, [selectedGroupId, setSearchParams]);
+
+  // 상단 모임 탭에서 모임을 바꾸면(주소의 ?groupId= 변경) 그 모임으로 바꾼다 (MOA-105)
+  useEffect(() => {
+    if (urlGroupId && serverGroups.some(g => String(g.groupId) === urlGroupId) && urlGroupId !== String(selectedGroupId)) {
+      selectGroup(urlGroupId);
+    }
+  }, [urlGroupId, serverGroups]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const selectGroup = (groupId) => {
     setSelectedGroupId(groupId);
@@ -203,8 +223,8 @@ export default function Evidence() {
   return <>
     <PageHead
       kicker="PAYMENT EVIDENCE"
-      title="납입 증빙 · 확인"
-      sub="모임장인 모임의 납입 증빙과 첨부 파일을 확인하고 심사합니다."
+      title="납입 증빙"
+      sub="회원은 납입 증빙을 올리고, 모임장은 올라온 증빙을 확인·심사해요."
     />
     <Card>
       {groupsLoading ? <p className="muted">모임 목록을 불러오는 중입니다.</p>
@@ -214,20 +234,9 @@ export default function Evidence() {
             다시 시도
           </button>
         </div>
-          : serverGroups.length === 0 ? <Empty>모임장으로 생성한 모임이 없습니다.</Empty>
+          : serverGroups.length === 0 ? <Empty>가입한 계모임이 없어요.</Empty>
             : <>
-              <div className="field">
-                <label htmlFor="evidence-group">모임 선택</label>
-                <select
-                  id="evidence-group"
-                  value={selectedGroupId}
-                  onChange={(event) => selectGroup(event.target.value)}
-                >
-                  {serverGroups.map((group) => (
-                    <option key={group.groupId} value={group.groupId}>{group.title}</option>
-                  ))}
-                </select>
-              </div>
+              {/* 모임 선택은 상단 모임 탭(GroupTabs)에서 한다 (MOA-105) */}
               <form className="section" onSubmit={submitProof}>
                 {redo && <p className="warning mini">
                   보완 재제출: {redo.period}월분 {redo.round}회차 · 보완 사유 "{redo.reviewMemo}" —
@@ -374,6 +383,12 @@ export default function Evidence() {
                               onClick={() => requestRevision(proof)}
                             >보완 요청</button>
                           </div>}
+                          {revision.id === proof.id && <form className="revision-form" onSubmit={(e) => { e.preventDefault(); sendRevision(proof); }}>
+                            <input className="control" autoFocus maxLength={200} placeholder="보완 요청 사유 (예: 입금자명 불일치, 금액 식별 불가)"
+                              aria-label="보완 요청 사유" value={revision.memo} onChange={(e) => setRevision(r => ({ ...r, memo: e.target.value }))} />
+                            <button type="submit" className="btn small primary" disabled={!revision.memo.trim()}>보내기</button>
+                            <button type="button" className="btn small soft" onClick={() => setRevision({ id: null, memo: '' })}>취소</button>
+                          </form>}
                         </div>
                       ))}
                     </div>}

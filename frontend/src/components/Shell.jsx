@@ -1,4 +1,4 @@
-/* 공통 껍데기: 상단 메뉴(드롭다운 · 테마 · 알림 배지) · 푸터(오늘의 문구) · 권한 가드
+/* 공통 껍데기: 상단 메뉴(드롭다운 · 알림 드롭다운 · 프로필 메뉴) · 푸터(오늘의 문구) · 권한 가드
    MOA-105: 왼쪽 사이드바 → 상단 메뉴. 메뉴 목록(MENU·ADMIN_MENU·GROUPS)과 권한·알림 로직은 그대로 두고 그리는 방식만 바꿨다 */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -6,20 +6,33 @@ import { useApp } from '../common/store';
 import { auth, finance, fetchUnreadNotificationCount } from '../api';
 import { NOTIFICATIONS_CHANGED } from '../common/notificationEvents';
 import Icon, { Logo } from './Icon';
+import NotificationDropdown from './NotificationDropdown';
+import GroupTabs, { GROUP_TAB_PATHS } from './GroupTabs';
 
 export const MENU = [
-  ['/dashboard', '◈', '마이 홈'], ['/journey', '✧', '맞춤 추천 시작'], ['/finance', '◉', 'AI 금융 분석'], ['/finance/monthly', '▤', '월별 금융 데이터'], ['/openbanking', '₩', '오픈뱅킹 · 계좌'],
-  ['/groups', '⌖', '지역 계모임 찾기 · 지도'], ['/simulator', '◷', '계모임 시뮬레이터'], ['/my-groups', '☁', '내 계모임'], ['/groups/new', '✦', '계모임 만들기'], ['/invite', '🔒', '초대코드로 가입'],
-  ['/operations', '⚙', '운영 홈'], ['/procedures', '≡', '모임 절차'], ['/chat', '☏', '모임별 채팅'], ['/evidence', '▣', '납입 증빙'], ['/support', '☏', '고객센터 · 신고'],
+  ['/dashboard', '◈', '마이 홈'], ['/journey', '✧', '맞춤 추천'], ['/finance', '◉', 'AI 금융 분석'], ['/finance/monthly', '▤', '월별 금융 데이터'], ['/openbanking', '₩', '오픈뱅킹 · 계좌'],
+  ['/groups', '⌖', '계모임 찾기'], ['/simulator', '◷', '계모임 시뮬레이터'], ['/my-groups', '☁', '모임 홈'], ['/groups/new', '✦', '계모임 만들기'], ['/invite', '🔒', '초대코드로 가입'],
+  ['/operations', '⚙', '모임 상세'], ['/procedures', '≡', '모임 절차'], ['/chat', '☏', '모임 채팅'], ['/evidence', '▣', '납입 증빙'], ['/warnings', '⚑', '경고'], ['/support', '☏', '고객센터 · 신고'],
 ];
 export const ADMIN_MENU = [
   ['/admin', '◈', '관리자 대시보드'], ['/admin/groups', '▤', '계모임 관리 · 이력'], ['/admin/sanctions', '⚑', '신고 · 제재 관리'], ['/admin/dissolve', '◇', '해산 승인'],
   ['/admin/refs', '▣', '거래 참조번호 관리'], ['/admin/overdue', '◷', '미납 관리'], ['/admin/support', '☏', '고객센터 · 신고 처리'], ['/admin/notifications', '♧', '관리자 알림'],
 ];
-const GROUPS = [{ key: 'money', title: '금융', icon: '◉', pages: ['/finance', '/finance/monthly', '/openbanking', '/simulator'] }, { key: 'group', title: '계모임', icon: '☁', pages: ['/my-groups', '/groups/new', '/invite', '/operations', '/procedures', '/chat', '/groups'] }];
+/* 상단 드롭다운 묶음. 'also' 화면에 있을 때도 그 묶음을 선택된 것으로 표시한다.
+   모임 상세·모임 절차·채팅·납입 증빙은 모임 하위 기능이라 메뉴 대신 모임 공통 탭(GroupTabs)으로 오간다 */
+const GROUPS = [
+  { key: 'money', title: '금융', icon: '◉', pages: ['/finance', '/finance/monthly', '/openbanking', '/simulator'] },
+  { key: 'gye', title: '계모임', icon: '☁', pages: ['/groups', '/groups/new', '/invite'] },
+];
+/** 회원 상단 메뉴 순서 (그룹은 'group:key') */
+const MEMBER_TOP = ['/dashboard', '/journey', 'group:money', 'group:gye', 'mine', '/support'];
+/** '모임 홈' 메뉴가 선택된 것으로 보이는 화면 */
+const MINE_PATHS = [...GROUP_TAB_PATHS, '/my-groups'];
+/** 드롭다운 안에서만 쓰는 이름 */
+const DROP_LABEL = { '/my-groups': '내 계모임 목록' };
 /** 상단 메뉴에 보이는 짧은 이름 (화면 제목·드롭다운은 MENU 의 원래 이름을 쓴다) */
 const SHORT = {
-  '/journey': '맞춤 추천', '/evidence': '납입 증빙', '/support': '고객센터',
+  '/journey': '맞춤 추천', '/groups': '계모임 찾기', '/evidence': '납입 증빙', '/support': '고객센터',
   '/admin': '대시보드', '/admin/groups': '계모임', '/admin/sanctions': '신고·제재', '/admin/dissolve': '해산 승인',
   '/admin/refs': '참조번호', '/admin/overdue': '미납', '/admin/support': '고객센터', '/admin/notifications': '알림',
 };
@@ -41,44 +54,66 @@ function Quote() {
 const TopLink = ({ p, title }) => <NavLink to={p} end className={({ isActive }) => `topnav-link ${isActive ? 'active' : ''}`}>{SHORT[p] || title}</NavLink>;
 
 /** 하위 메뉴가 있는 그룹(금융 · 계모임): 누르면 아래로 펼쳐지는 드롭다운. 좁은 화면에서는 같은 자리에서 펼쳐진다 */
+/** 마우스를 올릴 수 있는 넓은 화면인지 (폰·태블릿·좁은 화면은 눌러서 연다) */
+const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1181px)').matches;
+
 function TopGroup({ g, pathname, open, onToggle }) {
-  const active = g.pages.includes(pathname);
+  const active = g.pages.includes(pathname) || (g.also || []).includes(pathname);
   const find = p => MENU.find(m => m[0] === p);
   const onKey = e => { if (e.key === 'Escape' && open) { e.stopPropagation(); onToggle(null); } };
-  return <div className={`topnav-group ${open ? 'open' : ''}`} onKeyDown={onKey}>
+  // 마우스를 올리면 열고, 벗어나면 잠깐 뒤 닫는다 (메뉴 → 하위 메뉴로 옮겨 가는 사이 닫히지 않게)
+  const closeTimer = useRef(null);
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  const enter = () => { if (!canHover()) return; clearTimeout(closeTimer.current); onToggle(g.key); };
+  const leave = () => { if (!canHover()) return; clearTimeout(closeTimer.current); closeTimer.current = setTimeout(() => onToggle(cur => (cur === g.key ? null : cur)), 150); };
+  return <div className={`topnav-group ${open ? 'open' : ''}`} onKeyDown={onKey} onMouseEnter={enter} onMouseLeave={leave}>
     <button type="button" className={`topnav-link topnav-group-btn ${active ? 'active' : ''}`} aria-expanded={open} aria-haspopup="true"
-      onClick={() => onToggle(open ? null : g.key)}>
-      {g.title}<Icon name="down" size={15} className="topnav-chevron" />
+      onClick={() => { if (canHover() && open) return; onToggle(open ? null : g.key); }}>
+      {g.title}
     </button>
     {open && <div className="topnav-dropdown" role="menu">
       {g.pages.map(p => { const [, , title] = find(p); return <NavLink key={p} to={p} end role="menuitem"
-        className={({ isActive }) => `topnav-dropdown-item ${isActive ? 'active' : ''}`}>{title}</NavLink>; })}
+        className={({ isActive }) => `topnav-dropdown-item ${isActive ? 'active' : ''}`}>{DROP_LABEL[p] || title}</NavLink>; })}
     </div>}
   </div>;
 }
 
-/** 회원 상단 메뉴: 마이 홈 → 그룹(드롭다운) → 나머지 메뉴 (사이드바 시절과 같은 순서) */
-function MemberTopMenu({ pathname, openKey, setOpenKey }) {
-  const grouped = new Set(['/dashboard', ...GROUPS.flatMap(g => g.pages)]);
-  return <>
-    <TopLink p="/dashboard" title="마이 홈" />
-    {GROUPS.map(g => <TopGroup key={g.key} g={g} pathname={pathname} open={openKey === g.key} onToggle={setOpenKey} />)}
-    {MENU.filter(m => !grouped.has(m[0])).map(([p, , title]) => <TopLink key={p} p={p} title={title} />)}
-  </>;
+/** 회원 상단 메뉴: 마이 홈 · 맞춤 추천 · 금융▾ · 계모임▾(찾기·만들기·초대코드 가입) · 모임 홈(내 계모임 목록) · 고객센터 */
+/** '모임 홈': 누르면 내 계모임 목록 → 거기서 모임을 고르면 그 모임의 홈(탭 줄)으로 들어간다.
+    모임 안 화면(홈·절차·채팅·증빙)과 목록에 있을 때 선택된 것으로 표시 */
+function MineLink({ pathname }) {
+  return <NavLink to="/my-groups" className={() => `topnav-link ${MINE_PATHS.includes(pathname) ? 'active' : ''}`}>모임 홈</NavLink>;
 }
 
-/** 오른쪽 프로필 아이콘 메뉴: 이름 · 내 정보(회원) · 화면 테마 · 로그아웃 */
-function ProfileMenu({ open, onToggle, name, isAdmin, onAccount, onLogout }) {
+function MemberTopMenu({ pathname, openKey, setOpenKey }) {
+  return <>{MEMBER_TOP.map(item => {
+    if (item === 'mine') return <MineLink key={item} pathname={pathname} />;
+    if (item.startsWith('group:')) {
+      const g = GROUPS.find(x => x.key === item.slice(6));
+      return <TopGroup key={item} g={g} pathname={pathname} open={openKey === g.key} onToggle={setOpenKey} />;
+    }
+    const m = MENU.find(x => x[0] === item);
+    return m ? <TopLink key={item} p={item} title={m[2]} /> : null;
+  })}</>;
+}
+
+/** 상단 테마 버튼: 밝음 ↔ 어두움 (지금이 밝음이면 달 아이콘, 어두움이면 해 아이콘) */
+function ThemeToggle() {
   const { theme, setTheme } = useApp();
   const dark = theme === 'v9meeting';
+  return <button type="button" className="top-icon" onClick={() => setTheme(dark ? 'v9' : 'v9meeting')}
+    aria-label={dark ? '밝은 화면으로 바꾸기' : '어두운 화면으로 바꾸기'} title={dark ? '밝은 화면으로' : '어두운 화면으로'}>
+    <Icon name={dark ? 'sun' : 'moon'} />
+  </button>;
+}
+
+/** 오른쪽 프로필 아이콘 메뉴: 이름 · 내 정보(회원) · 로그아웃 */
+function ProfileMenu({ open, onToggle, name, isAdmin, onAccount, onLogout }) {
   return <div className={`topnav-group topnav-profile ${open ? 'open' : ''}`}>
     <button type="button" className="top-icon" aria-haspopup="true" aria-expanded={open} aria-label={`${name} 메뉴`} onClick={() => onToggle(open ? null : 'profile')}><Icon name="user" /></button>
     {open && <div className="topnav-dropdown topnav-dropdown-right" role="menu">
       <div className="topnav-profile-name"><b>{name}</b><small>{isAdmin ? '관리자' : '회원'}</small></div>
       {!isAdmin && <button type="button" role="menuitem" className="topnav-dropdown-item" onClick={onAccount}>내 정보</button>}
-      <button type="button" role="menuitem" className="topnav-dropdown-item" onClick={() => setTheme(dark ? 'v9' : 'v9meeting')}>
-        <Icon name={dark ? 'sun' : 'moon'} size={16} />{dark ? '밝은 화면으로' : '어두운 화면으로'}
-      </button>
       <button type="button" role="menuitem" className="topnav-dropdown-item" onClick={onLogout}>로그아웃</button>
     </div>}
   </div>;
@@ -155,13 +190,15 @@ export default function Shell({ role }) {
             : <MemberTopMenu pathname={pathname} openKey={openKey} setOpenKey={setOpenKey} />}
         </nav>
         <div className="top-actions">
-          <button className="top-icon notification-trigger" onClick={() => nav(isAdmin ? '/admin/notifications' : '/notifications')} aria-label={`알림함, 읽지 않은 알림 ${unread}개`}><Icon name="bell" />{unread > 0 && <span className="notification-count">{unread > 99 ? '99+' : unread}</span>}</button>
+          <ThemeToggle />
+          <NotificationDropdown open={openKey === 'notif'} onToggle={setOpenKey} unread={unread} isAdmin={isAdmin} />
           <ProfileMenu open={openKey === 'profile'} onToggle={setOpenKey} name={user.name} isAdmin={isAdmin}
             onAccount={() => { setOpenKey(null); nav('/account'); }} onLogout={() => { setOpenKey(null); logout(); }} />
           <button type="button" className="top-icon topnav-toggle" onClick={() => setMobile(m => !m)} aria-label={mobile ? '메뉴 닫기' : '메뉴 열기'} aria-expanded={mobile}><Icon name="menu" /></button>
         </div>
       </div>
     </header>
+    {!isAdmin && <GroupTabs />}
     <main className="content"><Outlet /></main>
     <footer className="footer"><p className="footer-quote"><b>함께 모으는 내일</b> · <Quote /></p>© 2026 MOAVA · KDT 팀 프로젝트 · 실제 금융 거래는 일어나지 않아요</footer>
   </div>;

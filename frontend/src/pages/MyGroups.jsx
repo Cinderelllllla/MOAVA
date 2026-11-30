@@ -1,6 +1,6 @@
 /* S08 내 계모임 — /my-groups
    생성한 계모임 및 참여 중인 계모임 조회
-   간략 모임 정보 조회 및 운영 홈 이동
+   모임 홈(내 계모임 목록) — 모임을 고르면 모임 상세(/operations)로 이동
 */
 
 import { useState, useEffect } from 'react';
@@ -24,7 +24,6 @@ export default function MyGroups() {
   const myGroups = useMyGroups();
   const list = myGroups.items;
 
-  const [openInfoGroupId, setOpenInfoGroupId] = useState(null);
 
   const requestedGroupId = params.get('groupId');
   const requestedTab = params.get('tab');
@@ -60,18 +59,13 @@ export default function MyGroups() {
   );
 
   // 간략 모임 정보 열기 및 닫기
-  const handleToggleInfo = groupId => {
-    setOpenInfoGroupId(prev =>
-      prev === groupId ? null : groupId
-    );
-  };
 
   return (
     <>
       <PageHead
-        kicker="MY GROUPS"
-        title="내 계모임"
-        sub="내가 만든 계모임과 참여 중인 계모임을 확인할 수 있어요."
+        kicker="GROUP HOME"
+        title="모임 홈"
+        sub="내가 만든 계모임과 참여 중인 계모임이에요. 모임을 고르면 상세 화면으로 들어가요."
       >
         <button
           type="button"
@@ -85,7 +79,7 @@ export default function MyGroups() {
           className="btn primary"
           onClick={() => nav('/groups/new')}
         >
-          새 계모임 만들기
+          계모임 만들기
         </button>
       </PageHead>
 
@@ -148,8 +142,12 @@ export default function MyGroups() {
           onRetry={myGroups.reload}
           loadingText="내 계모임을 불러오는 중이에요."
         >
-          {list.length ? (
-            list.map(g => (
+          {list.length ? (<>{[['OWNER', '내가 만든 모임'], ['MEMBER', '참여 중인 모임']].map(([role, label]) => {
+            // 내가 만든 모임과 참여 중인 모임을 나눠 보여 준다 (MOA-105)
+            const part = list.filter(g => (role === 'OWNER') === (g.role === 'OWNER'));
+            return part.length ? <div key={role} className="list mg-section">
+              <h2 className="mg-section-title">{label} <small>{part.length}</small></h2>
+            {part.map(g => (
               <Card key={g.groupId}>
 
                 {/* 모임 제목 + 상태 뱃지(역할 · 모집 상태 · 비공개)를 한 줄에 모음 */}
@@ -162,7 +160,7 @@ export default function MyGroups() {
                     <span className={`pill ${g.role === 'OWNER' ? 'mine' : ''}`}>
                       {g.role === 'OWNER'
                         ? '모임장'
-                        : '일반 멤버'}
+                        : '회원'}
                     </span>
                     <span className="pill">
                       {groups.groupStatusLabel(
@@ -188,24 +186,9 @@ export default function MyGroups() {
                   {' · '}{g.currentMembers ?? '-'} / {g.maxMembers}명
                 </p>
 
-                {/* 모임 정보 조회 및 운영 홈 이동 */}
+                {/* 모임 소개 한 줄 + 모임 상세 (펼치기 패널은 위 정보와 겹쳐서 뺌, MOA-105) */}
+                {g.description && <p className="mg-desc">{g.description}</p>}
                 <div className="actions">
-
-                  <button
-                    type="button"
-                    className="btn soft"
-                    aria-expanded={
-                      openInfoGroupId === g.groupId
-                    }
-                    onClick={() =>
-                      handleToggleInfo(g.groupId)
-                    }
-                  >
-                    {openInfoGroupId === g.groupId
-                      ? '모임 정보 닫기'
-                      : '모임 정보 조회'}
-                  </button>
-
                   <button
                     type="button"
                     className="btn primary"
@@ -213,117 +196,13 @@ export default function MyGroups() {
                       nav(`/operations?groupId=${g.groupId}`)
                     }
                   >
-                    운영 홈 이동 →
+                    모임 상세 →
                   </button>
-
                 </div>
 
-                {/* 간략 모임 정보 */}
-                {openInfoGroupId === g.groupId && (
-                  <div
-                    className="policy-panel"
-                    style={{ marginTop: 6 }}
-                  >
-                    <h3>모임 정보</h3>
-
-                    <div className="group-info-rows"
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                      columnGap: 24,
-                      rowGap: 0,
-                      fontSize: 13
-                    }}>
-
-                      <div>
-                        <span>모임명</span>
-                        <strong>{g.title}</strong>
-                      </div>
-
-                      <div>
-                        <span>내 역할</span>
-                        <strong>
-                          {g.role === 'OWNER'
-                            ? '모임장'
-                            : '일반 멤버'}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <span>모임 목적</span>
-                        <strong>
-                          {groups.purposeLabel(g.purpose)}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <span>지역</span>
-                        <strong>
-                          {formatRegionFromServer(g, '미등록')}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <span>월 납입액</span>
-                        <strong>
-                          {wonFromKrw(g.amount)}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <span>납입일</span>
-                        <strong>
-                          매월 {g.payDay}일
-                        </strong>
-                      </div>
-
-                      <div>
-                        <span>참여 인원</span>
-                        <strong>
-                          {g.currentMembers ?? '-'} / {g.maxMembers}명
-                        </strong>
-                      </div>
-
-                      <div>
-                        <span>운영 기간</span>
-                        <strong>{g.months}개월</strong>
-                      </div>
-
-                      <div>
-                        <span>공개 여부</span>
-                        <strong>
-                          {g.visibility === 'PRIVATE'
-                            ? '비공개'
-                            : '공개'}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <span>모집 상태</span>
-                        <strong>
-                          {groups.groupStatusLabel(
-                            g.status,
-                            g.currentMembers,
-                            g.maxMembers
-                          )}
-                        </strong>
-                      </div>
-
-                    </div>
-
-                    <div style={{ marginTop: 16 }}>
-                      <h3>모임 소개</h3>
-
-                      <p className="muted">
-                        {g.description ||
-                          '모임 소개가 등록되지 않았습니다.'}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
               </Card>
-            ))
+            ))}</div> : null;
+          })}</>
           ) : (
             <div className="empty">
               아직 만들거나 참여한 계모임이 없어요.{' '}

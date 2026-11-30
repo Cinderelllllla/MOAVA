@@ -113,23 +113,17 @@ export default function Dashboard() {
         </p>
         <FinanceAssessmentStatus {...mlAssessment} />
 
+        {/* 분석 결과가 있으면 금융 분석으로, 없으면 맞춤 추천 시작 (MOA-105) */}
         <button
           className="btn"
-          onClick={() => nav('/journey')}
+          onClick={() => nav(a ? '/finance' : '/journey')}
         >
-          맞춤 추천 시작 →
+          {a ? '금융 분석 보기 →' : '맞춤 추천 시작 →'}
         </button>
       </div>
 
-      {/* 통계 카드 4개 */}
-      <div className="grid cols4 section">
-        <Stat
-          label="추천 월 납입액"
-          val={a ? (a.rec > 0 ? won(a.rec) : '추천 없음') : '-'}
-          ico="₩"
-          to="/journey"
-        />
-
+      {/* 통계 카드 3개 (추천 월 납입액은 위 카드에 있어 뺌, MOA-105) */}
+      <div className="grid cols3 section">
         <Stat
           label="매달 남는 돈"
           val={a ? finance.freeText(a.free) : '-'}
@@ -157,7 +151,7 @@ export default function Dashboard() {
         <Card>
           <div className="section-title">
             <h2 style={{ margin: 0 }}>
-              월별 수입 · 지출 흐름
+              월별 수입 · 지출
             </h2>
 
             <button
@@ -209,7 +203,7 @@ export default function Dashboard() {
                       font: 'inherit',
                       cursor: 'pointer'
                     }}
-                    onClick={() => nav('/my-groups')}
+                    onClick={() => nav(`/operations?groupId=${g.groupId}`)}
                   >
                     <div
                       className="item-head"
@@ -217,7 +211,7 @@ export default function Dashboard() {
                     >
                       <b>{g.title}</b>
                       <span className={`pill ${g.role === 'OWNER' ? 'mine' : ''}`}>
-                        {g.role === 'OWNER' ? '모임장' : '일반 멤버'} · {groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}
+                        {g.role === 'OWNER' ? '모임장' : '회원'} · {groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}
                       </span>
                     </div>
 
@@ -229,7 +223,7 @@ export default function Dashboard() {
                       {' · '}매월 {g.payDay}일
                       {' · '}{formatRegionFromServer(g)}
                       {` · 최대 ${g.maxMembers}명`}
-                      {' · '}내 계모임 보기 →
+                      {' · '}모임 상세 →
                     </p>
                   </button>
                 ))
