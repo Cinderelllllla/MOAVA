@@ -13,6 +13,7 @@ import {
   confirmLeaderTransfer,
   cancelLeaderTransfer
 } from '../api/leaderTransfers';
+import { askConfirm } from './PromptDialog';
 
 export default function LeaderTransferPanel({ groupId }) {
 
@@ -111,7 +112,7 @@ export default function LeaderTransferPanel({ groupId }) {
 
     if (
       question &&
-      !window.confirm(question)
+      !await askConfirm(question)
     ) {
       return;
     }

@@ -16,6 +16,7 @@ import {
   fetchCurrentAccount,
   verifyCurrentAccount
 } from '../api/groupAccounts';
+import { askConfirm } from './PromptDialog';
 
 // F19 전용 계좌 인증 상태 문구
 const ACCOUNT_VERIFY_LABEL = {
@@ -250,7 +251,7 @@ function GroupAccount({ groupId }) {
       return;
     }
 
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       '등록된 모임 계좌의 소유 인증을 진행하시겠어요?\n\n' +
       '계좌 소유 확인 과정에서 실제 송금은 발생하지 않습니다.'
     );

@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchPayoutReceipts, markPayoutReceived } from '../api/groupOperations';
 import { useApp } from '../common/store';
 import { LoadState } from './shared';
+import { askConfirm } from './PromptDialog';
 
 export default function GroupPayoutReceiptPanel({ groupId, onMarked }) {
   const nav = useNavigate();
@@ -63,7 +64,7 @@ export default function GroupPayoutReceiptPanel({ groupId, onMarked }) {
     }
     const label = member.memberName || `회원 #${member.memberId}`;
     const roundText = member.confirmedRoundNo ? ` (${member.confirmedRoundNo}회차)` : '';
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       `${label}${roundText}님의 곗돈 수령 완료를 표시할까요?\n\n` +
         '실제 송금은 발생하지 않는 기록용 표시입니다.\n' +
         '표시 후에는 취소할 수 없으며, 해당 회원의 일반 탈퇴가 차단됩니다.'

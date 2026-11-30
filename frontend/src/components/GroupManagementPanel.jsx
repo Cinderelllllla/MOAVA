@@ -13,7 +13,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import { groups } from '../api';
 import { useApp } from '../common/store';
-import { askText } from './PromptDialog';
+import { askText, askConfirm } from './PromptDialog';
 
 export default function GroupManagementPanel({
   g,
@@ -80,7 +80,7 @@ function GroupManagement({ g, onReload }) {
   const handleIssueJoinCode = async () => {
     if (!isOwner || !isPrivate || issuing) return;
 
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       '인증코드를 발급하시겠어요?\n\n' +
       '기존 인증코드가 있다면 무효화되고 새 코드가 발급됩니다.'
     );
@@ -359,7 +359,7 @@ function GroupManagement({ g, onReload }) {
       request.memberName ||
       `회원 #${request.memberId}`;
 
-    if (!window.confirm(
+    if (!await askConfirm(
       `${displayName}님의 가입 신청을 ${actionLabel}하시겠어요?`
     )) {
       return;
@@ -439,7 +439,7 @@ function GroupManagement({ g, onReload }) {
       return;
     }
 
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       `현재 ${currentMembersCount}/${maxMembersCount}명으로 모집을 마감하고 모임 운영을 시작할까요?\n\n` +
       '• 대기 중인 가입 신청은 자동으로 거절됩니다.\n' +
       '• 마감 후 월 납입 증빙 등록·승인 및 수령 순서 확정을 진행할 수 있습니다.'

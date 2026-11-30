@@ -919,7 +919,10 @@ html{scrollbar-gutter:stable}
 /* 입력 창 (prompt() 대신, MOA-105) */
 :root[data-theme] .prompt-panel{width:min(460px,92vw);padding:24px;display:flex;flex-direction:column;gap:10px;background:var(--t-surface)!important;border:0!important;border-radius:var(--t-radius-m);box-shadow:var(--t-shadow-lg)}
 :root[data-theme] .prompt-panel h2{margin:0;font-size:18px}
-:root[data-theme] .prompt-message{margin:0;color:var(--t-text3);font-size:14px;line-height:1.6}
+:root[data-theme] .prompt-message{margin:0;color:var(--t-text3);font-size:14px;line-height:1.6;white-space:pre-line}
+/* 확인 창: 제목은 줄바꿈 균형, 버튼 영역 조금 더 띄움 */
+:root[data-theme] .confirm-panel h2{line-height:1.45;text-wrap:balance}
+:root[data-theme] .confirm-panel .prompt-actions{margin-top:12px}
 :root[data-theme] .prompt-input{width:100%;margin-top:4px}
 :root[data-theme] textarea.prompt-input{min-height:84px;resize:vertical}
 :root[data-theme] .prompt-actions{justify-content:flex-end;margin-top:6px}

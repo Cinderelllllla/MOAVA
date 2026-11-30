@@ -22,6 +22,7 @@ import {
 
 import GroupAccountOwnerConsent
   from './GroupAccountOwnerConsent';
+import { askConfirm } from './PromptDialog';
 
 // =========================================================
 // 1. 입력값 검증
@@ -382,7 +383,7 @@ function GroupAccountChangeContent({ groupId }) {
       return;
     }
 
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       '새 계좌로 변경 신청하시겠어요?\n\n' +
       '신청 후 회원 전원 동의와 계좌 소유 인증이 필요합니다.\n' +
       '신청만으로 잔액이 이전되지는 않습니다.'

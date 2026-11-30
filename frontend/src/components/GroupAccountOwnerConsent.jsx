@@ -23,6 +23,7 @@ import {
   fetchAccountChangeConsents,
   submitAccountChangeConsent
 } from '../api/groupAccountChanges';
+import { askConfirm } from './PromptDialog';
 
 // ================================================
 // 공통 검증
@@ -213,7 +214,7 @@ export default function GroupAccountOwnerConsent({
 
     const isAgree = agreedYn === 'Y';
 
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       isAgree
         ? (
           '다음 계좌로 변경하는 데 동의하시겠어요?\n\n' +

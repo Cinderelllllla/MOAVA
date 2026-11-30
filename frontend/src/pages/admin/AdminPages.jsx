@@ -7,7 +7,7 @@ import { PageHead, Card, Input, Empty } from '../../components/ui';
 import { LoadState } from '../../components/shared';
 import Icon from '../../components/Icon';
 import { formatKrw } from '../../common/format';
-import { askText } from '../../components/PromptDialog';
+import { askText, askConfirm } from '../../components/PromptDialog';
 
 const CONSENT_STATUS_LABELS = { PENDING: '응답 대기', AGREED: '동의 완료', REJECTED: '거부', EXEMPT: '동의 면제' };
 const DASHBOARD_EVENT_TYPE_LABEL = {
@@ -109,7 +109,7 @@ export function AdminDashboard() {
   };
 
   const handleResetDemo = async () => {
-    if (!confirm('시연용 데이터를 모두 초기화할까요?\n(테스트 계모임·증빙·절차 기록이 삭제됩니다)')) return;
+    if (!await askConfirm('시연용 데이터를 모두 초기화할까요?\n(테스트 계모임·증빙·절차 기록이 삭제됩니다)')) return;
     const r = await run(
       () => admin.resetDemoData(),
       res => res?.message || '시연 데이터를 초기화했습니다.'
@@ -316,7 +316,7 @@ export function AdminDissolve() {
                 <div className="actions">
                   <button
                     className="btn primary"
-                    onClick={() => confirm('정산 완료와 참여자 보호 조치를 확인했나요? 이 데모는 실제 송금을 검증하지 않습니다.')
+                    onClick={async () => await askConfirm('정산 완료와 참여자 보호 조치를 확인했나요? 이 데모는 실제 송금을 검증하지 않습니다.')
                       && run(
                         () => admin.approveAdminDissolution(item.groupId),
                         res => res?.message || '해산을 승인했어요.'
@@ -568,7 +568,7 @@ export function AdminOverdue() {
     if (busyId) return;
     let reason;
     if (action === 'WARN') {
-      if (!confirm(`${c.memberName}님에게 미납 경고 알림(SMS 포함)을 보낼까요?`)) return;
+      if (!await askConfirm(`${c.memberName}님에게 미납 경고 알림(SMS 포함)을 보낼까요?`)) return;
     } else {
       reason = await askText({ title: '조치 사유', required: true, multiline: true });
       if (reason === null) return;
