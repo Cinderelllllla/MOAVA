@@ -339,7 +339,7 @@ export default function OpenBanking() {
     <>
       <PageHead
         kicker="OPEN BANKING · QUICK AUTH"
-        title="오픈뱅킹 · 내 계좌 연결 & 가상은행"
+        title="모아 오픈뱅킹 & 내 계좌 연결"
         sub="은행명·계좌번호·소유주·전화번호만 입력하면 선택한 은행의 1원 인증 화면으로 바로 이동해 4자리 인증번호 확인 후 계좌를 연결할 수 있어요."
       >
         {returnTo && (
@@ -546,7 +546,7 @@ export default function OpenBanking() {
                             changeTab('ledger');
                           }}
                         >
-                          거래내역 · 충전
+                          거래내역 · 입금
                         </button>
                         <button
                           type="button"
@@ -664,7 +664,7 @@ export default function OpenBanking() {
                             className="btn small soft"
                             onClick={() => setDepositForm(f => ({ ...f, fintechUseNum: acc.fintechUseNum }))}
                           >
-                            이 계좌에 자금 충전
+                            이 계좌에 입금
                           </button>
                         </div>
                       </div>
@@ -677,9 +677,9 @@ export default function OpenBanking() {
             <div className="grid cols2 section">
               {/* 모의 자금 충전 */}
               <Card>
-                <h2>모의 자금 충전</h2>
+                <h2>모의 입금</h2>
                 <p className="info mini">
-                  모의은행 원장에 테스트 자금을 충전하고 입금 거래내역을 기록합니다. (실제 금융 거래가 아닙니다.)
+                  모의은행 원장에 테스트 자금을 입금하고 거래내역을 기록합니다. (실제 금융 거래가 아닙니다.)
                 </p>
                 <form className="list" onSubmit={handleDepositDemo} style={{ marginTop: 12 }}>
                   <Select
@@ -731,7 +731,7 @@ export default function OpenBanking() {
                       className="btn primary"
                       disabled={busyKey === 'deposit' || accounts.length === 0}
                     >
-                      {busyKey === 'deposit' ? '충전 중…' : '모의 자금 충전'}
+                      {busyKey === 'deposit' ? '충전 중…' : '모의 입금'}
                     </button>
                   </div>
                 </form>
