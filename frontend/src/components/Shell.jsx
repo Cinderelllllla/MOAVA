@@ -5,7 +5,7 @@ import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-route
 import { useApp } from '../common/store';
 import { auth, finance, fetchUnreadNotificationCount } from '../api';
 import { NOTIFICATIONS_CHANGED } from '../common/notificationEvents';
-import Icon, { Logo } from './Icon';
+import Icon, { Wordmark } from './Icon';
 import NotificationDropdown from './NotificationDropdown';
 import GroupTabs, { GROUP_TAB_PATHS } from './GroupTabs';
 import SectionTabs, { SECTION_TABS } from './SectionTabs';
@@ -193,7 +193,7 @@ export default function Shell({ role }) {
     <header className="topnav" ref={navRef}>
       <div className="topnav-inner">
         <button type="button" className="brand topnav-brand" onClick={() => nav(isAdmin ? '/admin' : '/dashboard')} aria-label="모아바 홈">
-          <span className="brand-logo"><Logo /></span><span className="topnav-brand-text"><b>모아바</b><small>{isAdmin ? 'ADMIN' : 'MOAVA'}</small></span>
+          <Wordmark size={28} />{isAdmin && <span className="topnav-brand-text"><small>ADMIN</small></span>}
         </button>
         <nav className={`topnav-menu ${isAdmin ? 'topnav-menu-admin' : ''} ${mobile ? 'open' : ''}`} aria-label={isAdmin ? '관리자 메뉴' : '주 메뉴'}>
           {isAdmin ? ADMIN_MENU.map(([p, , t]) => <TopLink key={p} p={p} title={t} />)
