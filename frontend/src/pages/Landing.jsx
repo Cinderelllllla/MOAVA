@@ -1,7 +1,7 @@
 /* S00 랜딩 — / · 비로그인 · F02 */
 import { Link, Navigate } from 'react-router-dom';
 import { useApp } from '../common/store';
-import Icon, { Logo } from '../components/Icon';
+import Icon, { Wordmark } from '../components/Icon';
 import useScrollReveal from '../common/useScrollReveal';
 import ScrollStory from '../components/ScrollStory';
 
@@ -17,7 +17,7 @@ export default function Landing() {
   useScrollReveal(REVEAL);
   if (session) return <Navigate to={isAdmin ? '/admin' : '/dashboard'} replace />;
   return <div className="landing">
-    <nav className="ld-nav"><div className="ld-brand"><span className="brand-logo"><Logo /></span><div>모아바<small>MOAVA · TOGETHER, BRIGHTER</small></div></div><div className="actions">
+    <nav className="ld-nav"><div className="ld-brand"><Wordmark size={28} /><div><small>TOGETHER, BRIGHTER</small></div></div><div className="actions">
       <div className="ld-theme" aria-label="테마"><button type="button" className={theme === 'v9' ? 'on' : ''} onClick={() => setTheme('v9')} aria-label="밝은 테마"><Icon name="sun" size={14} /><span>밝음</span></button><button type="button" className={theme === 'v9meeting' ? 'on' : ''} onClick={() => setTheme('v9meeting')} aria-label="어두운 테마"><Icon name="moon" size={14} /><span>어두움</span></button></div>
       <Link className="btn small" to="/login">로그인</Link><Link className="btn small primary" to="/signup">시작하기</Link></div></nav>
     <div className="ld-wrap">

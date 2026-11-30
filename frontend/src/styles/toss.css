@@ -949,3 +949,16 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .field input.code-input{text-align:center;font-size:18px;font-weight:800;letter-spacing:.4em;font-variant-numeric:tabular-nums;padding-left:calc(16px + .4em)}
 :root[data-theme] .field input.code-input::placeholder{letter-spacing:.4em;font-weight:600}
 @media(max-width:560px){:root[data-theme] .invite-fields{grid-template-columns:1fr}:root[data-theme] .invite-code-only{max-width:none}}
+
+/* ---------- 모아바 워드마크 (moava, o = 동전) (MOA-105) ----------
+   글자색·동전색은 테마 변수만 쓴다 → 밝음/어두움 테마를 바꾸면 로고도 같이 바뀐다.
+   크기·간격이 em 단위라 Wordmark 의 size 만 바꾸면 전체가 같은 비율로 커진다. */
+.moa-wordmark{display:inline-block;font-family:'Outfit',var(--t-font);font-weight:800;letter-spacing:-.035em;line-height:1;color:var(--t-text);white-space:nowrap}
+.moa-wordmark-coin{position:relative;display:inline-block;width:.52em;height:.52em;margin:0 .05em 0 .065em;border-radius:50%;background:var(--t-blue-pale2);overflow:hidden}
+.moa-wordmark-coin::after{content:'';position:absolute;inset:0;background:var(--t-blue)}
+.moa-wordmark.is-intro .moa-wordmark-coin::after{animation:moa-coin-fill 1.1s cubic-bezier(.3,.7,.2,1) .15s both}
+@keyframes moa-coin-fill{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.moa-wordmark.is-intro .moa-wordmark-coin::after{animation:none}}
+/* 로그인 화면의 예전 규칙(.auth-brand span = 11px·넓은 자간·블록)이 워드마크 안쪽 span 에도 걸리지 않게 되돌린다 */
+.auth-brand .moa-wordmark span{display:inline;color:inherit;font-size:inherit;letter-spacing:inherit}
+.auth-brand .moa-wordmark .moa-wordmark-coin{display:inline-block}

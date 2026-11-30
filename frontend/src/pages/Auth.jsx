@@ -18,7 +18,7 @@ import {
 import { useApp } from '../common/store';
 import { auth } from '../api';
 import { Input } from '../components/ui';
-import { Logo } from '../components/Icon';
+import { Wordmark } from '../components/Icon';
 import RegionSelector from '../components/RegionSelector';
 
 // ========================================
@@ -30,7 +30,7 @@ function AuthCard({ children, invite }) {
     <div className="auth">
       <div className="auth-card">
         <div className="auth-brand">
-          <span className="auth-logo"><Logo size={34} /></span>MOAVA
+          <Wordmark size={46} />
           <span>TOGETHER, BRIGHTER</span>
         </div>
 
