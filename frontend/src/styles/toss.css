@@ -899,4 +899,12 @@
 :root[data-theme] .group-tabs-list>.group-tab:first-child{padding-left:0}
 :root[data-theme] .group-tabs-list>.group-tab:first-child.active::after{left:0}
 html{scrollbar-gutter:stable}
+/* 입력 창 (prompt() 대신, MOA-105) */
+:root[data-theme] .prompt-panel{width:min(460px,92vw);padding:24px;display:flex;flex-direction:column;gap:10px;background:var(--t-surface)!important;border:0!important;border-radius:var(--t-radius-m);box-shadow:var(--t-shadow-lg)}
+:root[data-theme] .prompt-panel h2{margin:0;font-size:18px}
+:root[data-theme] .prompt-message{margin:0;color:var(--t-text3);font-size:14px;line-height:1.6}
+:root[data-theme] .prompt-input{width:100%;margin-top:4px}
+:root[data-theme] textarea.prompt-input{min-height:84px;resize:vertical}
+:root[data-theme] .prompt-actions{justify-content:flex-end;margin-top:6px}
+:root[data-theme] .prompt-backdrop{background:var(--t-dim)!important}
 @media(prefers-reduced-motion:reduce){:root[data-theme] .topnav-chevron{transition:none}}

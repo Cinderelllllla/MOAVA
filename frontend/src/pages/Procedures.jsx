@@ -16,6 +16,7 @@ import { PageHead, Card, Flow, Select, Input, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
 import { formatKrw } from '../common/format';
 import LeaderTransferPanel from '../components/LeaderTransferPanel';
+import { askText } from '../components/PromptDialog';
 
 const REASON_LABELS = {
   ECONOMIC: '경제적 사정',
@@ -165,9 +166,7 @@ export default function Procedures() {
       kicker="GROUP PROCEDURES"
       title="모임 절차"
       sub="수령 순서 · 중도 탈퇴 정산 · 해산 · 모임장 승계를 처리해요."
-    >
-      {activeGroupId && <button className="btn soft" onClick={reload}>새로고침</button>}
-    </PageHead>
+    />
 
     {/* 모임 선택은 상단 모임 탭(GroupTabs)에서 한다 (MOA-105) */}
 
@@ -510,15 +509,16 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
     }
   };
 
-  const openSettlementPrompt = w => {
+  const openSettlementPrompt = async w => {
     const wid = w.withdrawalRequestId ?? w.id;
     const defaultAmt = w.settlementAmount != null ? String(w.settlementAmount) : '';
-    const amtInput = prompt(
-      '정산 금액(원 단위)을 입력해 주세요.\n(환급은 양수 예: 200000, 추가 납부는 음수 예: -100000)',
-      defaultAmt
-    );
+    const amtInput = await askText({
+      title: '정산 금액 (원)',
+      message: '환급은 양수(예: 200000), 추가 납부는 음수(예: -100000)로 입력해 주세요.',
+      defaultValue: defaultAmt, placeholder: '예: 200000', required: true,
+    });
     if (amtInput === null) return;
-    const memoInput = prompt('정산 산출 근거(메모)를 입력해 주세요.', w.settlementMemo || '');
+    const memoInput = await askText({ title: '정산 산출 근거', message: '어떻게 계산했는지 회원들이 볼 수 있게 적어 주세요.', defaultValue: w.settlementMemo || '', multiline: true });
     if (memoInput === null) return;
     run(
       () => P.registerSettlement(groupId, wid, { settlementAmount: Number(amtInput), settlementMemo: memoInput }),

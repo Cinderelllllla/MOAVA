@@ -8,6 +8,7 @@ import { NOTIFICATIONS_CHANGED } from '../common/notificationEvents';
 import Icon, { Logo } from './Icon';
 import NotificationDropdown from './NotificationDropdown';
 import GroupTabs, { GROUP_TAB_PATHS } from './GroupTabs';
+import { PromptHost } from './PromptDialog';
 
 export const MENU = [
   ['/dashboard', '◈', '마이 홈'], ['/journey', '✧', '맞춤 추천'], ['/finance', '◉', 'AI 금융 분석'], ['/finance/monthly', '▤', '월별 금융 데이터'], ['/openbanking', '₩', '오픈뱅킹 · 계좌'],
@@ -200,6 +201,7 @@ export default function Shell({ role }) {
     </header>
     {!isAdmin && <GroupTabs />}
     <main className="content"><Outlet /></main>
+    <PromptHost />
     <footer className="footer"><p className="footer-quote"><b>함께 모으는 내일</b> · <Quote /></p>© 2026 MOAVA · KDT 팀 프로젝트 · 실제 금융 거래는 일어나지 않아요</footer>
   </div>;
 }
