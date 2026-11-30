@@ -19,6 +19,7 @@ import { useApp } from '../common/store';
 import { auth } from '../api';
 import { Input } from '../components/ui';
 import { Wordmark } from '../components/Icon';
+import { rememberInviteToken } from '../common/inviteReturn';
 import RegionSelector from '../components/RegionSelector';
 
 // ========================================
@@ -208,11 +209,12 @@ export function Login() {
         </button>
       </form>
 
+      {/* 간편 로그인은 다른 사이트에 다녀오느라 주소의 초대 토큰(?t=)이 사라진다 → 누를 때 기억해 두고 돌아와서 이어 간다 (MOA-105) */}
       <div style={{
         display: 'grid',
         gap: '10px',
         marginTop: '20px'
-      }}>
+      }} onClickCapture={() => rememberInviteToken(searchParams.get('t'))}>
 
       <div style={{
           textAlign: 'center',

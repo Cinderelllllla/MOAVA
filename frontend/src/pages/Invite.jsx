@@ -1,16 +1,12 @@
 /* S01b 초대 — F16 / F18
  *
- * /invite
- *   → 모임 ID + 6자리 인증코드 직접 입력
- *
- * /invite?groupId=13
- *   → 모임 ID 자동 입력 + 인증 상태 복원
- *
  * /invite?t=토큰
- *   → 토큰 기반 초대 + 인증 상태 복원
+ *   → 모임장이 보낸 초대 링크로만 들어온다. 비공개 모임이면 6자리 인증코드 입력 후 가입 신청
+ *   (모임 ID 를 직접 입력하던 화면은 MOA-105 에서 삭제 — 초대는 "링크 + 인증코드" 만 쓴다)
+ * 토큰 없이 /invite 로 오면 로그인 전엔 서비스 소개, 로그인 후엔 계모임 찾기로 보낸다
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 
 import { useApp } from '../common/store';
@@ -18,6 +14,7 @@ import { groups } from '../api';
 import { PageHead, Card } from '../components/ui';
 import { LoadState } from '../components/shared';
 import { formatRegionFromServer } from '../common/regions';
+import Icon from '../components/Icon';
 
 /* =========================================
    공통 함수
@@ -66,13 +63,8 @@ export default function Invite() {
   const [sp] = useSearchParams();
 
   const t = sp.get('t') || '';
-  const groupIdParam = sp.get('groupId') || '';
-
-  const returnParams = new URLSearchParams();
-  if (t) returnParams.set('t', t);
-  if (groupIdParam) returnParams.set('groupId', groupIdParam);
-  if (!t && !groupIdParam) returnParams.set('next', '/invite');
-  const returnQuery = `?${returnParams.toString()}`;
+  // 로그인·회원가입 후 이 초대 화면으로 돌아오기 위한 주소 꼬리 (?t=토큰)
+  const returnQuery = `?${new URLSearchParams({ t }).toString()}`;
 
   /* =========================================
      토큰 방식 상태
@@ -95,41 +87,6 @@ export default function Invite() {
   const [joining, setJoining] = useState(false);
   const [joinResult, setJoinResult] = useState(null);
   const [joinError, setJoinError] = useState('');
-
-  /* =========================================
-     직접 입력 방식 상태
-     ========================================= */
-
-  const [directGroupId, setDirectGroupId] = useState(
-    isValidGroupId(groupIdParam) ? groupIdParam : ''
-  );
-
-  const [directCode, setDirectCode] = useState('');
-  const [directVerifying, setDirectVerifying] = useState(false);
-  const [directVerifyResult, setDirectVerifyResult] = useState(null);
-  const [directVerifiedGroupId, setDirectVerifiedGroupId] = useState(null);
-
-  const [directJoining, setDirectJoining] = useState(false);
-  const [directJoinResult, setDirectJoinResult] = useState(null);
-  const [directError, setDirectError] = useState('');
-
-  const [directStateLoading, setDirectStateLoading] = useState(false);
-  const [directStateGroupId, setDirectStateGroupId] = useState(null);
-
-  // 비동기 응답이 다른 모임 ID에 적용되지 않도록 보호
-  const directGroupIdRef = useRef(directGroupId);
-  directGroupIdRef.current = directGroupId;
-
-  const directVerified =
-    directVerifiedGroupId !== null &&
-    directVerifiedGroupId === directGroupId &&
-    canRequestJoinWithVerification(directVerifyResult);
-
-  const directLocked = isLocked(directVerifyResult);
-
-  const directVerificationSucceeded =
-    directVerified &&
-    isVerificationSuccessful(directVerifyResult);
 
   /* =========================================
      F18 — 토큰으로 모임 조회
@@ -176,27 +133,6 @@ export default function Invite() {
       alive = false;
     };
   }, [session, isAdmin, t, retry]);
-
-  /* =========================================
-     URL groupId 변경 반영
-     ========================================= */
-
-  useEffect(() => {
-    if (t) return;
-
-    setDirectGroupId(
-      isValidGroupId(groupIdParam)
-        ? groupIdParam
-        : ''
-    );
-
-    setDirectCode('');
-    setDirectVerifyResult(null);
-    setDirectVerifiedGroupId(null);
-    setDirectStateGroupId(null);
-    setDirectJoinResult(null);
-    setDirectError('');
-  }, [t, groupIdParam]);
 
   /* =========================================
      F18 — 토큰 방식 F5 인증 상태 복원
@@ -255,68 +191,6 @@ export default function Invite() {
     tokenGroupId,
     tokenVisibility
   ]);
-
-  /* =========================================
-     F18 — 직접 입력 방식 F5 인증 상태 복원
-
-     모임 ID 입력 후 500ms 대기
-     GET 요청만 사용하므로 인증 실패 횟수 증가 없음
-     ========================================= */
-
-  useEffect(() => {
-    if (
-      !session ||
-      isAdmin ||
-      t ||
-      !isValidGroupId(directGroupId)
-    ) {
-      setDirectStateLoading(false);
-      setDirectStateGroupId(null);
-      return undefined;
-    }
-
-    let alive = true;
-    const requestedGroupId = directGroupId;
-
-    setDirectStateLoading(true);
-    setDirectStateGroupId(null);
-
-    const timer = setTimeout(() => {
-      groups.fetchJoinCodeVerificationState(requestedGroupId)
-        .then(result => {
-          if (!alive) return;
-
-          setDirectVerifyResult(result);
-
-          if (canRequestJoinWithVerification(result)) {
-            setDirectVerifiedGroupId(requestedGroupId);
-          } else {
-            setDirectVerifiedGroupId(null);
-          }
-
-          setDirectStateGroupId(requestedGroupId);
-        })
-        .catch(error => {
-          if (!alive) return;
-
-          setDirectStateGroupId(requestedGroupId);
-          setDirectError(
-            error.message ||
-            '인증 상태를 불러오지 못했어요.'
-          );
-        })
-        .finally(() => {
-          if (alive) {
-            setDirectStateLoading(false);
-          }
-        });
-    }, 500);
-
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [session, isAdmin, t, directGroupId]);
 
   /* =========================================
      F18 — 토큰 방식 인증코드 검증
@@ -414,131 +288,22 @@ export default function Invite() {
   };
 
   /* =========================================
-     F18 — 직접 입력 방식 인증코드 검증
-     ========================================= */
-
-  const handleDirectVerify = async e => {
-    e.preventDefault();
-
-    if (
-      directVerifying ||
-      directJoining ||
-      directStateLoading
-    ) {
-      return;
-    }
-
-    if (!isValidGroupId(directGroupId)) {
-      setDirectError('올바른 모임 ID를 입력해 주세요.');
-      return;
-    }
-
-    if (!/^\d{6}$/.test(directCode)) {
-      setDirectError(
-        '6자리 숫자 인증코드를 입력해 주세요.'
-      );
-      return;
-    }
-
-    const requestedGroupId = directGroupId;
-
-    setDirectVerifying(true);
-    setDirectError('');
-    setDirectVerifyResult(null);
-    setDirectVerifiedGroupId(null);
-    setDirectJoinResult(null);
-
-    try {
-      const result = await groups.verifyJoinCode(
-        Number(requestedGroupId),
-        directCode
-      );
-
-      // 모임 ID가 바뀌었다면 이전 요청 결과 무시
-      if (directGroupIdRef.current !== requestedGroupId) {
-        return;
-      }
-
-      setDirectVerifyResult(result);
-
-      if (canRequestJoinWithVerification(result)) {
-        setDirectVerifiedGroupId(requestedGroupId);
-      }
-
-      if (isVerificationSuccessful(result)) {
-        setDirectCode('');
-      } else {
-        setDirectError(
-          result?.message ||
-          '인증코드가 올바르지 않아요.'
-        );
-      }
-    } catch (error) {
-      if (directGroupIdRef.current !== requestedGroupId) {
-        return;
-      }
-
-      setDirectError(
-        error.message ||
-        '인증코드 확인 중 오류가 발생했어요.'
-      );
-    } finally {
-      setDirectVerifying(false);
-    }
-  };
-
-  /* =========================================
-     F16 — 직접 입력 방식 가입 신청
-     ========================================= */
-
-  const handleDirectJoin = async () => {
-    if (
-      !directVerified ||
-      directStateLoading ||
-      directJoining ||
-      directJoinResult
-    ) {
-      return;
-    }
-
-    setDirectJoining(true);
-    setDirectError('');
-
-    try {
-      const result = await groups.requestJoinGroup(
-        Number(directVerifiedGroupId),
-        'INVITE'
-      );
-
-      setDirectJoinResult(result);
-    } catch (error) {
-      setDirectError(
-        error.message ||
-        '가입 신청 중 오류가 발생했어요.'
-      );
-    } finally {
-      setDirectJoining(false);
-    }
-  };
-
-  /* =========================================
      비로그인 화면
      ========================================= */
+
+  // 초대 링크(?t=) 없이 들어오면 보여 줄 화면이 없다 → 로그인 전엔 서비스 소개, 로그인 후엔 계모임 찾기
+  if (!t) {
+    return <Navigate to={session && !isAdmin ? '/groups' : '/'} replace />;
+  }
 
   if (!session) {
     return (
       <div className="moava-guest-wrap">
         <div className="moava-guest-card">
-          <h1>
-            {t
-              ? 'MOAVA 모임에 초대되었어요!'
-              : '초대코드로 가입하기'}
-          </h1>
+          <h1>MOAVA 모임에 초대되었어요!</h1>
 
           <p className="muted">
-            {t
-              ? '초대받은 모임을 확인하려면 MOAVA 계정이 필요합니다. 로그인 또는 회원가입 후 이 모임으로 돌아옵니다.'
-              : '초대코드 인증과 모임 가입 신청은 로그인 후 이용할 수 있어요.'}
+            초대받은 모임을 확인하려면 MOAVA 계정이 필요합니다. 로그인 또는 회원가입 후 이 모임으로 돌아옵니다.
           </p>
 
           <div className="actions">
@@ -576,243 +341,6 @@ export default function Invite() {
 
   if (isAdmin) {
     return <Navigate to="/admin" replace />;
-  }
-
-  /* =========================================
-     직접 입력 화면
-     /invite
-     /invite?groupId=13
-     ========================================= */
-
-  if (!t) {
-    return (
-      <>
-        <PageHead
-          kicker="GROUP INVITATION"
-          title="초대코드로 계모임 가입하기"
-          sub="모임장에게 전달받은 모임 ID와 6자리 인증코드를 입력해 주세요."
-        />
-
-        <Card>
-          <div className="policy-invite-card">
-            <span className="pill">
-              비공개 모임 초대
-            </span>
-
-            <h2>초대코드 인증</h2>
-
-            <p className="muted">
-              비공개 계모임에 가입하려면
-              모임 ID와 인증코드가 필요해요.
-            </p>
-
-            {directStateLoading && (
-              <p className="muted" role="status">
-                서버 인증 상태를 확인하는 중이에요...
-              </p>
-            )}
-
-            {!directVerified && (
-              <form className="invite-form" onSubmit={handleDirectVerify}>
-                {/* 다른 입력 칸과 같은 모양(field), 모임 ID · 인증코드 두 칸 나란히 (MOA-105) */}
-                <div className="invite-fields">
-                <div className="field">
-                  <label htmlFor="direct-group-id">
-                    모임 ID
-                  </label>
-
-                  <input
-                    id="direct-group-id"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    placeholder="예: 13"
-                    value={directGroupId}
-                    disabled={directVerifying || directJoining}
-                    onChange={e => {
-                      const value = e.target.value.replace(/\D/g, '');
-
-                      setDirectGroupId(value);
-                      setDirectCode('');
-                      setDirectVerifiedGroupId(null);
-                      setDirectVerifyResult(null);
-                      setDirectJoinResult(null);
-                      setDirectError('');
-                    }}
-                  />
-                </div>
-
-                <div className="field">
-                  <label htmlFor="direct-join-code">
-                    6자리 인증코드
-                  </label>
-
-                  <input
-                    id="direct-join-code"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    maxLength={6}
-                    placeholder="000000"
-                    value={directCode}
-                    disabled={
-                      directVerifying ||
-                      directLocked ||
-                      directStateLoading
-                    }
-                    onChange={e => {
-                      setDirectCode(
-                        e.target.value
-                          .replace(/\D/g, '')
-                          .slice(0, 6)
-                      );
-
-                      setDirectError('');
-                    }}
-                    className="code-input"
-                  />
-                </div>
-                </div>
-
-                <div className="actions">
-                  <button
-                    type="submit"
-                    className="btn primary"
-                    disabled={
-                      directVerifying ||
-                      directStateLoading ||
-                      directLocked ||
-                      !isValidGroupId(directGroupId) ||
-                      directCode.length !== 6
-                    }
-                  >
-                    {directVerifying
-                      ? '인증 중...'
-                      : '인증코드 확인'}
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {directError && (
-              <p
-                role="alert"
-                style={{
-                  color: '#c0392b',
-                  marginTop: 12
-                }}
-              >
-                {directError}
-              </p>
-            )}
-
-            {directVerifyResult &&
-              !directVerified &&
-              directVerifyResult.status === 'INVALID_CODE' &&
-              directVerifyResult.remainingAttempts != null && (
-                <p className="muted">
-                  남은 인증 시도:{' '}
-                  {directVerifyResult.remainingAttempts}회
-                </p>
-              )}
-
-            {directLocked && (
-              <div
-                className="policy-lock"
-                role="status"
-                style={{ marginTop: 12 }}
-              >
-                <p>
-                  인증코드 입력에 3회 실패했어요.
-                  모임장에게 인증코드 재발급을 요청해 주세요.
-                </p>
-              </div>
-            )}
-
-            {directVerified && !directStateLoading && (
-              <>
-                {directVerificationSucceeded && (
-                  <div
-                    className="policy-lock"
-                    role="status"
-                    style={{ marginTop: 20 }}
-                  >
-                    <h3>인증 완료!</h3>
-
-                    <p>
-                      모임 ID {directVerifiedGroupId}의
-                      인증코드가 확인되었습니다.
-                    </p>
-
-                    <p className="muted">
-                      이제 모임 가입 신청을 진행할 수 있어요.
-                    </p>
-                  </div>
-                )}
-
-                <div
-                  className="policy-lock"
-                  style={{ marginTop: 16 }}
-                >
-                  {directJoinResult?.status === 'PENDING' ? (
-                    <div role="status">
-                      <h3>가입 신청 완료!</h3>
-
-                      <p>
-                        모임장의 승인을 기다리고 있어요.
-                      </p>
-
-                      <p className="muted">
-                        승인 전에는 채팅과 납입 기능을
-                        이용할 수 없습니다.
-                      </p>
-                    </div>
-                  ) : (
-                    <>
-                      <h3>모임 가입 신청</h3>
-
-                      <p className="muted">
-                        가입 신청 후 모임장의 승인을
-                        기다려 주세요.
-                      </p>
-
-                      <div className="actions">
-                        <button
-                          type="button"
-                          className="btn primary"
-                          onClick={handleDirectJoin}
-                          disabled={
-                            directJoining ||
-                            directStateLoading
-                          }
-                        >
-                          {directJoining
-                            ? '신청 중...'
-                            : '가입 신청하기'}
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </>
-            )}
-
-            <div
-              className="actions"
-              style={{ marginTop: 20 }}
-            >
-              <Link className="btn soft" to="/groups">
-                모임 찾기로
-              </Link>
-
-              <Link className="btn soft" to="/dashboard">
-                마이 홈
-              </Link>
-            </div>
-          </div>
-        </Card>
-      </>
-    );
   }
 
   /* =========================================
@@ -859,194 +387,106 @@ export default function Invite() {
                 {groups.purposeLabel(g.purpose)}
               </p>
 
-              {/* F18 — 비공개 모임 인증 */}
-              {g.visibility === 'PRIVATE' && (
-                <div style={{ marginTop: 20 }}>
-                  <h3>비공개 모임 인증</h3>
-
-                  {tokenStateLoading && (
-                    <p className="muted" role="status">
-                      서버 인증 상태를 확인하는 중이에요...
-                    </p>
-                  )}
-
-                  <p className="muted">
-                    모임장에게 전달받은 6자리
-                    인증코드를 입력해 주세요.
-                  </p>
-
-                  {!verified && !tokenStateLoading && (
-                    <form className="invite-form" onSubmit={handleVerifyJoinCode}>
-                      <div className="field invite-code-only">
-                      <label htmlFor="token-join-code">6자리 인증코드</label>
-                      <input
-                        id="token-join-code"
-                        className="code-input"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        maxLength={6}
-                        placeholder="000000"
-                        value={joinCode}
-                        disabled={
-                          verifying ||
-                          locked ||
-                          tokenStateLoading
-                        }
-                        onChange={e => {
-                          setJoinCode(
-                            e.target.value
-                              .replace(/\D/g, '')
-                              .slice(0, 6)
-                          );
-
-                          setVerifyError('');
-                        }}
-                      />
+              {/* 가입 절차 (MOA-105): ① 인증코드 확인(비공개만) → ② 가입 신청.
+                  끝난 단계는 초록 체크 한 줄로 접고, 지금 할 단계만 크게 보여 준다 (예전엔 주황 상자 두 개가 나란히 있었다) */}
+              <ol className="invite-steps">
+                {g.visibility === 'PRIVATE' && (
+                  <li className={`invite-step ${verified ? 'done' : 'current'}`}>
+                    <div className="invite-step-head">
+                      <span className="invite-step-no" aria-hidden="true">{verified ? <Icon name="tick" size={16} /> : 1}</span>
+                      <div>
+                        <b>인증코드 확인</b>
+                        <small>{verified ? '모임장이 보낸 인증코드가 확인됐어요.' : '모임장에게 받은 6자리 인증코드를 입력해 주세요.'}</small>
                       </div>
+                      {verified && <span className="invite-step-badge">완료</span>}
+                    </div>
 
-                      <div className="actions">
+                    {tokenStateLoading && (
+                      <p className="muted mini" role="status">인증 상태를 확인하는 중이에요.</p>
+                    )}
+
+                    {!verified && !tokenStateLoading && (
+                      <form className="invite-form" onSubmit={handleVerifyJoinCode}>
+                        <div className="invite-code-row">
+                          <div className="field invite-code-only">
+                            <label htmlFor="token-join-code" className="sr-only">6자리 인증코드</label>
+                            <input
+                              id="token-join-code"
+                              className="code-input"
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="off"
+                              maxLength={6}
+                              placeholder="000000"
+                              value={joinCode}
+                              disabled={verifying || locked || tokenStateLoading}
+                              onChange={e => {
+                                setJoinCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                                setVerifyError('');
+                              }}
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            className="btn primary"
+                            disabled={verifying || locked || joinCode.length !== 6}
+                          >
+                            {verifying ? '확인 중...' : '인증코드 확인'}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {verifyError && <p className="invite-alert" role="alert">{verifyError}</p>}
+
+                    {verifyResult && !verified && ['INVALID_CODE', 'LOCKED'].includes(verifyResult.status) && (
+                      <p className="invite-alert" role="status">
+                        {locked
+                          ? '인증코드 입력에 3회 실패했어요. 모임장에게 인증코드 재발급을 요청해 주세요.'
+                          : `${verifyResult.message || '인증코드가 맞지 않아요.'}${verifyResult.remainingAttempts != null ? ` (남은 시도 ${verifyResult.remainingAttempts}회)` : ''}`}
+                      </p>
+                    )}
+                  </li>
+                )}
+
+                {/* F16 — 가입 신청 */}
+                {(() => {
+                  const waiting = g.visibility === 'PRIVATE' && !canRequestJoin;   // 앞 단계(인증)가 아직
+                  const applied = joinResult?.status === 'PENDING';
+                  const no = g.visibility === 'PRIVATE' ? 2 : 1;
+                  return <li className={`invite-step ${applied ? 'done' : waiting ? 'locked' : 'current'}`}>
+                    <div className="invite-step-head">
+                      <span className="invite-step-no" aria-hidden="true">{applied ? <Icon name="tick" size={16} /> : no}</span>
+                      <div>
+                        <b>{applied ? '가입 신청 완료' : '가입 신청'}</b>
+                        <small>
+                          {applied
+                            ? '모임장이 승인하면 알림으로 알려 드려요. 승인 전에는 채팅과 납입 기능을 쓸 수 없어요.'
+                            : waiting
+                              ? '인증코드를 확인하면 가입 신청할 수 있어요.'
+                              : '신청하면 모임장이 확인한 뒤 승인해요.'}
+                        </small>
+                      </div>
+                      {applied && <span className="invite-step-badge">승인 대기</span>}
+                    </div>
+
+                    {!applied && !waiting && (
+                      <div className="invite-step-action">
                         <button
-                          type="submit"
+                          type="button"
                           className="btn primary"
-                          disabled={
-                            verifying ||
-                            locked ||
-                            joinCode.length !== 6
-                          }
+                          onClick={handleJoinRequest}
+                          disabled={joining || tokenStateLoading}
                         >
-                          {verifying
-                            ? '인증 중...'
-                            : '인증코드 확인'}
+                          {joining ? '신청 중...' : '가입 신청하기'}
                         </button>
                       </div>
-                    </form>
-                  )}
-
-                  {verifyError && (
-                    <p
-                      role="alert"
-                      style={{ color: '#c0392b' }}
-                    >
-                      {verifyError}
-                    </p>
-                  )}
-
-                  {verifyResult &&
-                    !verified &&
-                    ['INVALID_CODE', 'LOCKED'].includes(
-                      verifyResult.status
-                    ) && (
-                      <div
-                        className="policy-lock"
-                        role="status"
-                        style={{ marginTop: 12 }}
-                      >
-                        <p>
-                          {verifyResult.message ||
-                            '인증에 실패했어요.'}
-                        </p>
-
-                        {verifyResult.remainingAttempts != null &&
-                          !locked && (
-                            <p className="muted">
-                              남은 인증 시도:{' '}
-                              {verifyResult.remainingAttempts}회
-                            </p>
-                          )}
-
-                        {locked && (
-                          <p className="muted">
-                            인증코드 입력에 3회 실패했어요.
-                            모임장에게 인증코드 재발급을 요청해 주세요.
-                          </p>
-                        )}
-                      </div>
                     )}
 
-                  {verified && (
-                    <div
-                      className="policy-lock"
-                      role="status"
-                      style={{ marginTop: 12 }}
-                    >
-                      <h3>인증 완료!</h3>
-
-                      <p>
-                        비공개 모임 인증코드가
-                        확인되었습니다.
-                      </p>
-
-                      <p className="muted">
-                        이제 아래에서 가입 신청을
-                        진행할 수 있어요.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* F16 — 가입 신청 */}
-              <div
-                className="policy-lock"
-                style={{ marginTop: 16 }}
-              >
-                {joinResult?.status === 'PENDING' ? (
-                  <div role="status">
-                    <h3>가입 신청 완료!</h3>
-
-                    <p>
-                      모임장의 승인을 기다리고 있어요.
-                    </p>
-
-                    <p className="muted">
-                      승인 전에는 채팅과 납입 기능을
-                      이용할 수 없습니다.
-                    </p>
-                  </div>
-                ) : (
-                  <>
-                    <h3>모임 가입 신청</h3>
-
-                    <p className="muted">
-                      {g.visibility === 'PRIVATE' &&
-                      !canRequestJoin
-                        ? '비공개 모임 인증을 완료하면 가입 신청할 수 있어요.'
-                        : '가입 신청 후 모임장의 승인을 기다려 주세요.'}
-                    </p>
-
-                    <div className="actions">
-                      <button
-                        type="button"
-                        className="btn primary"
-                        onClick={handleJoinRequest}
-                        disabled={
-                          joining ||
-                          tokenStateLoading ||
-                          (g.visibility === 'PRIVATE' &&
-                            !canRequestJoin)
-                        }
-                      >
-                        {joining
-                          ? '신청 중...'
-                          : '가입 신청하기'}
-                      </button>
-                    </div>
-
-                    {joinError && (
-                      <p
-                        role="alert"
-                        style={{
-                          color: '#c0392b',
-                          marginTop: 12
-                        }}
-                      >
-                        {joinError}
-                      </p>
-                    )}
-                  </>
-                )}
-              </div>
+                    {joinError && <p className="invite-alert" role="alert">{joinError}</p>}
+                  </li>;
+                })()}
+              </ol>
 
               <div
                 className="actions"

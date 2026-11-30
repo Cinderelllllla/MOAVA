@@ -75,12 +75,11 @@ function ServerOperations() {
       ) : !g ? (
         <Card>
           <Empty>
-            아직 만들거나 참여한 계모임이 없어요. 새로 만들거나, 초대코드로 가입하거나, 계모임 찾기에서 둘러보세요.
+            아직 만들거나 참여한 계모임이 없어요. 새로 만들거나, 모임장에게 받은 초대 링크로 들어오거나, 계모임 찾기에서 둘러보세요.
           </Empty>
 
           <div className="actions" style={{ justifyContent: 'center' }}>
             <button type="button" className="btn primary" onClick={() => nav('/groups/new')}>계모임 만들기</button>
-            <button type="button" className="btn soft" onClick={() => nav('/invite')}>초대코드로 가입</button>
             <button type="button" className="btn soft" onClick={() => nav('/groups')}>계모임 찾기</button>
           </div>
         </Card>

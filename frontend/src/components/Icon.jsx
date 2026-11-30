@@ -1,7 +1,7 @@
 /* SVG 아이콘 모음 — 기존 특수문자 아이콘(◈ ✧ ⌖ ☁ …)을 그림 아이콘으로 바꿔 보여 준다.
    사용: <Icon name="home" />  또는  <Icon g="◈" />  (기존 특수문자를 그대로 넘겨도 됨)
    모르는 이름/문자면 넘긴 문자를 그대로 보여 주므로 기능에는 영향이 없다. */
-import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 const P = {
   home: <><path d="M3.5 10.2 12 3.5l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z" /></>,
@@ -26,6 +26,7 @@ const P = {
   down: <><path d="M6.5 9.5l5.5 5.5 5.5-5.5" /></>,
   right: <><path d="M9.5 6l6 6-6 6" /></>,
   left: <><path d="M14.5 6l-6 6 6 6" /></>,
+  tick: <><path d="M5.5 12.5l4.2 4.2L18.5 8" /></>,
   calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17" /><path d="M8 3v4M16 3v4" /></>,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></>,
   moon: <><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></>,
@@ -52,18 +53,14 @@ export default function Icon({ name, g, size = 20, stroke = 1.9, className = '',
     strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...rest}>{body}</svg>;
 }
 
-/** 모아바 로고 마크 — 동전 두 개가 겹친 모양(함께 모은다) */
-/* 새로고침 후 첫 로고만 모션을 재생하기 위한 표시. 모듈 변수라 새로고침하면 false로 돌아간다. */
-let wordmarkIntroPlayed = false;
-
 /** 모아바 워드마크 (MOA-105) — moava 의 o 자리가 동전. size = 글자 크기(px)
-    새로고침 후 처음 그려질 때만 동전이 아래에서 위로 차오른다 (화면 이동으로 다시 그려질 때는 재생 안 함) */
+    새로고침할 때와 주소(화면)가 바뀔 때마다 동전이 아래에서 위로 한 번 차오른다.
+    동전 칸에 주소를 key 로 주면 주소가 바뀔 때 그 칸만 새로 그려져 애니메이션이 처음부터 다시 돈다. */
 export function Wordmark({ size = 22, className = '' }) {
-  const [intro] = useState(() => !wordmarkIntroPlayed);
-  useEffect(() => { wordmarkIntroPlayed = true; }, []);
+  const { pathname } = useLocation();
   return (
-    <span className={`moa-wordmark ${intro ? 'is-intro' : ''} ${className}`} style={{ fontSize: size }} role="img" aria-label="모아바">
-      <span aria-hidden="true">m<span className="moa-wordmark-coin" />ava</span>
+    <span className={`moa-wordmark is-intro ${className}`} style={{ fontSize: size }} role="img" aria-label="모아바">
+      <span aria-hidden="true">m<span key={pathname} className="moa-wordmark-coin" />ava</span>
     </span>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { finishSocial } from '../api/auth';
+import { takeInviteReturnPath } from '../common/inviteReturn';
 import { encodeRegionForServer } from '../common/regions';
 import RegionSelector from '../components/RegionSelector';
 import TermsAgreementModal from '../components/TermsAgreementModal';
@@ -88,7 +89,7 @@ export default function SocialCallback() {
                 loginCode: token
             })
             .then(() => {
-                navigate('/dashboard', {
+                navigate(takeInviteReturnPath() || '/dashboard', {
                     replace: true
                 });
             })
@@ -222,7 +223,7 @@ export default function SocialCallback() {
             });
 
             setTermsOpen(false);
-            navigate('/dashboard', {
+            navigate(takeInviteReturnPath() || '/dashboard', {
                 replace: true
             });
 
