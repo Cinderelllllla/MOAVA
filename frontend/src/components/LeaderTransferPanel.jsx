@@ -228,12 +228,13 @@ export default function LeaderTransferPanel({ groupId }) {
 
       {data?.status === 'NONE' &&
         data.isOwner && (
-          <div style={{ marginTop: 12 }}>
-
+          // 다른 입력 칸과 같은 모양(field): 위에 이름표, 아래 선택 칸 + 오른쪽 신청 버튼 (MOA-105)
+          <div className="transfer-form">
+           <div className="field">
             <label
               htmlFor={`transfer-target-${groupId}`}
             >
-              승계 대상 활성 회원
+              다음 모임장
             </label>
 
             <select
@@ -245,7 +246,7 @@ export default function LeaderTransferPanel({ groupId }) {
               }
             >
               <option value="">
-                대상 회원 선택
+                승계할 회원을 골라 주세요
               </option>
 
               {candidates.map(member => (
@@ -253,10 +254,11 @@ export default function LeaderTransferPanel({ groupId }) {
                   key={member.memberId}
                   value={member.memberId}
                 >
-                  {member.name} (#{member.memberId})
+                  {member.name}
                 </option>
               ))}
             </select>
+           </div>
 
             <button
               type="button"

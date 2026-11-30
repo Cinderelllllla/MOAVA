@@ -10,6 +10,7 @@ import {
   useCallback
 } from 'react';
 import { Link } from 'react-router-dom';
+import Icon from './Icon';
 
 import {
   fetchCurrentAccount,
@@ -377,10 +378,7 @@ function GroupAccount({ groupId }) {
     >
       <div className="item-head">
         <h3>모임 계좌 관리</h3>
-
-        <span className="pill">
-          모임장 전용
-        </span>
+        {/* '모임장 전용' 배지는 바깥 운영 관리 카드의 '모임장만'과 겹쳐 뺐다 (MOA-105) */}
       </div>
 
       {loading ? (
@@ -401,85 +399,33 @@ function GroupAccount({ groupId }) {
 
       ) : account ? (
         <>
-          {/* 등록된 계좌 정보 */}
-          <div
-            className="policy-lock"
-            style={{ marginTop: 12 }}
-          >
-            <div className="item-head">
+          {/* 등록된 계좌 카드 (MOA-105): 위에 은행·계좌번호, 아래에 상태 3칸.
+              인증 상태만 색으로 구분 (완료 초록 / 대기·재인증 주황) */}
+          <div className="acct-card">
+            <div className="acct-card-head">
+              <span className="acct-card-icon" aria-hidden="true"><Icon name="wallet" size={20} /></span>
               <div>
-                <p className="muted mini">
-                  등록된 모임 계좌
-                </p>
-
-                <strong>
-                  {account.bankName}
-                </strong>
-
-                <p
-                  className="acct-mask"
-                  style={{
-                    fontSize: 20,
-                    fontWeight: 700,
-                    margin: '8px 0'
-                  }}
-                >
-                  {account.accountMasked}
-                </p>
-              </div>
-
-              <span
-                className={
-                  account.verifyStatus === 'VERIFIED'
-                    ? 'pill'
-                    : 'pill warn'
-                }
-              >
-                {
-                  ACCOUNT_VERIFY_LABEL[
-                    account.verifyStatus
-                  ]
-                }
-              </span>
-            </div>
-
-            <div className="group-info-rows">
-              <div>
-                <span>계좌 상태</span>
-
-                <strong>
-                  {
-                    ACCOUNT_STATUS_LABEL[
-                      account.accountStatus
-                    ] || '확인 중'
-                  }
-                </strong>
-              </div>
-
-              <div>
-                <span>소유 인증 상태</span>
-
-                <strong>
-                  {
-                    ACCOUNT_VERIFY_LABEL[
-                      account.verifyStatus
-                    ] || '확인 중'
-                  }
-                </strong>
-              </div>
-
-              <div>
-                <span>인증 완료 일시</span>
-
-                <strong>
-                  {
-                    formatVerifiedAt(
-                      account.verifiedAt
-                    )
-                  }
-                </strong>
+                <b className="acct-card-bank">{account.bankName}</b>
+                <span className="acct-card-num">{account.accountMasked}</span>
               </div>
             </div>
+
+            <dl className="acct-card-stats">
+              <div>
+                <dt>계좌 상태</dt>
+                <dd>{ACCOUNT_STATUS_LABEL[account.accountStatus] || '확인 중'}</dd>
+              </div>
+              <div>
+                <dt>소유 인증</dt>
+                <dd className={account.verifyStatus === 'VERIFIED' ? 'ok' : 'warn'}>
+                  {ACCOUNT_VERIFY_LABEL[account.verifyStatus] || '확인 중'}
+                </dd>
+              </div>
+              <div>
+                <dt>인증 일시</dt>
+                <dd>{account.verifiedAt ? formatVerifiedAt(account.verifiedAt) : '-'}</dd>
+              </div>
+            </dl>
           </div>
 
           {/* 인증 상태별 안내 */}

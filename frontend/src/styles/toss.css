@@ -882,8 +882,25 @@
 :root[data-theme] .ops-meta-sep{margin:0 10px;color:var(--t-text6)}
 :root[data-theme] .ops-flat>h2{margin-bottom:4px}
 :root[data-theme] .ops-flat .policy-panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:18px 0 0!important;margin:0!important;border-radius:0!important}
-:root[data-theme] .ops-flat .policy-panel+.policy-panel{margin-top:18px!important;border-top:1px solid var(--t-line-soft)!important}
+:root[data-theme] .ops-flat .policy-panel+.policy-panel{margin-top:26px!important;padding-top:24px!important;border-top:1px solid color-mix(in srgb,var(--t-text6) 60%,transparent)!important}
+/* 제목 줄 바로 아래 첫 구역은 위 여백을 줄인다 (제목 없이 버튼부터 시작하는 운영 관리, MOA-105) */
+:root[data-theme] .ops-flat>.item-head{margin-bottom:0}
+:root[data-theme] .ops-flat>.item-head+.policy-panel{padding-top:12px!important}
+:root[data-theme] .ops-flat>.item-head+.policy-panel>.actions:first-child{margin-top:0!important}
 :root[data-theme] .ops-flat .policy-panel h3{font-size:16px}
+/* 모임 계좌 카드 (MOA-105) — 주황 통짜 상자 대신: 은행·계좌번호 + 상태 3칸, 인증 상태만 색 */
+:root[data-theme] .acct-card{margin-top:12px;padding:20px;border:1px solid var(--t-line);border-radius:var(--t-radius-m);background:var(--t-surface)}
+:root[data-theme] .acct-card-head{display:flex;align-items:center;gap:14px}
+:root[data-theme] .acct-card-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--t-blue-pale);color:var(--t-blue-text);flex:0 0 auto}
+:root[data-theme] .acct-card-bank{display:block;font-size:14px;font-weight:600;color:var(--t-text3)}
+:root[data-theme] .acct-card-num{display:block;margin-top:2px;font-size:20px;font-weight:800;letter-spacing:.04em;color:var(--t-text);font-variant-numeric:tabular-nums}
+:root[data-theme] .acct-card-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 0}
+:root[data-theme] .acct-card-stats>div{padding:12px 14px;border-radius:var(--t-radius-s);background:var(--t-fill)}
+:root[data-theme] .acct-card-stats dt{font-size:12px;font-weight:600;color:var(--t-text4)}
+:root[data-theme] .acct-card-stats dd{margin:4px 0 0;font-size:15px;font-weight:700;color:var(--t-text)}
+:root[data-theme] .acct-card-stats dd.ok{color:var(--t-green-text)}
+:root[data-theme] .acct-card-stats dd.warn{color:var(--t-orange-text)}
+@media(max-width:560px){:root[data-theme] .acct-card-stats{grid-template-columns:1fr}}
 :root[data-theme] .ops-flat .list-item{padding:12px 4px!important;border-radius:0!important;background:transparent!important;border-bottom:1px solid var(--t-line-soft)!important;align-items:center}
 :root[data-theme] .ops-flat .list-item p{margin:2px 0 0!important}
 :root[data-theme] .topnav-dropdown-label{display:block;padding:8px 12px 4px;color:var(--t-text5);font-size:12px;font-weight:700}
@@ -919,6 +936,37 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .gp-trigger:hover{border-color:var(--t-text6)}
 :root[data-theme] .gp-trigger:focus-visible,:root[data-theme] .gp-trigger[aria-expanded="true"]{outline:none;border-color:var(--t-blue);box-shadow:0 0 0 3px var(--t-blue-pale)}
 :root[data-theme] .gp-trigger-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 날짜 선택 달력 (MOA-105, DatePicker) — 입력 칸 모양 버튼 + 아래로 펼쳐지는 달력. 선택일 파란 원, 오늘은 파란 글자, 일·토 색 */
+:root[data-theme] .dp{position:relative}
+:root[data-theme] .dp-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;cursor:pointer;font-weight:600}
+:root[data-theme] .dp-trigger.empty span{color:var(--t-text6)}
+:root[data-theme] .dp-trigger .moa-icon{flex:0 0 auto;color:var(--t-text4)}
+:root[data-theme] .dp-trigger[aria-expanded="true"]{border-color:var(--t-blue)!important;background:var(--t-surface)!important}
+:root[data-theme] .dp-panel{position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:300px;padding:14px;background:var(--t-surface);border:1px solid var(--t-line-soft);border-radius:16px;box-shadow:0 14px 36px rgba(16,35,62,.14)}
+:root[data-theme="v9meeting"] .dp-panel{box-shadow:0 14px 36px rgba(0,0,0,.5)}
+:root[data-theme] .dp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+:root[data-theme] .dp-head b{font-size:15px;color:var(--t-text)}
+:root[data-theme] .dp-nav{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;background:transparent;color:var(--t-text3);cursor:pointer}
+:root[data-theme] .dp-nav:hover{background:var(--t-fill);color:var(--t-text)}
+:root[data-theme] .dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+:root[data-theme] .dp-week span{padding:6px 0;font-size:12px;font-weight:700;color:var(--t-text4)}
+:root[data-theme] .dp-week .sun,:root[data-theme] .dp-day.sun{color:var(--t-red-text)}
+:root[data-theme] .dp-week .sat,:root[data-theme] .dp-day.sat{color:var(--t-blue-text)}
+:root[data-theme] .dp-day{height:36px;border:0;border-radius:50%;background:transparent;color:var(--t-text2);font:inherit;font-size:14px;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}
+:root[data-theme] .dp-day:hover:not(:disabled){background:var(--t-fill)}
+:root[data-theme] .dp-day.today{box-shadow:inset 0 0 0 1.5px var(--t-blue);color:var(--t-blue-text)}
+:root[data-theme] .dp-day.on,:root[data-theme] .dp-day.on:hover{background:var(--t-blue)!important;color:#fff!important;box-shadow:none}
+:root[data-theme] .dp-day:disabled{color:var(--t-text6)!important;cursor:not-allowed}
+:root[data-theme] .dp-day:focus-visible,:root[data-theme] .dp-nav:focus-visible,:root[data-theme] .dp-text-btn:focus-visible{outline:3px solid var(--t-blue-pale2);outline-offset:1px}
+:root[data-theme] .dp-foot{display:flex;justify-content:flex-end;margin-top:8px;padding-top:8px;border-top:1px solid var(--t-line-soft)}
+:root[data-theme] .dp-text-btn{padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--t-blue-text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+:root[data-theme] .dp-text-btn:hover{background:var(--t-blue-pale)}
+@media(max-width:400px){:root[data-theme] .dp-panel{width:100%}}
+/* 파일 선택 버튼 (MOA-105) — 브라우저 기본 회색 버튼 대신 앱의 보조 버튼 모양. 옆 '선택된 파일 없음' 글자는 브라우저가 그려서 색·크기만 맞춘다 */
+:root[data-theme] .field input[type=file]{display:flex;align-items:center;padding:8px 12px 8px 8px!important;color:var(--t-text4)!important;font-size:14px}
+:root[data-theme] .field input[type=file]::file-selector-button{margin-right:12px;padding:8px 14px;border:1px solid var(--t-line);border-radius:10px;background:var(--t-surface);color:var(--t-blue-text);font:inherit;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s}
+:root[data-theme] .field input[type=file]:hover::file-selector-button{background:var(--t-blue-pale);border-color:var(--t-blue)}
+:root[data-theme] .field input[type=file]:disabled::file-selector-button{opacity:.5;cursor:not-allowed}
 :root[data-theme] .gp-trigger .moa-icon{flex:0 0 auto;color:var(--t-text4);transition:transform .15s}
 :root[data-theme] .gp-trigger[aria-expanded="true"] .moa-icon{transform:rotate(180deg)}
 :root[data-theme] .gp-panel{position:absolute;top:calc(100% + 6px);left:0;min-width:220px;max-width:320px;max-height:360px;overflow:auto;padding:6px;background:var(--t-surface);border:1px solid var(--t-line-soft);border-radius:14px;box-shadow:0 12px 32px rgba(16,35,62,.12);z-index:60}
@@ -939,6 +987,10 @@ html{scrollbar-gutter:stable}
 /* 모임장 권한 승계 — 제목 줄(제목 + 새로고침)과 설명 사이 간격 (MOA-105) */
 :root[data-theme] .leader-head{margin-bottom:8px}
 :root[data-theme] .leader-head h3{margin:0}
+/* 모임장 승계 신청: 선택 칸(다른 입력 칸과 같은 모양) + 오른쪽 신청 버튼, 아래쪽 맞춤 */
+:root[data-theme] .transfer-form{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:18px}
+:root[data-theme] .transfer-form .field{flex:0 1 320px}
+:root[data-theme] .transfer-form .btn{flex:0 0 auto;min-height:50px}
 
 /* 고객센터 신고 접수 (MOA-105) — 안내 두 줄은 한 묶음, 폼 칸 사이 간격 통일 */
 :root[data-theme] .support-notes{margin:8px 0 0;padding:12px 16px;list-style:none;background:var(--t-fill);border-radius:var(--t-radius-s);display:flex;flex-direction:column;gap:6px}

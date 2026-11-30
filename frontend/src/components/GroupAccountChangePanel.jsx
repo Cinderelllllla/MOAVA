@@ -511,10 +511,6 @@ function GroupAccountChangeContent({ groupId }) {
       {/* 패널 제목 */}
       <div className="item-head">
         <h3>모임 계좌 변경</h3>
-
-        <span className="pill">
-          모임장 전용
-        </span>
       </div>
 
       <p className="muted">
