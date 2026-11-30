@@ -157,3 +157,31 @@ export async function submitAccountChangeConsent(
     }
   );
 }
+
+// F20: 모임장 계좌 변경 신청 취소
+export async function cancelAccountChange(
+  groupId,
+  accountId
+) {
+  return apiFetch(
+    changePath(groupId, accountId),
+    {
+      method: 'DELETE',
+      cache: 'no-store'
+    }
+  );
+}
+
+// F20: 모의 잔액 이전 및 계좌 변경 최종 확정
+export async function finalizeAccountChange(
+  groupId,
+  accountId
+) {
+  return apiFetch(
+    `${changePath(groupId, accountId)}/finalize`,
+    {
+      method: 'POST',
+      cache: 'no-store'
+    }
+  );
+}

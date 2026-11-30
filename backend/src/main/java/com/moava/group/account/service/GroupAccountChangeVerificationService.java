@@ -55,6 +55,8 @@ public class GroupAccountChangeVerificationService {
             );
         }
 
+        validateGroupMutable(groupId);
+
         GroupAccountVerificationTarget original =
                 mapper.findPendingVerificationTarget(groupId, accountId);
 
@@ -167,6 +169,8 @@ public class GroupAccountChangeVerificationService {
             );
         }
 
+        validateGroupMutable(groupId);
+
         GroupAccountVerificationTarget current =
                 mapper.findPendingVerificationTarget(groupId, accountId);
 
@@ -226,6 +230,15 @@ public class GroupAccountChangeVerificationService {
         }
 
         return response(saved, "새 계좌 소유 인증이 완료되었습니다.");
+    }
+
+    private void validateGroupMutable(Long groupId) {
+        String status = mapper.findGroupStatus(groupId);
+        if ("DISSOLVE_PENDING".equals(status) || "DISSOLVED".equals(status)) {
+            throw new IllegalStateException(
+                    "해산 진행 중이거나 해산된 모임에서는 계좌 인증을 진행할 수 없습니다."
+            );
+        }
     }
 
     private GroupAccountChangeVerifyResponse response(

@@ -9,7 +9,8 @@ public record MemberView(
         String regionSigungu,
         String regionDong,
         String status,
-        String signupType
+        String signupType,
+        String bannedYn
 ) {
     public MemberView(
             String name,
@@ -20,6 +21,19 @@ public record MemberView(
             String regionDong,
             String status
     ) {
-        this(name, email, phone, regionSido, regionSigungu, regionDong, status, "EMAIL");
+        this(name, email, phone, regionSido, regionSigungu, regionDong, status, "EMAIL", "N");
+    }
+
+    public MemberView(
+            String name,
+            String email,
+            String phone,
+            String regionSido,
+            String regionSigungu,
+            String regionDong,
+            String status,
+            String signupType
+    ) {
+        this(name, email, phone, regionSido, regionSigungu, regionDong, status, signupType, "N");
     }
 }

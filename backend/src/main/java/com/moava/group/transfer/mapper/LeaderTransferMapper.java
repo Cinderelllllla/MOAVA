@@ -90,6 +90,15 @@ public interface LeaderTransferMapper {
             @Param("groupId") Long groupId
     );
 
+    int countActiveWithdrawal(
+            @Param("groupId") Long groupId,
+            @Param("memberId") Long memberId
+    );
+
+    int retirePendingAccountChange(
+            @Param("groupId") Long groupId
+    );
+
     int audit(
             @Param("groupId") Long groupId,
             @Param("actorId") Long actorId,

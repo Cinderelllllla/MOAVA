@@ -263,6 +263,10 @@ function ServerOperations() {
                   <GroupAccountChangePanel
                     key={`account-change-${g.groupId}`}
                     g={g}
+                    onReload={() => {
+                      myGroups.reload();
+                      setAuditRefreshKey(k => k + 1);
+                    }}
                   />
                 )}
 

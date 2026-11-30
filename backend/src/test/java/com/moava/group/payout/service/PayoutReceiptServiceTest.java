@@ -169,6 +169,39 @@ class PayoutReceiptServiceTest {
     }
 
     @Test
+    @DisplayName("수령 완료 표시 차단: 해산 대기(DISSOLVE_PENDING) 모임은 409 GROUP_DISSOLVED")
+    void markReceived_dissolvePendingGroup() {
+        when(mapper.lockGroup(GROUP_ID)).thenReturn(GROUP_ID);
+        when(mapper.selectTarget(GROUP_ID, MEMBER_ID))
+                .thenReturn(target("DISSOLVE_PENDING", "Y", "ACTIVE", "N", null, 2));
+
+        PayoutReceiptException e = assertThrows(
+                PayoutReceiptException.class,
+                () -> service.markReceived(LEADER_ID, GROUP_ID, MEMBER_ID)
+        );
+
+        assertError(e, HttpStatus.CONFLICT, "GROUP_DISSOLVED");
+        verify(mapper, never()).markPayoutReceived(anyLong(), anyLong());
+    }
+
+    @Test
+    @DisplayName("수령 완료 표시 차단: 중도 탈퇴 진행 중인 회원은 409 WITHDRAWAL_IN_PROGRESS")
+    void markReceived_withdrawalInProgress() {
+        when(mapper.lockGroup(GROUP_ID)).thenReturn(GROUP_ID);
+        when(mapper.selectTarget(GROUP_ID, MEMBER_ID))
+                .thenReturn(target("ACTIVE", "Y", "ACTIVE", "N", null, 2));
+        when(mapper.countActiveWithdrawal(GROUP_ID, MEMBER_ID)).thenReturn(1);
+
+        PayoutReceiptException e = assertThrows(
+                PayoutReceiptException.class,
+                () -> service.markReceived(LEADER_ID, GROUP_ID, MEMBER_ID)
+        );
+
+        assertError(e, HttpStatus.CONFLICT, "WITHDRAWAL_IN_PROGRESS");
+        verify(mapper, never()).markPayoutReceived(anyLong(), anyLong());
+    }
+
+    @Test
     @DisplayName("수령 완료 표시 차단: 이미 수령 완료된 회원은 409 ALREADY_RECEIVED")
     void markReceived_alreadyReceived() {
         when(mapper.lockGroup(GROUP_ID)).thenReturn(GROUP_ID);

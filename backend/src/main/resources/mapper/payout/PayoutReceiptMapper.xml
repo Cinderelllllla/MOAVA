@@ -110,6 +110,14 @@
           AND PAYOUT_RECEIVED_YN = 'N'
     </update>
 
+    <select id="countActiveWithdrawal" resultType="int">
+        SELECT COUNT(*)
+        FROM WITHDRAWAL_REQUEST
+        WHERE GROUP_ID = #{groupId}
+          AND MEMBER_ID = #{targetMemberId}
+          AND STATUS IN ('SETTLEMENT_PENDING', 'CONSENT_PENDING')
+    </select>
+
     <!-- AUDIT_LOG(PAYOUT_RECEIVED) 기록 (CK_AUDIT_LOG_1: 회원 행위 → ACTOR_ADMIN_ID NULL) -->
     <insert id="insertAuditLog">
         INSERT INTO AUDIT_LOG (

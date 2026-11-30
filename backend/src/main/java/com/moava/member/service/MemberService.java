@@ -100,7 +100,7 @@ public class MemberService {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         String hash = memberMapper.findPasswordHashByEmail(email);
         MemberResponse member = memberMapper.findByEmail(email);
-        if(hash == null || member == null || !passwordEncoder.matches(request.password(), hash) || !"ACTIVE".equals(member.status()) || !"N".equals(member.bannedYn())) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 일치하지 않습니다.");      
+        if(hash == null || member == null || !passwordEncoder.matches(request.password(), hash) || !"ACTIVE".equals(member.status())) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 일치하지 않습니다.");      
         return response(member);
     }
 
@@ -109,7 +109,7 @@ public class MemberService {
         memberMapper.lockMember(memberId);
 
         MemberResponse member = memberMapper.findById(memberId);
-        if(member == null || !"ACTIVE".equals(member.status()) || !"N".equals(member.bannedYn())){
+        if(member == null || !"ACTIVE".equals(member.status())){
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인할 수 없는 회원입니다.");
         }
         return response(member);
@@ -240,7 +240,8 @@ public class MemberService {
 
     private MemberView toView(MemberResponse member, String phone) {
         String signupType = (member.signupType() == null || member.signupType().isBlank()) ? "EMAIL" : member.signupType();
-        return new MemberView(member.name(), member.email(), phone, member.regionSido(), member.regionSigungu(), member.regionDong(), member.status(), signupType);
+        String bannedYn = "Y".equals(member.bannedYn()) ? "Y" : "N";
+        return new MemberView(member.name(), member.email(), phone, member.regionSido(), member.regionSigungu(), member.regionDong(), member.status(), signupType, bannedYn);
     }
 
     private ResponseStatusException bad(String message) {
@@ -253,8 +254,6 @@ public class MemberService {
     private void ensureCanUse(MemberResponse user) {
         if (!"ACTIVE".equals(user.status()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "탈퇴했거나 이용할 수 없는 회원입니다.");
-        if (!"N".equals(user.bannedYn()))
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "이용 정지된 회원입니다.");
     }
 
     private record MemberProfile(String name, String email, String phone, String regionSido, String regionSigungu, String regionDong) {

@@ -112,7 +112,15 @@ export default function Shell({ role }) {
           <button className="btn small" onClick={logout}>로그아웃</button>
         </div>
       </header>
-      <main className="content"><Outlet /></main>
+      <main className="content">
+        {!isAdmin && user?.bannedYn === 'Y' && (
+          <div className="warning" role="alert" style={{ marginBottom: 16 }}>
+            <strong>신규 모임 개설·가입 제한 안내</strong> — 현재 신규 모임 개설 및 가입 신청이 제한된 상태입니다. 기존 참여 모임 활동과 고객센터 이의신청은 정상 이용 가능합니다.
+            <button type="button" className="btn small soft" onClick={() => nav('/support')}>고객센터 · 문의</button>
+          </div>
+        )}
+        <Outlet />
+      </main>
       <footer className="footer">© 2026 MOAVA · KDT 팀 프로젝트 · 실제 금융 거래는 일어나지 않아요</footer>
     </div>
   </div>;

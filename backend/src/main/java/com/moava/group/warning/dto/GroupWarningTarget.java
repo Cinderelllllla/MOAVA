@@ -20,6 +20,6 @@ public record GroupWarningTarget(long groupId, String groupTitle, String groupSt
     }
 
     public boolean dissolved() {
-        return "DISSOLVED".equals(groupStatus);
+        return "DISSOLVED".equals(groupStatus) || "DISSOLVE_PENDING".equals(groupStatus);
     }
 }

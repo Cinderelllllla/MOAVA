@@ -212,9 +212,42 @@ class GroupWarningServiceTest {
 
         assertEquals("EXPELLED", res.memberStatus());
         verify(mapper).lockGroup(GROUP_ID);
+        verify(mapper).rejectOpenPayoutRequestsByMember(GROUP_ID, TARGET_ID);
+        verify(mapper).cancelPendingLeaderTransferForMember(GROUP_ID, TARGET_ID);
         verify(mapper).insertSanction("EXPEL", TARGET_ID, GROUP_ID, LEADER_ID, "모임 규칙 위반");
         verify(mapper).insertAuditLog(eq(GROUP_ID), eq(LEADER_ID), eq(TARGET_ID), eq("EXPEL"), anyString());
         verify(notifications).notifyMember(eq(TARGET_ID), eq(NotifType.SANCTION), eq(GROUP_ID), anyMap());
+    }
+
+    @Test
+    @DisplayName("해산 대기(DISSOLVE_PENDING) 모임도 409 GROUP_DISSOLVED")
+    void dissolvePending_blocked() {
+        when(mapper.selectTarget(GROUP_ID, TARGET_ID)).thenReturn(
+                new GroupWarningTarget(GROUP_ID, "테스트 모임", "DISSOLVE_PENDING", LEADER_ID, "ACTIVE", 0));
+
+        GroupWarningException e = assertThrows(GroupWarningException.class,
+                () -> service.warn(LEADER_ID, GROUP_ID, TARGET_ID, REQ));
+
+        assertError(e, HttpStatus.CONFLICT, "GROUP_DISSOLVED");
+    }
+
+    @Test
+    @DisplayName("강제 탈퇴: 남은 ACTIVE 회원 모두 수령 순서 확정 상태면 ORDER_CONFIRMED_YN='Y' 동기화 및 검색 동기화 이벤트 발행")
+    void expel_syncsOrderConfirmedAndSearch() {
+        org.springframework.context.ApplicationEventPublisher publisher =
+                org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class);
+        GroupWarningService serviceWithPublisher = new GroupWarningService(mapper, notifications, publisher);
+
+        when(mapper.selectTarget(GROUP_ID, TARGET_ID)).thenReturn(target("ACTIVE", 2));
+        when(mapper.countActiveWithdrawal(GROUP_ID, TARGET_ID)).thenReturn(0);
+        when(mapper.expel(GROUP_ID, TARGET_ID)).thenReturn(1);
+        when(mapper.countActiveMembers(GROUP_ID)).thenReturn(2);
+        when(mapper.countUnconfirmedActiveMembers(GROUP_ID)).thenReturn(0);
+
+        serviceWithPublisher.expel(LEADER_ID, GROUP_ID, TARGET_ID, REQ);
+
+        verify(mapper).updateGroupOrderConfirmedYn(GROUP_ID, "Y");
+        verify(publisher).publishEvent(new com.moava.group.search.event.GroupSearchSyncEvent(GROUP_ID));
     }
 
     @Test

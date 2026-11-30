@@ -5,6 +5,7 @@ import com.moava.group.account.controller.GroupAccountChangeController;
 
 import java.util.Map;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -102,6 +103,18 @@ public class GroupCreateExceptionHandler {
                         e.getMessage() != null
                                 ? e.getMessage()
                                 : "현재 상태에서는 요청을 처리할 수 없습니다."
+                ));
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<Map<String, String>> handleDuplicateKey(
+            DuplicateKeyException e
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(Map.of(
+                        "message",
+                        "중복된 요청이거나 이미 처리된 데이터입니다."
                 ));
     }
 

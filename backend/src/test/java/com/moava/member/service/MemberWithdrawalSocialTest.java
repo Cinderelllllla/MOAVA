@@ -124,4 +124,27 @@ class MemberWithdrawalSocialTest {
         verify(memberMapper, never()).rejectPendingJoinRequests(101L);
         verify(socialAccountMapper, never()).deleteAllSocialAccounts(101L);
     }
+
+    @Test
+    @DisplayName("가입 제한(BANNED_YN=Y) 상태의 ACTIVE 회원도 로그인과 내 정보 조회가 가능하며 bannedYn=Y를 반환한다")
+    void bannedMember_canLoginAndGetActiveMember() {
+        MemberResponse bannedMember = new MemberResponse(
+                40L, "제한회원", "banned@example.com", "ENC_PHONE",
+                "서울", "강남구", "역삼동", "ACTIVE", "Y", 1, "EMAIL"
+        );
+        when(memberMapper.findPasswordHashByEmail("banned@example.com")).thenReturn("$2a$hashed");
+        when(memberMapper.findByEmail("banned@example.com")).thenReturn(bannedMember);
+        when(passwordEncoder.matches("Password123!", "$2a$hashed")).thenReturn(true);
+        when(phoneCryptoService.decrypt("ENC_PHONE", 1)).thenReturn("01012345678");
+        when(jwtTokenProvider.createToken(40L)).thenReturn("jwt-banned");
+        when(memberMapper.findById(40L)).thenReturn(bannedMember);
+
+        var authResponse = memberService.login(new com.moava.member.dto.LoginRequest("banned@example.com", "Password123!"));
+        assertThat(authResponse.accessToken()).isEqualTo("jwt-banned");
+        assertThat(authResponse.user().bannedYn()).isEqualTo("Y");
+
+        MemberView me = memberService.getActiveMember(40L);
+        assertThat(me.bannedYn()).isEqualTo("Y");
+        assertThat(me.status()).isEqualTo("ACTIVE");
+    }
 }

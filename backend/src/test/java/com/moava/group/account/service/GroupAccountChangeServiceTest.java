@@ -13,6 +13,11 @@ import com.moava.group.account.dto.GroupAccountChangeReadinessResponse;
 import com.moava.group.account.dto.GroupAccountVerificationTarget;
 import com.moava.group.account.dto.GroupAccountConsentTargetInfo;
 
+import com.moava.group.account.dto.GroupAccountMockLinkResponse;
+
+import java.math.BigDecimal;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -30,6 +35,9 @@ class GroupAccountChangeServiceTest {
     @Mock
     private GroupAccountCrypto crypto;
 
+    @Mock
+    private GroupAccountMockLinkService mockLinkService;
+
     private GroupAccountChangeService service;
 
     @BeforeEach
@@ -38,7 +46,8 @@ class GroupAccountChangeServiceTest {
 
         service = new GroupAccountChangeService(
                 mapper,
-                crypto
+                crypto,
+                mockLinkService
         );
     }
 
@@ -493,7 +502,7 @@ void 회원_거절시_변경신청_종료() {
 
 
 @Test
-void 전원동의와_인증완료여도_이체전에는_확정불가() {
+void 전원동의와_인증완료여도_모의이체_미충족이면_확정불가() {
     when(mapper.findActiveOwnerName(1L, 10L))
             .thenReturn("모임장");
 
@@ -517,6 +526,13 @@ void 전원동의와_인증완료여도_이체전에는_확정불가() {
     when(mapper.countRejectedMembers(1L, 100L))
             .thenReturn(0);
 
+    when(mockLinkService.checkLinks(1L, 100L, 10L))
+            .thenReturn(new GroupAccountMockLinkResponse(
+                    1L, 100L, true, false,
+                    new BigDecimal("10000"), null,
+                    false, List.of("신규 계좌가 모의 은행 원장에 없습니다.")
+            ));
+
     GroupAccountChangeReadinessResponse result =
             service.checkReadiness(1L, 100L, 10L);
 
@@ -524,6 +540,65 @@ void 전원동의와_인증완료여도_이체전에는_확정불가() {
     assertTrue(result.ownershipVerified());
     assertFalse(result.mockTransferReady());
     assertFalse(result.finalizeReady());
+    assertTrue(result.blockers().contains("신규 계좌가 모의 은행 원장에 없습니다."));
+}
+
+@Test
+void 전원동의_소유인증_모의연결_모두충족이면_확정가능() {
+    when(mapper.findActiveOwnerName(1L, 10L))
+            .thenReturn("모임장");
+
+    when(mapper.findPendingVerificationTarget(1L, 100L))
+            .thenReturn(new GroupAccountVerificationTarget(
+                    100L, 1L, 10L,
+                    "테스트은행", "encrypted",
+                    "9012", 1,
+                    "VERIFIED", "PENDING"
+            ));
+
+    when(mapper.findPendingAccountId(1L))
+            .thenReturn(100L);
+
+    when(mapper.countActiveGroupMembers(1L))
+            .thenReturn(4);
+
+    when(mapper.countAgreedMembers(1L, 100L))
+            .thenReturn(4);
+
+    when(mapper.countRejectedMembers(1L, 100L))
+            .thenReturn(0);
+
+    when(mockLinkService.checkLinks(1L, 100L, 10L))
+            .thenReturn(new GroupAccountMockLinkResponse(
+                    1L, 100L, true, true,
+                    new BigDecimal("10000"), BigDecimal.ZERO,
+                    true, List.of()
+            ));
+
+    GroupAccountChangeReadinessResponse result =
+            service.checkReadiness(1L, 100L, 10L);
+
+    assertTrue(result.consentReady());
+    assertTrue(result.ownershipVerified());
+    assertTrue(result.mockTransferReady());
+    assertTrue(result.finalizeReady());
+    assertTrue(result.blockers().isEmpty());
+}
+
+@Test
+void 해산진행중인_모임에서는_계좌변경_신청불가() {
+    when(mapper.lockGroup(1L)).thenReturn(1L);
+    when(mapper.findGroupStatus(1L)).thenReturn("DISSOLVE_PENDING");
+
+    assertThrows(IllegalStateException.class, () ->
+            service.requestAccountChange(
+                    1L, 10L, new GroupAccountChangeRequest("국민은행", "123456789012")
+            )
+    );
+    verify(mapper, never()).insertPendingAccount(
+            anyLong(), anyLong(), anyString(), anyString(),
+            anyString(), anyString(), anyString(), anyInt(), anyLong()
+    );
 }
 
 @Test

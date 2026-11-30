@@ -10,7 +10,9 @@ import com.moava.group.account.dto.GroupAccountChangeCloseResponse;
 import com.moava.group.account.dto.GroupAccountChangeVerifyResponse;
 import com.moava.group.account.service.GroupAccountChangeVerificationService;
 import com.moava.group.account.dto.GroupAccountChangeReadinessResponse;
+import com.moava.group.account.dto.GroupAccountFinalizeResponse;
 import com.moava.group.account.dto.GroupAccountMockLinkResponse;
+import com.moava.group.account.service.GroupAccountChangeFinalizeService;
 import com.moava.group.account.service.GroupAccountMockLinkService;
 
 import org.springframework.http.CacheControl;
@@ -28,15 +30,18 @@ public class GroupAccountChangeController {
     private final GroupAccountChangeService service;
     private final GroupAccountChangeVerificationService verificationService;
     private final GroupAccountMockLinkService mockLinkService;
+    private final GroupAccountChangeFinalizeService finalizeService;
 
     public GroupAccountChangeController(
             GroupAccountChangeService service,
             GroupAccountChangeVerificationService verificationService,
-            GroupAccountMockLinkService mockLinkService
+            GroupAccountMockLinkService mockLinkService,
+            GroupAccountChangeFinalizeService finalizeService
     ) {
         this.service = service;
         this.verificationService = verificationService;
         this.mockLinkService = mockLinkService;
+        this.finalizeService = finalizeService;
     }
 
     // F20 - 모임 계좌 변경 신청
@@ -197,6 +202,29 @@ public class GroupAccountChangeController {
 
         GroupAccountMockLinkResponse response =
                 mockLinkService.checkLinks(
+                        groupId, accountId, memberId
+                );
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.PRAGMA, "no-cache")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(response);
+    }
+
+    // F20 - 모의 잔액 이전 및 계좌 변경 최종 확정
+    @PostMapping("/{accountId}/finalize")
+    public ResponseEntity<GroupAccountFinalizeResponse>
+            finalizeChange(
+                    @PathVariable("groupId") Long groupId,
+                    @PathVariable("accountId") Long accountId,
+                    Authentication authentication
+            ) {
+
+        Long memberId = resolveMemberId(authentication);
+
+        GroupAccountFinalizeResponse response =
+                finalizeService.finalizeChange(
                         groupId, accountId, memberId
                 );
 

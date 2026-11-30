@@ -13,6 +13,12 @@
         FOR UPDATE
     </select>
 
+    <select id="findGroupStatus" resultType="java.lang.String">
+        SELECT STATUS
+        FROM GYE_GROUP
+        WHERE GROUP_ID = #{groupId}
+    </select>
+
     <!-- 활성 회원이면서 해당 모임의 모임장인지 확인 -->
     <select id="findActiveOwnerName"
             resultType="java.lang.String">
@@ -27,7 +33,6 @@
           AND G.OWNER_ID = #{memberId}
           AND GM.STATUS = 'ACTIVE'
           AND M.STATUS = 'ACTIVE'
-          AND M.BANNED_YN = 'N'
     </select>
 
     <!-- 현재 사용 중인 계좌 확인 -->
@@ -135,7 +140,6 @@
           AND GM.MEMBER_ID = #{memberId}
           AND GM.STATUS = 'ACTIVE'
           AND M.STATUS = 'ACTIVE'
-          AND M.BANNED_YN = 'N'
     </select>
 
     <!-- F20 - 진행 중인 변경 신청 ID -->
@@ -156,7 +160,6 @@
         WHERE GM.GROUP_ID = #{groupId}
           AND GM.STATUS = 'ACTIVE'
           AND M.STATUS = 'ACTIVE'
-          AND M.BANNED_YN = 'N'
     </select>
 
     <!-- F20 - 동의한 활성 모임원 수 -->
@@ -174,7 +177,6 @@
           AND C.AGREED_YN = 'Y'
           AND GM.STATUS = 'ACTIVE'
           AND M.STATUS = 'ACTIVE'
-          AND M.BANNED_YN = 'N'
     </select>
 
     <!-- F20 - 거절한 활성 모임원 수 -->
@@ -192,7 +194,6 @@
           AND C.AGREED_YN = 'N'
           AND GM.STATUS = 'ACTIVE'
           AND M.STATUS = 'ACTIVE'
-          AND M.BANNED_YN = 'N'
     </select>
 
 

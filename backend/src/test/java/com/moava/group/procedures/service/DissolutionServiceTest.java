@@ -127,6 +127,7 @@ class DissolutionServiceTest {
         String message = dissolutionService.approveDissolutionByAdmin(GROUP_ID, ADMIN_ID);
 
         assertEquals("해산을 승인했어요.", message);
+        verify(dissolutionMapper).retireGroupAccounts(GROUP_ID);
         String expectedBody = "[테스트 모임] 모임 해산이 최종 승인되었습니다. "
                 + "실제 환급·정산 금액은 이미 지급된 곗돈과 중도 탈퇴 정산 내역을 반영해 모임 정산 안내에서 최종 확인해 주세요.";
         verify(dissolutionMapper).insertNotification(
@@ -136,6 +137,28 @@ class DissolutionServiceTest {
         verify(dissolutionMapper).insertAdminAuditLog(
                 GROUP_ID, ADMIN_ID, "DISSOLVE_APPROVE",
                 "계모임 해산 최종 승인 완료 (확인 납입 총액 참고치: 300,000원, 활성 회원 2명 — 실제 정산액 별도 확인)");
+    }
+
+    @Test
+    void requestRejectsActiveLeaderTransferAndPendingAccountChange() {
+        when(dissolutionMapper.lockGroupForDissolution(GROUP_ID)).thenReturn(groupInfo("ACTIVE"));
+        when(dissolutionMapper.selectPendingDissolutionByGroup(GROUP_ID)).thenReturn(null);
+        when(dissolutionMapper.countActiveWithdrawals(GROUP_ID)).thenReturn(0);
+        when(dissolutionMapper.countActivePayoutRequests(GROUP_ID)).thenReturn(0);
+        when(dissolutionMapper.countActiveLeaderTransfers(GROUP_ID)).thenReturn(1);
+
+        ResponseStatusException transferErr = assertThrows(ResponseStatusException.class,
+                () -> dissolutionService.requestDissolution(GROUP_ID, OWNER_ID, validRequest()));
+        assertEquals(409, transferErr.getStatusCode().value());
+
+        when(dissolutionMapper.countActiveLeaderTransfers(GROUP_ID)).thenReturn(0);
+        when(dissolutionMapper.countPendingAccountChanges(GROUP_ID)).thenReturn(1);
+
+        ResponseStatusException accountErr = assertThrows(ResponseStatusException.class,
+                () -> dissolutionService.requestDissolution(GROUP_ID, OWNER_ID, validRequest()));
+        assertEquals(409, accountErr.getStatusCode().value());
+
+        verify(dissolutionMapper, never()).insertDissolutionRequest(GROUP_ID, OWNER_ID, "해산 사유");
     }
 
     @Test

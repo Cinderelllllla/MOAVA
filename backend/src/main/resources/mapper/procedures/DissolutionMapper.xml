@@ -177,6 +177,27 @@
           AND pr.STATUS IN ('REQUESTED', 'CONSENT_PENDING')
     </select>
 
+    <select id="countActiveLeaderTransfers" resultType="int">
+        SELECT COUNT(*)
+        FROM LEADER_TRANSFER_REQUEST
+        WHERE GROUP_ID = #{groupId}
+          AND STATUS = 'PENDING'
+    </select>
+
+    <select id="countPendingAccountChanges" resultType="int">
+        SELECT COUNT(*)
+        FROM GYE_ACCOUNT
+        WHERE GROUP_ID = #{groupId}
+          AND ACCOUNT_STATUS = 'PENDING'
+    </select>
+
+    <update id="retireGroupAccounts">
+        UPDATE GYE_ACCOUNT
+        SET ACCOUNT_STATUS = 'RETIRED'
+        WHERE GROUP_ID = #{groupId}
+          AND ACCOUNT_STATUS IN ('CURRENT', 'PENDING')
+    </update>
+
     <!-- 2. [승인 검증] 미종결 증빙(STATUS != 'CONFIRMED') 건수 카운트 -->
     <select id="countUnconfirmedProofs" resultType="int">
         SELECT COUNT(*)

@@ -110,4 +110,49 @@
         SYSDATE
         )
     </insert>
+
+    <update id="rejectOpenPayoutRequestsByMember">
+        UPDATE PAYOUT_REQUEST
+        SET STATUS = 'REJECTED',
+            DECIDED_AT = SYSDATE
+        WHERE GROUP_ID = #{groupId}
+          AND MEMBER_ID = #{targetMemberId}
+          AND STATUS IN ('REQUESTED', 'CONSENT_PENDING')
+    </update>
+
+    <update id="cancelPendingLeaderTransferForMember">
+        UPDATE LEADER_TRANSFER_REQUEST
+        SET STATUS = 'CANCELLED',
+            DECIDED_AT = SYSDATE
+        WHERE GROUP_ID = #{groupId}
+          AND TO_MEMBER_ID = #{targetMemberId}
+          AND STATUS = 'PENDING'
+    </update>
+
+    <select id="countActiveMembers" resultType="int">
+        SELECT COUNT(*)
+        FROM GYE_MEMBER
+        WHERE GROUP_ID = #{groupId}
+          AND STATUS = 'ACTIVE'
+    </select>
+
+    <select id="countUnconfirmedActiveMembers" resultType="int">
+        SELECT COUNT(*)
+        FROM GYE_MEMBER gm
+        WHERE gm.GROUP_ID = #{groupId}
+          AND gm.STATUS = 'ACTIVE'
+          AND NOT EXISTS (
+              SELECT 1
+              FROM PAYOUT_REQUEST pr
+              WHERE pr.GROUP_ID = gm.GROUP_ID
+                AND pr.MEMBER_ID = gm.MEMBER_ID
+                AND pr.STATUS = 'CONFIRMED'
+          )
+    </select>
+
+    <update id="updateGroupOrderConfirmedYn">
+        UPDATE GYE_GROUP
+        SET ORDER_CONFIRMED_YN = #{yn}
+        WHERE GROUP_ID = #{groupId}
+    </update>
 </mapper>

@@ -56,7 +56,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
             if("MEMBER".equals(role)){
                 MemberResponse member = memberMapper.findById(Long.valueOf(id));
-                if(member == null || !"ACTIVE".equals(member.status()) || !"N".equals(member.bannedYn())){
+                if(member == null || !"ACTIVE".equals(member.status())){
                     SecurityContextHolder.clearContext();
                     unauthorized(response);
                     return;

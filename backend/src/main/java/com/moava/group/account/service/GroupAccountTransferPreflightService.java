@@ -69,6 +69,14 @@ public class GroupAccountTransferPreflightService {
             );
         }
 
+        String groupStatus = changeMapper.findGroupStatus(groupId);
+        if ("DISSOLVE_PENDING".equals(groupStatus)
+                || "DISSOLVED".equals(groupStatus)) {
+            throw new IllegalStateException(
+                    "해산 진행 중이거나 해산된 모임에서는 계좌 변경을 확정할 수 없습니다."
+            );
+        }
+
         // 2. 활성 모임장 권한
         String owner =
                 changeMapper.findActiveOwnerName(groupId, memberId);

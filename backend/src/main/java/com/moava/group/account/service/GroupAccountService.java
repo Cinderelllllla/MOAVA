@@ -95,6 +95,19 @@ public class GroupAccountService {
         }
     }
 
+    // F19 - 해산 진행/완료 모임 차단
+    private void validateGroupOperationalStatus(Long groupId) {
+
+        String status = mapper.findGroupStatus(groupId);
+
+        if ("DISSOLVE_PENDING".equals(status) || "DISSOLVED".equals(status)) {
+
+            throw new IllegalStateException(
+                    "해산 진행 중이거나 해산된 모임에서는 계좌 인증을 진행할 수 없습니다."
+            );
+        }
+    }
+
     // F19 - 현재 모임장 권한 확인
     private void validateGroupOwner(
             Long groupId,
@@ -166,6 +179,7 @@ public class GroupAccountService {
         validateGroupId(groupId);
         validateActiveMember(authenticatedMemberId);
         validateGroupExists(groupId);
+        validateGroupOperationalStatus(groupId);
 
         validateGroupOwner(
                 groupId,
@@ -333,6 +347,8 @@ public class GroupAccountService {
 
         // 2. 인증 진행 중 회원 상태 및 권한 변경 여부 확인
         validateActiveMember(authenticatedMemberId);
+
+        validateGroupOperationalStatus(groupId);
 
         validateGroupOwner(
                 groupId,

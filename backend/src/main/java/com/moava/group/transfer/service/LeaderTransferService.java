@@ -1,11 +1,14 @@
 package com.moava.group.transfer.service;
 
+import com.moava.group.search.event.GroupSearchSyncEvent;
 import com.moava.group.transfer.dto.LeaderTransferDtos.*;
 import com.moava.group.transfer.mapper.LeaderTransferMapper;
 
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,11 +18,21 @@ import org.springframework.web.server.ResponseStatusException;
 public class LeaderTransferService {
 
     private final LeaderTransferMapper mapper;
+    private final ApplicationEventPublisher eventPublisher;
+
+    @Autowired
+    public LeaderTransferService(
+            LeaderTransferMapper mapper,
+            ApplicationEventPublisher eventPublisher
+    ) {
+        this.mapper = mapper;
+        this.eventPublisher = eventPublisher;
+    }
 
     public LeaderTransferService(
             LeaderTransferMapper mapper
     ) {
-        this.mapper = mapper;
+        this(mapper, null);
     }
 
     private static Long number(
@@ -347,6 +360,18 @@ public class LeaderTransferService {
         }
 
         requireActiveMember(groupId, targetId);
+
+        if (mapper.countActiveWithdrawal(groupId, actorId) > 0) {
+            throw conflict(
+                    "중도 탈퇴가 진행 중인 모임장은 승계를 신청할 수 없습니다."
+            );
+        }
+
+        if (mapper.countActiveWithdrawal(groupId, targetId) > 0) {
+            throw conflict(
+                    "중도 탈퇴가 진행 중인 회원에게는 승계를 신청할 수 없습니다."
+            );
+        }
 
         if (mapper.findPending(groupId) != null) {
             throw conflict(
@@ -698,6 +723,15 @@ public class LeaderTransferService {
         Long targetId =
                 number(request, "TO_MEMBER_ID");
 
+        if (
+                mapper.countActiveWithdrawal(groupId, actorId) > 0 ||
+                mapper.countActiveWithdrawal(groupId, targetId) > 0
+        ) {
+            throw conflict(
+                    "중도 탈퇴가 진행 중인 회원이 포함되어 승계를 확정할 수 없습니다."
+            );
+        }
+
         // 현재 모임장 정보를 조건에 포함하여 변경
         if (
                 mapper.changeOwner(
@@ -721,6 +755,8 @@ public class LeaderTransferService {
             );
         }
 
+        mapper.retirePendingAccountChange(groupId);
+
         if (
                 mapper.confirm(
                         transferId,
@@ -740,6 +776,10 @@ public class LeaderTransferService {
                 "모임장 권한 승계 확정 ID="
                         + transferId
         );
+
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new GroupSearchSyncEvent(groupId));
+        }
 
         // 변경 완료 후 최신 모임장 정보 반환
         return statusUnderLock(

@@ -102,6 +102,12 @@ public class DissolutionService {
         if (dissolutionMapper.countActivePayoutRequests(groupId) > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "진행 중인 수령 순서 신청을 먼저 처리해 주세요.");
         }
+        if (dissolutionMapper.countActiveLeaderTransfers(groupId) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "진행 중인 모임장 승계 절차를 먼저 완료하거나 취소해 주세요.");
+        }
+        if (dissolutionMapper.countPendingAccountChanges(groupId) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "진행 중인 계좌 변경 절차를 먼저 완료하거나 취소해 주세요.");
+        }
 
         if (form.getReason() == null || form.getReason().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "해산 사유를 입력해 주세요.");
@@ -183,6 +189,12 @@ public class DissolutionService {
         if (dissolutionMapper.countActivePayoutRequests(groupId) > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "진행 중인 수령 순서 신청을 먼저 처리해 주세요.");
         }
+        if (dissolutionMapper.countActiveLeaderTransfers(groupId) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "진행 중인 모임장 승계 절차가 있어 승인할 수 없습니다.");
+        }
+        if (dissolutionMapper.countPendingAccountChanges(groupId) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "진행 중인 계좌 변경 절차가 있어 승인할 수 없습니다.");
+        }
 
         Long dissolutionRequestId = ((Number) pendingReq.get("DISSOLUTION_REQUEST_ID")).longValue();
         String groupTitle = (String) groupInfo.get("TITLE");
@@ -193,10 +205,11 @@ public class DissolutionService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "해산 신청이 이미 처리되었습니다.");
         }
 
-        // 2) GYE_GROUP: STATUS = 'DISSOLVED' 변경
+        // 2) GYE_GROUP: STATUS = 'DISSOLVED' 변경 및 활성/대기 계좌 RETIRED 전환
         if (dissolutionMapper.updateGroupStatus(groupId, "DISSOLVE_PENDING", "DISSOLVED") == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "모임 상태가 변경되어 해산을 승인할 수 없습니다.");
         }
+        dissolutionMapper.retireGroupAccounts(groupId);
 
         // 3) 전 회원 해산 완료 및 정산 안내 인앱 알림 발송
         //    (이미 지급된 곗돈과 중도 탈퇴 정산 내역이 반영되지 않은 단순 1/N 금액을 환급액처럼 노출하지 않는다.)

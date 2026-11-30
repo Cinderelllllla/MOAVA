@@ -214,14 +214,18 @@
           AND c.AGREED_YN = 'Y'
     </select>
 
-    <!-- 5. 회차 중복 확정 검사 -->
+    <!-- 5. 회차 중복 확정 검사 (탈퇴·강제퇴장 회원의 과거 CONFIRMED 이력은 제외) -->
     <select id="countConfirmedRoundDuplicate" resultType="int">
         SELECT COUNT(*)
-        FROM PAYOUT_REQUEST
-        WHERE GROUP_ID = #{groupId}
-          AND ROUND_NO = #{roundNo}
-          AND STATUS = 'CONFIRMED'
-          AND PAYOUT_REQUEST_ID != #{excludeRequestId}
+        FROM PAYOUT_REQUEST pr
+        JOIN GYE_MEMBER gm
+          ON gm.GROUP_ID = pr.GROUP_ID
+         AND gm.MEMBER_ID = pr.MEMBER_ID
+         AND gm.STATUS = 'ACTIVE'
+        WHERE pr.GROUP_ID = #{groupId}
+          AND pr.ROUND_NO = #{roundNo}
+          AND pr.STATUS = 'CONFIRMED'
+          AND pr.PAYOUT_REQUEST_ID != #{excludeRequestId}
     </select>
 
     <!-- 같은 회차로 경합 중인 미확정 신청 건 조회 (확정 시 자동 반려 및 재조정 안내용) -->
@@ -270,22 +274,30 @@
     </update>
 
     <select id="selectAgreedOrderMemberIds" resultType="long">
-        SELECT MEMBER_ID
-        FROM CONSENT
-        WHERE CONSENT_TYPE = 'ORDER'
-          AND GROUP_ID = #{groupId}
-          AND TARGET_ID = #{targetId}
-          AND AGREED_YN = 'Y'
-        ORDER BY MEMBER_ID
+        SELECT c.MEMBER_ID
+        FROM CONSENT c
+        JOIN GYE_MEMBER gm
+          ON gm.GROUP_ID = c.GROUP_ID
+         AND gm.MEMBER_ID = c.MEMBER_ID
+         AND gm.STATUS = 'ACTIVE'
+        WHERE c.CONSENT_TYPE = 'ORDER'
+          AND c.GROUP_ID = #{groupId}
+          AND c.TARGET_ID = #{targetId}
+          AND c.AGREED_YN = 'Y'
+        ORDER BY c.MEMBER_ID
     </select>
 
     <select id="selectOrderTargetMemberIds" resultType="long">
-        SELECT MEMBER_ID
-        FROM CONSENT
-        WHERE CONSENT_TYPE = 'ORDER'
-          AND GROUP_ID = #{groupId}
-          AND TARGET_ID = #{targetId}
-        ORDER BY MEMBER_ID
+        SELECT c.MEMBER_ID
+        FROM CONSENT c
+        JOIN GYE_MEMBER gm
+          ON gm.GROUP_ID = c.GROUP_ID
+         AND gm.MEMBER_ID = c.MEMBER_ID
+         AND gm.STATUS = 'ACTIVE'
+        WHERE c.CONSENT_TYPE = 'ORDER'
+          AND c.GROUP_ID = #{groupId}
+          AND c.TARGET_ID = #{targetId}
+        ORDER BY c.MEMBER_ID
     </select>
 
     <resultMap id="payoutRequestStatusResultMap"
@@ -302,7 +314,7 @@
                     select="selectOrderTargetMemberIds"/>
     </resultMap>
 
-    <!-- 신청·동의 현황 조회: 동의·대상 회원 배열은 CONSENT 이력에서 매핑 -->
+    <!-- 신청·동의 현황 조회: ACTIVE 회원 신청만 노출하고 동의·대상 카운트도 ACTIVE 회원 기준으로 집계 -->
     <select id="selectPayoutRequestList" resultMap="payoutRequestStatusResultMap">
         SELECT pr.PAYOUT_REQUEST_ID  AS payoutRequestId,
                pr.GROUP_ID           AS groupId,
@@ -315,24 +327,40 @@
                     THEN 1 ELSE 0 END AS aiAnalyzed,
                pr.STATUS             AS status,
                (SELECT COUNT(*) FROM CONSENT c
+                JOIN GYE_MEMBER cgm
+                  ON cgm.GROUP_ID = c.GROUP_ID
+                 AND cgm.MEMBER_ID = c.MEMBER_ID
+                 AND cgm.STATUS = 'ACTIVE'
                 WHERE c.CONSENT_TYPE = 'ORDER' AND c.GROUP_ID = pr.GROUP_ID
                   AND c.TARGET_ID = pr.PAYOUT_REQUEST_ID AND c.AGREED_YN = 'Y') AS agreedCount,
                CASE WHEN EXISTS (
                     SELECT 1 FROM CONSENT c
+                    JOIN GYE_MEMBER cgm
+                      ON cgm.GROUP_ID = c.GROUP_ID
+                     AND cgm.MEMBER_ID = c.MEMBER_ID
+                     AND cgm.STATUS = 'ACTIVE'
                     WHERE c.CONSENT_TYPE = 'ORDER' AND c.GROUP_ID = pr.GROUP_ID
                       AND c.TARGET_ID = pr.PAYOUT_REQUEST_ID
                ) THEN (
                     SELECT COUNT(*) FROM CONSENT c
+                    JOIN GYE_MEMBER cgm
+                      ON cgm.GROUP_ID = c.GROUP_ID
+                     AND cgm.MEMBER_ID = c.MEMBER_ID
+                     AND cgm.STATUS = 'ACTIVE'
                     WHERE c.CONSENT_TYPE = 'ORDER' AND c.GROUP_ID = pr.GROUP_ID
                       AND c.TARGET_ID = pr.PAYOUT_REQUEST_ID
                ) ELSE (
-                    SELECT COUNT(*) FROM GYE_MEMBER gm
-                    WHERE gm.GROUP_ID = pr.GROUP_ID AND gm.STATUS = 'ACTIVE'
-                      AND gm.MEMBER_ID != pr.MEMBER_ID
+                    SELECT COUNT(*) FROM GYE_MEMBER gm2
+                    WHERE gm2.GROUP_ID = pr.GROUP_ID AND gm2.STATUS = 'ACTIVE'
+                      AND gm2.MEMBER_ID != pr.MEMBER_ID
                ) END AS targetCount,
                pr.CREATED_AT         AS createdAt,
                pr.DECIDED_AT         AS decidedAt
         FROM PAYOUT_REQUEST pr
+                 JOIN GYE_MEMBER gm
+                   ON gm.GROUP_ID = pr.GROUP_ID
+                  AND gm.MEMBER_ID = pr.MEMBER_ID
+                  AND gm.STATUS = 'ACTIVE'
                  JOIN MEMBER m ON pr.MEMBER_ID = m.MEMBER_ID
         WHERE pr.GROUP_ID = #{groupId}
         ORDER BY pr.ROUND_NO ASC, pr.CREATED_AT DESC

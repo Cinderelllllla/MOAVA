@@ -411,6 +411,9 @@ public class WithdrawalService {
         }
 
         Long applicantId = getLong(req, "MEMBER_ID");
+        if (ownerId.equals(applicantId)) {
+            throw ProcedureException.conflict("모임장은 자신의 중도 탈퇴를 승인할 수 없습니다. 모임장 권한 승계 후 진행해 주세요.");
+        }
         Map<String, Object> applicantInfo = withdrawalMapper.selectGyeMemberInfoForUpdate(groupId, applicantId);
         if (applicantInfo == null || !"ACTIVE".equals(applicantInfo.get("STATUS"))) {
             throw ProcedureException.conflict("탈퇴 신청자가 현재 모임의 활성 회원이 아닙니다.");
@@ -440,8 +443,13 @@ public class WithdrawalService {
             throw ProcedureException.conflict("탈퇴 신청자의 회원 상태가 변경되어 승인할 수 없습니다.");
         }
 
-        // 2-1) 탈퇴 회원의 미확정 수령 순서 신청 정리
+        // 2-1) 탈퇴 회원의 미확정 수령 순서 신청·승계 요청 정리 및 잔여 전원 순서 확정 시 ORDER_CONFIRMED_YN 동기화
         withdrawalMapper.rejectOpenPayoutRequestsByMember(groupId, applicantId);
+        withdrawalMapper.cancelPendingLeaderTransferForMember(groupId, applicantId);
+        if (withdrawalMapper.countActiveMembers(groupId) > 0
+                && withdrawalMapper.countUnconfirmedActiveMembers(groupId) == 0) {
+            withdrawalMapper.updateGroupOrderConfirmedYn(groupId, "Y");
+        }
 
         // 3) 신청자에게 탈퇴 최종 승인 알림 발송
         withdrawalMapper.insertNotification(

@@ -135,6 +135,14 @@ public class PayoutOrderService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "신청 회원이 현재 모임의 활성 회원이 아닙니다.");
         }
         Integer roundNo = ((Number) req.get("ROUND_NO")).intValue();
+        int maxOrderRound = resolveMaxOrderRound(groupInfo);
+        if (roundNo < 1 || roundNo > maxOrderRound) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "현재 확정 참여 인원(" + maxOrderRound + "명) 범위를 초과한 회차(" + roundNo + "회차)는 동의 요청할 수 없습니다. "
+                            + "유효 범위 내 회차로 수정해 주세요."
+            );
+        }
         if (payoutOrderMapper.countConfirmedRoundDuplicate(groupId, roundNo, payoutRequestId) > 0) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "이미 다른 회원에게 확정된 회차입니다. 회차를 재조정한 뒤 진행해 주세요.");
@@ -253,6 +261,13 @@ public class PayoutOrderService {
                     "신청 회원의 월 납입 증빙이 승인되지 않아 수령 순서를 확정할 수 없습니다.");
         }
         Integer roundNo = ((Number) req.get("ROUND_NO")).intValue();
+        int maxOrderRound = resolveMaxOrderRound(groupInfo);
+        if (roundNo < 1 || roundNo > maxOrderRound) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "현재 확정 참여 인원(" + maxOrderRound + "명) 범위를 초과한 회차(" + roundNo + "회차)는 확정할 수 없습니다."
+            );
+        }
 
         // [검증 1] 회차 중복 확정 불가 검사
         int duplicateCount = payoutOrderMapper.countConfirmedRoundDuplicate(groupId, roundNo, payoutRequestId);
