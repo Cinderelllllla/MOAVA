@@ -73,10 +73,6 @@ function resolveRegionCenter(kakao, sido, sigungu, dong) {
   });
 }
 
-export function normalizeSido(sido) {
-  return shortSidoName(sido);
-}
-
 /**
  * 모임을 지도 핀 단위로 분류
  * - 읍/면/동 정보가 있으면 동 단위 핀 (key: "시도::시군구::동", label: "합정동", title: "마포구 합정동")

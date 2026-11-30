@@ -2,7 +2,7 @@
 import { apiFetch } from './client';
 
 /**
- * 모임 운영 기록(AUDIT_LOG) 이벤트 유형 한글 라벨표 (F33 회원 조회 · F38 관리자 조회 공용 기준).
+ * 모임 운영 기록(AUDIT_LOG) 이벤트 유형 한글 라벨표 — 앱 전체에서 이 표 하나만 쓴다 (회원 운영 기록 · 관리자 대시보드 · 관리자 계모임 이력, MOA-105).
  */
 export const AUDIT_EVENT_LABELS = {
   GROUP_CREATE: '모임 개설',
@@ -51,6 +51,8 @@ export const AUDIT_EVENT_LABELS = {
   REPORT_RECEIVED: '신고 접수',
   REPORT_STATUS: '신고 상태 변경',
   CHAT_VIEW: '관리자 채팅 열람',
+  DEMO_TEST_MEMBERS: '시연 테스트 회원 생성',
+  DEMO_RESET: '시연 데이터 초기화',
 };
 
 export function formatAuditEventLabel(code) {

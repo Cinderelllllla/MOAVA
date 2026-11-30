@@ -9,23 +9,10 @@ import {
 import { PageHead, Card, Empty } from '../../components/ui';
 import { LoadState } from '../../components/shared';
 import { formatKrw } from '../../common/format';
+import { formatAuditEventLabel } from '../../api/groupOperations';
+import { GROUP_STATUS_LABEL, PURPOSE_LABEL } from '../../api/groups';
 
 const PAGE_SIZE = 8;
-
-const GROUP_STATUS_LABEL = {
-  RECRUITING: '모집 중',
-  ACTIVE: '운영 중',
-  DISSOLVE_PENDING: '해산 검토',
-  DISSOLVED: '해산 완료',
-};
-
-const PURPOSE_LABEL = {
-  SAVINGS: '목돈 마련',
-  INVEST: '재테크',
-  SOCIAL: '친목',
-  STARTUP: '창업',
-  TRAVEL: '여행',
-};
 
 const OVERDUE_POLICY_LABEL = {
   ALERT_ONLY: '5일차 알림',
@@ -36,57 +23,6 @@ const VERIFY_STATUS_LABEL = {
   PENDING: '인증 대기',
   VERIFIED: '확인 완료',
   REVERIFY_REQUIRED: '재인증 필요',
-};
-
-const EVENT_TYPE_LABEL = {
-  GROUP_CREATE: '모임 개설',
-  JOIN_REQUEST: '가입 신청',
-  JOIN_APPROVE: '가입 승인',
-  JOIN_REJECT: '가입 반려',
-  JOIN_EXPIRE: '가입 신청 만료',
-  PROOF_UPLOAD: '증빙 업로드',
-  PROOF_CONFIRM: '납입 확인',
-  PROOF_REVISION: '증빙 보완 요청',
-  PROOF_RESUBMIT: '증빙 재제출',
-  REF_ASSIGN: '참조번호 지정',
-  REF_CORRECT: '참조번호 정정',
-  ORDER_REQUEST: '수령 회차 신청',
-  ORDER_CONSENT_REQ: '수령 순서 동의 요청',
-  ORDER_CONSENT: '수령 순서 동의 응답',
-  ORDER_CONFIRM: '수령 순서 확정',
-  PAYOUT_RECEIVED: '곗돈 수령 완료',
-  WITHDRAW_REQUEST: '중도 탈퇴 신청',
-  WITHDRAW_RECONFIRM: '탈퇴 재확인 요청',
-  SETTLEMENT_SET: '정산안 등록',
-  SETTLEMENT_CONSENT: '정산안 동의',
-  WITHDRAW_APPROVE: '중도 탈퇴 승인',
-  WITHDRAW_CONSENT_EXEMPT: '탈퇴 동의 면제',
-  WARN: '회원 경고',
-  EXPEL: '강제 탈퇴',
-  RULE_UPDATE: '운영 규칙 수정',
-  DISSOLVE_REQUEST: '해산 신청',
-  DISSOLVE_APPROVE: '해산 최종 승인',
-  DISSOLVE_REJECT: '해산 신청 반려',
-  ACCOUNT_REGISTER: '계좌 등록',
-  ACCOUNT_CHANGE: '계좌 변경',
-  ACCOUNT_VERIFY: '계좌 소유 확인',
-  LEADER_TRANSFER: '모임장 승계',
-  OVERDUE_DETECT: '미납 자동 감지',
-  OVERDUE_WARN: '미납 경고 알림',
-  CHAT_RESTRICT: '채팅 제한',
-  CHAT_RELEASE: '채팅 제한 해제',
-  CHAT_VIEW: '관리자 채팅 열람',
-  ORDER_REVIEW: '수령 후순위 검토',
-  BAN: '플랫폼 가입 제한',
-  BAN_RELEASE: '가입 제한 해제',
-  REPORT_RECEIVED: '신고 접수',
-  REPORT_STATUS: '신고 상태 변경',
-  VISIBILITY_CHANGE: '공개 여부 변경',
-  JOIN_CODE_VERIFY: '인증코드 검증',
-  JOIN_CODE_LOCK: '인증코드 잠금',
-  JOIN_CODE_REISSUE: '인증코드 재발급',
-  DEMO_TEST_MEMBERS: '시연 테스트 회원 생성',
-  DEMO_RESET: '시연 데이터 초기화',
 };
 
 const ACTOR_TYPE_LABEL = {
@@ -103,12 +39,6 @@ const INITIAL_FILTER = {
   actorAdminId: 'all',
   page: 0,
 };
-
-function formatEventLabel(code) {
-  if (!code) return '-';
-  const label = EVENT_TYPE_LABEL[code];
-  return label ? `${label} (${code})` : code;
-}
 
 function buildPageNumbers(currentPage, totalPages) {
   if (totalPages <= 0) return [];
@@ -502,7 +432,7 @@ export default function AdminGroupsPage() {
                 <option value="all">전체 이벤트 유형</option>
                 {metaState.eventTypes.map(type => (
                   <option key={type} value={type}>
-                    {formatEventLabel(type)}
+                    {formatAuditEventLabel(type)}
                   </option>
                 ))}
               </select>
@@ -593,7 +523,7 @@ export default function AdminGroupsPage() {
                         </td>
                         <td>{log.groupTitle || '플랫폼 공통'}</td>
                         <td>
-                          <span className="pill">{EVENT_TYPE_LABEL[log.eventType] || log.eventType}</span>
+                          <span className="pill">{formatAuditEventLabel(log.eventType)}</span>
                           <div className="muted mini" style={{ marginTop: 3 }}>{log.eventType}</div>
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>

@@ -34,7 +34,7 @@ export const useAppStore = create((set, get) => ({
   setTheme: t => { document.documentElement.dataset.theme = t; try { sessionStorage.setItem(THEME_KEY, t); } catch { } set({ theme: t }); },
   setUi: patch => set(s => { const ui = { ...s.ui, ...(typeof patch === 'function' ? patch(s.ui) : patch) }; try { sessionStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch { } return { ui }; }),
   toast: msg => { clearTimeout(toastTimer); set({ toastMsg: msg }); toastTimer = setTimeout(() => set({ toastMsg: '' }), 3300); },
-  /** API 호출 + 오류 토스트 공통 처리: const r = await run(() => groups.approveJoin(id, rid), '승인했어요.'); if (r.ok) ... */
+  /** API 호출 + 오류 토스트 공통 처리: const r = await run(() => groups.approveJoinRequest(groupId, requestId), '승인했어요.'); if (r.ok) ... */
   run: async (fn, okMsg) => {
     try { const value = await fn(); if (okMsg) get().toast(typeof okMsg === 'function' ? okMsg(value) : okMsg); return { ok: true, value }; }
     catch (e) { get().toast(e.message || '처리 중 오류가 발생했어요.'); return { ok: false, error: e }; }
