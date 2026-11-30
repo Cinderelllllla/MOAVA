@@ -12,6 +12,7 @@ import {
 
 import { useSearchParams } from 'react-router-dom';
 import { groups } from '../api';
+import { askText } from './PromptDialog';
 
 export default function GroupManagementPanel({
   g,
@@ -157,10 +158,11 @@ function GroupManagement({ g, onReload }) {
         );
 
       } catch {
-        window.prompt(
-          '아래 초대 링크를 직접 복사해 주세요.',
-          inviteUrl.toString()
-        );
+        await askText({
+          title: '초대 링크',
+          message: '자동 복사가 안 돼서 직접 복사해 주세요. (Ctrl+C)',
+          defaultValue: inviteUrl.toString(), readOnly: true, confirmText: '닫기', cancelText: null,
+        });
       }
 
     } catch (error) {
@@ -726,7 +728,7 @@ function GroupManagement({ g, onReload }) {
                   <span className="pill">
                     {member.role === 'OWNER'
                       ? '모임장'
-                      : '일반 멤버'}
+                      : '회원'}
                   </span>
 
                   <span className="pill">

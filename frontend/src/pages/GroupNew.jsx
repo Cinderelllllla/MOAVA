@@ -83,9 +83,10 @@ export default function GroupNew() {
       return;
     }
 
-    nav('/my-groups');
+    // 새 모임의 모임 상세로 바로 이동 (MOA-105)
+    nav(r.value?.id != null ? `/operations?groupId=${r.value.id}` : '/my-groups');
   };
-  return <><PageHead kicker="CREATE A GROUP" title="새 계모임 만들기" sub="일반 회원도 모임을 만들 수 있고, 생성 즉시 해당 모임의 모임장이 됩니다." />
+  return <><PageHead kicker="CREATE A GROUP" title="계모임 만들기" sub="일반 회원도 모임을 만들 수 있고, 생성 즉시 해당 모임의 모임장이 됩니다." />
     <Card><form onSubmit={submit}>
       <div className="form-grid">
         <Input label="모임 이름" name="title" required value={f.title} onChange={on('title')} />
@@ -111,11 +112,11 @@ export default function GroupNew() {
         <Field label="모임 소개"><textarea required placeholder="모임 소개를 입력해 주세요." value={f.description} onChange={on('description')} /></Field>
       </div>
       <div className="field" style={{ marginTop: 16 }}><label>운영 규칙</label><textarea required placeholder="채팅에서 협의한 규칙을 정리해 주세요." value={f.rules} onChange={on('rules')} /></div>
-      <div className="policy-panel"><h3>모임 계좌 등록 · 모임장 전용</h3><p className="muted mini">본인 명의 계좌를 등록합니다. 모임 생성 후 오픈뱅킹에서 1원 인증을 완료하고 모임 관리 화면에서 '계좌 소유 인증하기'를 누르면 인증 완료 상태로 전환돼요.</p>
+      <div className="policy-panel"><h3>모임 계좌 등록 · 모임장 전용</h3><p className="muted mini">본인 명의 계좌를 등록합니다. 모임 생성 후 오픈뱅킹에서 1원 인증을 완료하고 모임 상세에서 '계좌 소유 인증하기'를 누르면 인증 완료 상태로 전환돼요.</p>
         <div className="policy-grid"><Select label="은행명" name="bank" options={bankOptions} value={f.bank} onChange={on('bank')} /><Field label="예금주"><input value={user.name} readOnly /></Field><Field label="계좌번호"><input required inputMode="numeric" maxLength={20} placeholder="숫자 8~20자리 입력" value={f.accountNo} onChange={on('accountNo')} /></Field><Select label="모임 공개 설정" name="visibility" options={[['PUBLIC', '공개 모임 (지도·검색·추천 노출)'], ['PRIVATE', '비공개 모임 (초대 링크 + 인증코드)']]} value={f.visibility} onChange={on('visibility')} /><Select label="미납 대응 규칙" name="overduePolicy" options={['5일차 알림', '5일차 알림 + 채팅 제한·수령 후순위 검토']} value={f.overduePolicy} onChange={on('overduePolicy')} /></div></div>
       <div className="actions" style={{ marginTop: 18 }}>
         <button className="btn primary" disabled={isSubmitting}>
-          {isSubmitting ? '만드는 중…' : '계모임 생성'}
+          {isSubmitting ? '만드는 중…' : '계모임 만들기'}
         </button>
       </div>
       {submitError && <p className="warning mini" role="alert" style={{ marginTop: 12 }}>{submitError}</p>}

@@ -27,7 +27,7 @@ const SCENES = [
 
 /* 브라우저 창 안 왼쪽 메뉴: [아이콘, 이름, 페이지 키, 주소] */
 const MENU = [['home', '마이 홈', 'home', 'dashboard'], ['sparkles', '맞춤 추천', 'journey', 'journey'], ['pie', 'AI 금융 분석', 'finance', 'finance'],
-  ['pin', '계모임 찾기', 'groups', 'groups'], ['list', '모임 절차', 'procedures', 'procedures'], ['sliders', '운영 홈', 'operations', 'operations']];
+  ['pin', '계모임 찾기', 'groups', 'groups'], ['list', '모임 절차', 'procedures', 'procedures'], ['sliders', '모임 상세', 'operations', 'operations']];
 
 const Head = ({ k, t }) => <div className="w-head"><small>{k}</small><b>{t}</b></div>;
 const Pill = ({ tone = '', children }) => <span className={`w-pill ${tone}`}>{children}</span>;
@@ -81,7 +81,7 @@ function Page({ page }) {
     </div>
   </>;
   return <>
-    <Head k="운영 홈" t="마포 직장인 목돈 모으기" />
+    <Head k="모임 상세" t="마포 직장인 목돈 모으기" />
     <div className="w-stats">{[['가입 신청 대기', '1건', 'on'], ['증빙 확인 대기', '2건', 'on'], ['수령 순서 처리', '0건', ''], ['내 동의 필요', '0건', '']].map(([l, v, on]) =>
       <div className={`w-card w-todo ${on}`} key={l}><small>{l}</small><b>{v}</b></div>)}</div>
     <div className="w-two">

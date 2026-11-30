@@ -16,6 +16,7 @@ import { PageHead, Card, Flow, Select, Input, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
 import { formatKrw } from '../common/format';
 import LeaderTransferPanel from '../components/LeaderTransferPanel';
+import { askText } from '../components/PromptDialog';
 
 const REASON_LABELS = {
   ECONOMIC: '경제적 사정',
@@ -30,7 +31,7 @@ const CONSENT_STATUS_LABELS = {
   EXEMPT: '동의 면제',
 };
 
-const TAB_KEYS = ['order', 'withdraw', 'dissolve', 'rules'];
+const TAB_KEYS = ['order', 'withdraw', 'dissolve', 'leader'];
 
 const formatDateTime = v => {
   if (!v) return '-';
@@ -49,10 +50,14 @@ export default function Procedures() {
   const urlGroupId = searchParams.get('groupId') || '';
   const urlTab = searchParams.get('tab') || '';
   const [activeGroupId, setActiveGroupId] = useState(urlGroupId);
-  const [manualInput, setManualInput] = useState(urlGroupId);
 
-  // 알림 링크(?tab=rules 등)로 들어오면 그 탭을 연다
+  // 알림 링크(?tab=… )로 들어오면 그 탭을 연다.
+  // 운영 규칙은 모임 상세로 옮겼으므로(MOA-105) 예전 알림 링크 ?tab=rules 는 모임 상세로 보낸다
   useEffect(() => {
+    if (urlTab === 'rules') {
+      nav(`/operations?groupId=${encodeURIComponent(urlGroupId)}#rules`, { replace: true });
+      return;
+    }
     if (TAB_KEYS.includes(urlTab)) setUi({ procTab: urlTab });
   }, [urlTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -60,28 +65,11 @@ export default function Procedures() {
   useEffect(() => {
     if (urlGroupId) {
       setActiveGroupId(urlGroupId);
-      setManualInput(urlGroupId);
     } else if (myGroups.status === 'ready' && !activeGroupId && items.length > 0) {
-      const first = String(items[0].groupId);
-      setActiveGroupId(first);
-      setManualInput(first);
+      setActiveGroupId(String(items[0].groupId));
     }
   }, [urlGroupId, myGroups.status, items, activeGroupId]);
 
-  const selectGroup = nextId => {
-    const clean = String(nextId || '').trim();
-    setActiveGroupId(clean);
-    setManualInput(clean);
-    if (clean) setSearchParams({ groupId: clean }, { replace: true });
-    else setSearchParams({}, { replace: true });
-  };
-
-  const applyManualGroup = e => {
-    e.preventDefault();
-    const n = Number(manualInput);
-    if (!Number.isSafeInteger(n) || n <= 0) return;
-    selectGroup(String(n));
-  };
 
   const selectedGroup = items.find(x => String(x.groupId) === String(activeGroupId)) || null;
   const isOwner = selectedGroup ? Number(selectedGroup.ownerId) === myMemberId : false;
@@ -168,77 +156,29 @@ export default function Procedures() {
     ['order', '수령 순서', orderCount],
     ['withdraw', '탈퇴 · 정산', withdrawCount],
     ['dissolve', '해산', dissolveCount],
-    ['rules', '규칙 · 경고 · 승계', 0],
+    ['leader', '모임장 승계', 0],
   ];
   const currentTab = tabs.some(([k]) => k === ui.procTab) ? ui.procTab : 'order';
 
-  const groupHeading = selectedGroup
-    ? `${selectedGroup.title} (#${selectedGroup.groupId})`
-    : activeGroupId
-      ? `모임 #${activeGroupId}`
-      : '';
 
   return <>
     <PageHead
       kicker="GROUP PROCEDURES"
-      title={groupHeading ? `모임 절차 · ${groupHeading}` : '모임 절차'}
-      sub="수령 순서 · 중도 탈퇴 정산 · 해산 절차를 서버와 실시간 연동해 처리합니다."
-    >
-      <button className="btn soft" onClick={() => nav('/operations')}>← 운영 홈</button>
-      {activeGroupId && <button className="btn soft" onClick={reload}>새로고침</button>}
-    </PageHead>
+      title="모임 절차"
+      sub="수령 순서 · 중도 탈퇴 정산 · 해산 · 모임장 승계를 처리해요."
+    />
 
-    <Card>
-      <div className="form-grid">
-        <div className="field">
-          <label htmlFor="proc-my-group">내가 만든 계모임 선택</label>
-          <select
-            id="proc-my-group"
-            value={selectedGroup ? String(selectedGroup.groupId) : ''}
-            onChange={e => e.target.value && selectGroup(e.target.value)}
-          >
-            <option value="">{items.length ? '내 모임 선택' : '내가 만든 모임이 없습니다'}</option>
-            {items.map(g => (
-              <option key={g.groupId} value={String(g.groupId)}>
-                {g.title} (#{g.groupId}) · 모임장
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <form onSubmit={applyManualGroup} className="field">
-          <label htmlFor="proc-manual-group">참여 모임 번호 직접 입력 (일반 회원용)</label>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input
-              id="proc-manual-group"
-              type="number"
-              min={1}
-              placeholder="예: 101"
-              value={manualInput}
-              onChange={e => setManualInput(e.target.value)}
-            />
-            <button type="submit" className="btn small soft">불러오기</button>
-          </div>
-        </form>
-      </div>
-
-      {activeGroupId && (
-        <p className="muted mini" style={{ marginTop: 8 }}>
-          현재 선택: <b>{groupHeading}</b>{' '}
-          <span className="pill">{isOwner ? '모임장' : '참여 회원'}</span>
-        </p>
-      )}
-    </Card>
+    {/* 모임 선택은 상단 모임 탭(GroupTabs)에서 한다 (MOA-105) */}
 
     {!activeGroupId ? (
       <Card>
-        <Empty>절차를 진행할 모임을 선택하거나 모임 번호를 입력해 주세요.</Empty>
+        <Empty>위쪽에서 절차를 진행할 모임을 골라 주세요.</Empty>
       </Card>
-    ) : currentTab === 'rules' ? (
-      // 규칙 탭은 수령 순서·탈퇴·해산 데이터와 따로 불러온다 (그쪽이 실패해도 규칙은 볼 수 있게)
+    ) : currentTab === 'leader' ? (
+      // 모임장 승계 탭은 수령 순서·탈퇴·해산 데이터와 따로 불러온다
       <>
         <ProcTabs tabs={tabs} currentTab={currentTab} onSelect={k => setUi({ procTab: k })} />
-        <RulesTab key={activeGroupId} groupId={Number(activeGroupId)} />
+        <LeaderTransferPanel key={activeGroupId} groupId={Number(activeGroupId)} />
       </>
     ) : dataState.status !== 'ready' ? (
       <>
@@ -355,11 +295,11 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
 
       {isRecruiting ? (
         <div className="info" style={{ marginBottom: 14 }}>
-          아직 <b>모집 중</b>인 모임이에요. 모임장이 운영 홈에서 모집을 마감(정원의 절반 이상)하거나 정원이 채워져 운영이 시작된 뒤, 월 납입 증빙이 승인되면 수령 순서를 신청·확정할 수 있어요.
+          아직 <b>모집 중</b>인 모임이에요. 모임장이 모임 상세에서 모집을 마감(정원의 절반 이상)하거나 정원이 채워져 운영이 시작된 뒤, 월 납입 증빙이 승인되면 수령 순서를 신청·확정할 수 있어요.
           {isOwner && (
             <div className="actions" style={{ marginTop: 10 }}>
               <button type="button" className="btn small soft" onClick={() => nav(`/operations?groupId=${groupId}`)}>
-                운영 홈에서 모집 마감하기 →
+                모임 상세에서 모집 마감하기 →
               </button>
             </div>
           )}
@@ -374,7 +314,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
           <p className="muted mini" style={{ marginBottom: 10 }}>
             월 납입액 증빙이 <b>납입 확인(승인)</b>된 회원만 수령 순서를 신청·확정할 수 있어요.{' '}
             <button type="button" className="btn small soft" style={{ marginLeft: 6 }} onClick={() => nav(`/evidence?groupId=${groupId}`)}>
-              납입 증빙 등록·확인 →
+              납입 증빙 보기 →
             </button>
           </p>
           {mine && (
@@ -569,15 +509,16 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
     }
   };
 
-  const openSettlementPrompt = w => {
+  const openSettlementPrompt = async w => {
     const wid = w.withdrawalRequestId ?? w.id;
     const defaultAmt = w.settlementAmount != null ? String(w.settlementAmount) : '';
-    const amtInput = prompt(
-      '정산 금액(원 단위)을 입력해 주세요.\n(환급은 양수 예: 200000, 추가 납부는 음수 예: -100000)',
-      defaultAmt
-    );
+    const amtInput = await askText({
+      title: '정산 금액 (원)',
+      message: '환급은 양수(예: 200000), 추가 납부는 음수(예: -100000)로 입력해 주세요.',
+      defaultValue: defaultAmt, placeholder: '예: 200000', required: true,
+    });
     if (amtInput === null) return;
-    const memoInput = prompt('정산 산출 근거(메모)를 입력해 주세요.', w.settlementMemo || '');
+    const memoInput = await askText({ title: '정산 산출 근거', message: '어떻게 계산했는지 회원들이 볼 수 있게 적어 주세요.', defaultValue: w.settlementMemo || '', multiline: true });
     if (memoInput === null) return;
     run(
       () => P.registerSettlement(groupId, wid, { settlementAmount: Number(amtInput), settlementMemo: memoInput }),
@@ -878,9 +819,9 @@ function DissolveTab({ groupId, isOwner, dissolution, onChanged }) {
   );
 }
 
-/* F31 운영 규칙 — 모든 회원: 최신 규칙 + 채팅으로 이동 / 모임장: 화면 안 수정 폼
+/* F31 운영 규칙 카드 (모임 상세 화면에서 쓴다, MOA-105) — 모든 회원: 최신 규칙 + 채팅으로 이동 / 모임장: 화면 안 수정 폼
    규칙은 JSX 텍스트로만 그린다(React 기본 이스케이프). dangerouslySetInnerHTML 금지. */
-function RulesTab({ groupId }) {
+export function GroupRulesCard({ groupId }) {
   const nav = useNavigate();
   const { toast } = useApp();
   const [state, setState] = useState({ status: 'loading', data: null, error: '' });
@@ -901,6 +842,10 @@ function RulesTab({ groupId }) {
       .catch(e => { if (alive) setState({ status: 'error', data: null, error: e?.message || '운영 규칙을 불러오지 못했어요.' }); });
     return () => { alive = false; };
   }, [groupId, reloadKey]);
+  // 알림 링크(…#rules)로 들어오면 규칙 카드로 스크롤
+  useEffect(() => {
+    if (state.status === 'ready' && window.location.hash === '#rules') document.getElementById('rules')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [state.status]);
 
   const rules = state.data;
   const dissolved = rules?.groupStatus === 'DISSOLVED';
@@ -929,7 +874,7 @@ function RulesTab({ groupId }) {
   };
 
   return <>
-    <Card>
+    <Card id="rules">
       <h2>운영 규칙</h2>
       <LoadState
         status={state.status}
@@ -998,10 +943,6 @@ function RulesTab({ groupId }) {
       </LoadState>
     </Card>
 
-    {rules && <WarningCard groupId={groupId} leader={!!rules.leader} dissolved={dissolved} />}
-
-    <LeaderTransferPanel groupId={groupId} />
-
   </>;
 
 }
@@ -1012,7 +953,7 @@ function RulesTab({ groupId }) {
  * - 강제 탈퇴는 경고 2회 회원에게만 버튼 노출, 확인창에서 소명·정산 확인을 안내
  * - 최종 검증(모임장·2회 상한·대상 상태)은 서버가 한다. 화면 버튼 숨김은 편의용
  */
-function WarningCard({ groupId, leader, dissolved }) {
+export function WarningCard({ groupId, leader, dissolved }) {
   const { run } = useApp();
   const [state, setState] = useState({ status: 'loading', data: [], error: '' });
   const [reloadKey, setReloadKey] = useState(0);

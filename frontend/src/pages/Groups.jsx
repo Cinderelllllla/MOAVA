@@ -191,7 +191,7 @@ export default function Groups() {
     <>
       <PageHead
         kicker="LOCAL COMMUNITY"
-        title="지역 계모임 찾기 · 지도"
+        title="계모임 찾기"
         sub="시/도 · 시/군/구 · 읍/면/동을 선택하거나 지도 핀을 눌러 해당 지역의 공개 모임을 확인하세요."
       />
       <Card>

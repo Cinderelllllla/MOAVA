@@ -1,4 +1,4 @@
-/* F28 곗돈 수령 완료 표시 패널 (운영 홈 /operations 연동용)
+/* F28 곗돈 수령 완료 표시 패널 (모임 홈 /operations 연동용)
    - 모임장만 수령 완료 표시 가능 (일반 회원은 조회 전용)
    - 수령 순서 미확정(orderConfirmed=false) 모임에서는 표시 버튼을 노출하지 않는다
    - 수령 완료자는 이후 F29 일반 탈퇴가 차단된다
@@ -145,7 +145,7 @@ export default function GroupPayoutReceiptPanel({ groupId, onMarked }) {
                     {member.self && ' (나)'}
                   </b>
                   <p className="muted mini" style={{ marginTop: 4 }}>
-                    {member.role === 'OWNER' ? '모임장' : '일반 멤버'}
+                    {member.role === 'OWNER' ? '모임장' : '회원'}
                     {member.confirmedRoundNo != null && ` · ${member.confirmedRoundNo}회차`}
                     {member.payoutReceived && member.payoutReceivedAt && ` · 기록일시 ${member.payoutReceivedAt}`}
                   </p>

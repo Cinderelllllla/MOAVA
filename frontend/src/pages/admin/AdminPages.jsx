@@ -7,6 +7,7 @@ import { PageHead, Card, Input, Empty } from '../../components/ui';
 import { LoadState } from '../../components/shared';
 import Icon from '../../components/Icon';
 import { formatKrw } from '../../common/format';
+import { askText } from '../../components/PromptDialog';
 
 const CONSENT_STATUS_LABELS = { PENDING: '응답 대기', AGREED: '동의 완료', REJECTED: '거부', EXEMPT: '동의 면제' };
 const DASHBOARD_EVENT_TYPE_LABEL = {
@@ -267,7 +268,7 @@ export function AdminDissolve() {
 
   const handleExempt = async memberId => {
     if (!targetsState.queried) return;
-    const reason = prompt('정산안 동의 의무 면제 사유를 입력해 주세요.');
+    const reason = await askText({ title: '동의 의무 면제 사유', message: '이 회원의 정산안 동의 의무를 면제하는 이유를 적어 주세요.', required: true, multiline: true });
     if (!reason || !reason.trim()) return;
     const { groupId, withdrawalId } = targetsState.queried;
     const r = await run(
@@ -325,8 +326,8 @@ export function AdminDissolve() {
                   </button>
                   <button
                     className="btn soft"
-                    onClick={() => {
-                      const r = prompt('반려 사유를 입력해 주세요.');
+                    onClick={async () => {
+                      const r = await askText({ title: '해산 신청 반려 사유', message: '모임장에게 전달돼요.', required: true, multiline: true });
                       if (r && r.trim()) {
                         run(
                           () => admin.rejectAdminDissolution(item.groupId, r),
@@ -478,16 +479,16 @@ export function AdminRefs() {
   const assign = async p => {
     let suggestion = '';
     try { suggestion = (await admin.fetchRefNoSuggestion()) || ''; } catch { /* 제안을 못 받아도 직접 입력하거나 비워서 자동 지정 가능 */ }
-    const ref = prompt('거래 참조번호를 지정해 주세요. (비우면 다음 번호로 자동 지정)', suggestion);
+    const ref = await askText({ title: '거래 참조번호 지정', message: '비워 두면 다음 번호로 자동 지정돼요.', defaultValue: suggestion });
     if (ref === null) return; // 취소
     const r = await run(() => admin.assignAdminRefNo(p.paymentProofId, ref), res => `참조번호 ${res?.refNo ?? ''}를 지정했어요.`);
     if (r.ok) reload();
   };
 
   const correct = async p => {
-    const ref = prompt('정정할 참조번호를 입력해 주세요.', p.refNo);
+    const ref = await askText({ title: '참조번호 정정', message: '새 참조번호를 입력해 주세요.', defaultValue: p.refNo, required: true });
     if (ref === null || ref.trim() === p.refNo) return;
-    const reason = prompt('정정 사유를 입력해 주세요. (필수)');
+    const reason = await askText({ title: '정정 사유', required: true, multiline: true });
     if (reason === null) return;
     const r = await run(() => admin.correctAdminRefNo(p.paymentProofId, ref, reason), '참조번호를 정정했어요.');
     if (r.ok) reload();
@@ -569,7 +570,7 @@ export function AdminOverdue() {
     if (action === 'WARN') {
       if (!confirm(`${c.memberName}님에게 미납 경고 알림(SMS 포함)을 보낼까요?`)) return;
     } else {
-      reason = prompt('조치 사유를 입력해 주세요. (필수)');
+      reason = await askText({ title: '조치 사유', required: true, multiline: true });
       if (reason === null) return;
     }
     setBusyId(c.overdueCaseId);
