@@ -195,7 +195,7 @@ export default function SupportReportPage() {
                   <option value="">모임 미지정 (일반 문의)</option>
                   {groupsState.items.map(g => (
                     <option key={g.groupId} value={g.groupId}>
-                      {g.title} ({g.role === 'OWNER' ? '모임장' : '참여 중'})
+                      {g.title} ({g.role === 'OWNER' ? '모임장' : '회원'})
                     </option>
                   ))}
                 </select>

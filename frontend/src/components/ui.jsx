@@ -1,7 +1,9 @@
 /* 작은 공용 UI 조각: PageHead · Card · Field · Select · Flow · HistoryTable · Pill */
 // sub 는 일반 텍스트로만 보여 준다 (HTML 해석 X → XSS 방지). 줄바꿈·강조가 필요하면 HTML 문자열 대신 JSX 로 넘길 것.
+import { GroupSwitcher } from './GroupTabs';
+/** 화면 제목. 모임 화면(모임 상세·절차·채팅·증빙)이면 제목 옆에 모임 선택이 자동으로 붙는다 (GroupSwitcher, MOA-105) */
 export function PageHead({ kicker, title, sub, children }) {
-  return <div className="head"><div><div className="eyebrow">{kicker}</div><h1>{title}</h1><p>{sub || ''}</p></div><div className="actions">{children}</div></div>;
+  return <div className="head"><div><div className="eyebrow">{kicker}</div><div className="head-title"><h1>{title}</h1><GroupSwitcher /></div><p>{sub || ''}</p></div><div className="actions">{children}</div></div>;
 }
 export const Card = ({ className = '', children, ...rest }) => <div className={`card ${className}`} {...rest}>{children}</div>;
 export const Pill = ({ kind = '', children }) => <span className={`pill ${kind}`}>{children}</span>;

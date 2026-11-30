@@ -381,11 +381,11 @@ export default function OpenBanking() {
           <span className="symbol"><Icon name="won" size={24} /></span>
         </Card>
         <Card className="stat">
-          <small>오픈뱅킹 사용자번호</small>
+          <small>연결 회원</small>
           <div className="value" style={{ fontSize: 18 }}>
-            {overview?.userSeqNo || '-'}
+            {overview?.memberName || '-'}
           </div>
-          <small>{overview?.memberName ? `실명: ${overview.memberName}` : '로그인 회원'}</small>
+          <small>{overview?.userSeqNo ? '오픈뱅킹 연결됨' : '아직 연결 전'}</small>
           <span className="symbol"><Icon name="user" size={24} /></span>
         </Card>
       </div>
@@ -473,7 +473,7 @@ export default function OpenBanking() {
                     className="toggle mini"
                     onClick={() => setShowQuickAdvanced(v => !v)}
                   >
-                    {showQuickAdvanced ? '▾ 시연 옵션 접기' : '▸ 시연 옵션 (초기 잔액 · 모임장 수취 계좌 설정)'}
+                    {showQuickAdvanced ? '▾ 추가 설정 접기' : '▸ 추가 설정 (초기 잔액 · 모임장 수취 계좌)'}
                   </button>
                 </div>
 
@@ -632,9 +632,6 @@ export default function OpenBanking() {
                             {formatKrw(acc.balanceAmt)}
                           </div>
                         </div>
-                        <div className="mini muted" style={{ marginTop: 6 }}>
-                          핀테크이용번호: <code>{acc.fintechUseNum}</code> · 은행코드: {acc.bankCode}
-                        </div>
                         <div className="actions" style={{ marginTop: 10 }}>
                           <button
                             type="button"
@@ -678,9 +675,9 @@ export default function OpenBanking() {
             </Card>
 
             <div className="grid cols2 section">
-              {/* 시연용 자금 충전 */}
+              {/* 모의 자금 충전 */}
               <Card>
-                <h2>시연용 모의 자금 충전</h2>
+                <h2>모의 자금 충전</h2>
                 <p className="info mini">
                   모의은행 원장에 테스트 자금을 충전하고 입금 거래내역을 기록합니다. (실제 금융 거래가 아닙니다.)
                 </p>
@@ -826,9 +823,9 @@ export default function OpenBanking() {
                       label="구분"
                       name="txType"
                       options={[
-                        ['A', '전체 (A)'],
-                        ['I', '입금만 (I)'],
-                        ['O', '출금만 (O)'],
+                        ['A', '전체'],
+                        ['I', '입금만'],
+                        ['O', '출금만'],
                       ]}
                       value={txFilter.inquiryType}
                       onChange={e => setTxFilter(f => ({ ...f, inquiryType: e.target.value }))}
@@ -837,14 +834,14 @@ export default function OpenBanking() {
                       label="정렬"
                       name="txSort"
                       options={[
-                        ['D', '최신순 (D)'],
-                        ['A', '과거순 (A)'],
+                        ['D', '최신순'],
+                        ['A', '과거순'],
                       ]}
                       value={txFilter.sortOrder}
                       onChange={e => setTxFilter(f => ({ ...f, sortOrder: e.target.value }))}
                     />
                     <Input
-                      label="시작일 yyyyMMdd"
+                      label="시작일 (예: 20261101)"
                       name="txFrom"
                       placeholder="기본 최근 1개월"
                       maxLength={8}
@@ -852,7 +849,7 @@ export default function OpenBanking() {
                       onChange={e => setTxFilter(f => ({ ...f, fromDate: e.target.value }))}
                     />
                     <Input
-                      label="종료일 yyyyMMdd"
+                      label="종료일 (예: 20261130)"
                       name="txTo"
                       placeholder="기본 오늘"
                       maxLength={8}
@@ -982,9 +979,9 @@ export default function OpenBanking() {
             </Card>
 
             <Card>
-              <h2>모의 회비 이체 (KFTC 원자적 출금이체)</h2>
+              <h2>모의 회비 이체</h2>
               <p className="info mini">
-                출금 계좌와 수취 계좌를 <code>SELECT FOR UPDATE</code> 오름차순 락으로 잠그고 멱등 <code>bank_tran_id</code>로 이중 이체를 차단합니다.
+                같은 이체가 두 번 처리되지 않도록 안전하게 처리해요. 실제 돈은 움직이지 않는 연습용 이체예요.
               </p>
               <form className="list" onSubmit={handleTransfer} style={{ marginTop: 12 }}>
                 <Select

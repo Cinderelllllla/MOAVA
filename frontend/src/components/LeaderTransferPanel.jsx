@@ -186,7 +186,7 @@ export default function LeaderTransferPanel({ groupId }) {
       style={{ marginTop: 16 }}
       aria-busy={loading || sending}
     >
-      <h3>F21 모임장 권한 승계</h3>
+      <h3>모임장 권한 승계</h3>
 
       <p className="muted">
         승계 대상 회원 수락과 활성 회원 전원 동의가

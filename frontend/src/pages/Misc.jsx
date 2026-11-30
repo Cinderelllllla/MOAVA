@@ -1,9 +1,9 @@
-/* S13 알림함(회원) · S14 내 정보 · S15 고객센터(회원) · A07 신고 처리(관리자) */
+/* S13 알림함 · S14 내 정보 (고객센터·신고는 SupportReportPage · AdminSupportReportsPage) */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
-import { auth, admin, groups, memberName, fetchNotifications, fetchUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, hideNotifications } from '../api';
-import { PageHead, Card, Input, Empty, ComingSoon } from '../components/ui';
+import { auth, fetchNotifications, fetchUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, hideNotifications } from '../api';
+import { PageHead, Card, Input, Empty } from '../components/ui';
 import { ThemeSwitcher } from '../components/Shell';
 import { notifyNotificationsChanged, isInternalLink } from '../common/notificationEvents';
 import RegionSelector from '../components/RegionSelector';
@@ -51,11 +51,14 @@ function NotificationItem({ n, checked, onToggle, onOpen, onRead }) {
     <div className={`list-item notice-row ${n.read ? 'notice-read' : ''}`}>
       <div className="item-head">
         <div className="actions" style={{ margin: 0 }}>
-          <input type="checkbox" className="notice-check" checked={checked} onChange={() => onToggle(n.id)} aria-label={`${n.title} 선택`} />
+          {/* 안 읽은 알림은 파란 점, 읽은 알림은 같은 자리에 삭제용 체크박스 (MOA-105) */}
+          {n.read
+            ? <input type="checkbox" className="notice-check" checked={checked} onChange={() => onToggle(n.id)} aria-label={`${n.title} 삭제 선택`} />
+            : <span className="notice-dot" aria-hidden="true" />}
           {linked
             ? <b role="link" tabIndex={0} style={{ cursor: 'pointer' }} onClick={() => onOpen(n)} onKeyDown={onKey}>{n.title}</b>
             : <b>{n.title}</b>}
-          <span className="pill">{n.read ? '읽음' : 'NEW'}</span>
+          {!n.read && <span className="sr-only">읽지 않음</span>}
         </div>
         <small className="muted">{fmtTime(n.createdAt)}</small>
       </div>
@@ -170,8 +173,8 @@ export function Notifications() {
       </>}
       <p className="muted mini">
         {isAdmin
-          ? '선택 삭제한 알림은 관리자 알림함에서만 사라지고, 플랫폼 운영 기록은 그대로 남아요.'
-          : '선택 삭제한 알림은 내 알림함에서만 사라지고, 모임 운영 기록은 그대로 남아요.'}
+          ? '읽은 알림은 체크해서 삭제할 수 있어요. 선택 삭제한 알림은 관리자 알림함에서만 사라지고, 플랫폼 운영 기록은 그대로 남아요.'
+          : '읽은 알림은 체크해서 삭제할 수 있어요. 선택 삭제한 알림은 내 알림함에서만 사라지고, 모임 운영 기록은 그대로 남아요.'}
       </p>
     </Card></>;
 }
@@ -313,28 +316,4 @@ export function Account() {
       <ThemeSwitcher/>
     </div>
     </Card></>;
-}
-
-/* ---- 고객센터 (F38 회원 / F40 관리자) ---- */
-const REPORT_STATUS = ['접수', '검토 중', '추가 자료 요청', '처리 완료', '반려'];
-export function Support() {
-  const { run, isAdmin, ui, setUi } = useApp();
-  if (isAdmin) {
-    const list = admin.reports().filter(r => ui.reportFilter === 'all' || r.status === ui.reportFilter).slice().reverse();
-    const change = (r, next) => { if (r.status === next) return; const reason = prompt('처리 사유 또는 메모를 입력해 주세요. (필수)'); run(() => admin.changeReportStatus(r.id, next, reason), '신고 처리 상태를 저장했습니다.'); };
-    return <><PageHead kicker="CUSTOMER CENTER" title="관리자 고객센터 · 신고 처리" sub="접수된 신고를 검토하고 처리 상태와 이력을 관리합니다." />
-      <Card><div className="field" style={{ maxWidth: 300 }}><label>처리 상태 필터</label><select value={ui.reportFilter} onChange={e => setUi({ reportFilter: e.target.value })}><option value="all">전체</option>{REPORT_STATUS.map(v => <option key={v}>{v}</option>)}</select></div><div className="divider" /><h2>신고 접수 내역 · {list.length}건</h2>
-        {list.length ? list.map(r => <div className="list-item" key={r.id} style={{ marginTop: 12 }}><div className="item-head"><b>{r.category}</b><span className="pill">{r.status}</span></div><p className="muted mini">신고자: {memberName(r.memberId)} · 대상 모임: {groups.getGroup(r.groupId)?.title || '미지정'} · 접수: {r.created}</p><p>{r.detail}</p><div className="field" style={{ maxWidth: 300 }}><label>처리 상태 변경 (사유 필수)</label><select value={r.status} onChange={e => change(r, e.target.value)}>{REPORT_STATUS.map(v => <option key={v}>{v}</option>)}</select></div>{r.history?.length > 0 && <details style={{ marginTop: 10 }}><summary>처리 이력 {r.history.length}건</summary>{r.history.map((h, i) => <p className="muted mini" key={i}>{h.date} · {h.from} → {h.to} · {h.reason}</p>)}</details>}</div>) : <p className="muted">접수된 신고가 없습니다.</p>}</Card></>;
-  }
-  // TODO(MOA-69): 서버 API 연결 시 준비 중 안내 제거 — 회원 신고 접수·내역 (아래 MemberSupport 목업 참고)
-  return <ComingSoon kicker="CUSTOMER CENTER" title="고객센터 · 자금 안전 신고" text="신고 접수 기능은 아직 준비 중이에요. 사기 피해가 의심되면 해당 은행과 경찰 등 공식 기관에 바로 연락해 주세요." />;
-}
-// eslint-disable-next-line no-unused-vars -- 서버 API 연결 시 참고용 목업 화면 (현재 화면에서 사용하지 않음)
-function MemberSupport({ run }) {
-  const mine = groups.myGroups(); const [f, setF] = useState({ group: mine[0]?.id || '', category: '계좌 변경 의심', detail: '' });
-  const reports = admin.reports().filter(r => r.memberId === auth.currentUser()?.id).slice().reverse();
-  return <><PageHead kicker="CUSTOMER CENTER" title="고객센터 · 자금 안전 신고" sub="의심 거래 및 계좌 변경 관련 신고를 접수합니다." />
-    <Card><h2>신고 접수</h2><p className="muted mini">실제 계좌 동결·피해 구제는 MOAVA가 수행할 수 없습니다. 사기 피해가 의심되면 해당 은행 및 경찰 등 공식 기관에 즉시 연락하세요.</p>
-      <form onSubmit={e => { e.preventDefault(); run(() => admin.submitReport(Number(f.group), f.category, f.detail), '신고가 접수되었습니다. 실제 금융기관 신고는 별도로 진행해야 합니다.').then(r => r.ok && setF({ ...f, detail: '' })); }}><div className="form-grid"><div className="field"><label>대상 모임</label><select value={f.group} onChange={e => setF({ ...f, group: e.target.value })}>{mine.map(g => <option key={g.id} value={g.id}>{g.title}</option>)}{!mine.length && <option value="">참여 모임 없음</option>}</select></div><div className="field"><label>신고 유형</label><select value={f.category} onChange={e => setF({ ...f, category: e.target.value })}>{['계좌 변경 의심', '자금 유용 의심', '거래 증빙 불일치', '제재 이의 신청', '기타 문의'].map(v => <option key={v}>{v}</option>)}</select></div></div><div className="field"><label>상세 내용</label><textarea required value={f.detail} onChange={e => setF({ ...f, detail: e.target.value })} placeholder="상황, 날짜, 관련 내역을 작성하세요." /></div><button className="btn primary">신고 접수</button></form></Card>
-    <div className="section"><Card><h2>나의 신고 내역</h2>{reports.length ? reports.map(r => <div className="list-item" key={r.id}><b>{groups.getGroup(r.groupId)?.title || '모임'} · {r.category}</b> <span className="pill">{r.status}</span><p className="muted mini">{r.created} · {r.detail}</p></div>) : <p className="muted">신고 내역이 없습니다.</p>}</Card></div></>;
 }

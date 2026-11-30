@@ -5,23 +5,67 @@ import { useApp } from '../common/store';
 import useMlFinanceAssessment from '../common/useMlFinanceAssessment';
 import { finance } from '../api';
 import { PageHead, Card, Input, Select } from '../components/ui';
-import { BarChart, FallbackNotice, FinanceAssessmentStatus, LoadState, MonthlyChart, RiskPanel } from '../components/shared';
+import { BarChart, FallbackNotice, FinanceAssessmentStatus, LoadState, MonthlyChart, RecommendCalc, RiskBadge, RiskExplanation } from '../components/shared';
 import { won } from '../common/format';
 
 export function Finance() {
   const mlAssessment = useMlFinanceAssessment();
   const nav = useNavigate(); const f = finance.getFinance(), a = finance.affordability();
+  const assessment = finance.getMlAssessment();
   const hasProfile = finance.hasFinanceProfile(f);
-  const show = v => (hasProfile ? won(v) : '-');
-  return <><PageHead kicker="AI FINANCIAL ANALYSIS" title="금융 분석 · AI 추천" sub="현재 금융정보를 확인하고 월별 입력 데이터를 관리해 보세요."><button className="btn primary" onClick={() => nav('/finance/monthly')}>월별 데이터 저장 →</button></PageHead>
-    <FinanceAssessmentStatus {...mlAssessment} />
-    <div className="grid cols3">{[['월수입', show(f.income)], ['월지출', hasProfile ? won(Number(f.fixed) + Number(f.variable)) : '-'], ['추천 납입액', a ? (a.rec > 0 ? won(a.rec) : '추천 없음') : '-']].map(([t, v]) => <Card key={t}><small>{t}</small><div className="metric">{v}</div></Card>)}</div>
-    <div className="section"><FallbackNotice /><Card><RiskPanel /></Card></div>
-    <div className="grid cols2 section"><Card><h2>월별 수입 · 지출 추이</h2><MonthlyChart /></Card>
-      <Card><h2>금융 요약</h2>{hasProfile
-        ? <div className="list"><div className="list-item">월 저축 {won(f.saving)}</div><div className="list-item">비상 예비금 {won(f.reserve)}</div><div className="list-item">매달 남는 돈(수입 − 지출 − 저축 − 비상금) {a ? finance.freeText(a.free) : '분석 전'}</div><div className="list-item">희망 월 납입액 {won(f.goal)} {a && (a.rec <= 0 ? <span className="pill warn">지금은 추천 없음</span> : Number(f.goal) > a.rec ? <span className="pill warn">추천액 초과</span> : <span className="pill">추천 범위</span>)}</div></div>
-        : <div className="empty">아직 입력한 금융정보가 없어요. <button type="button" className="btn small soft" onClick={() => nav('/journey')}>맞춤 추천에서 입력하기</button></div>}
-        <p className="info mini">{a ? '위험도와 추천액은 입력한 금융정보를 AI가 분석한 참고 결과예요.' : '금융정보를 입력하고 이용에 동의하면 AI 분석 결과를 볼 수 있어요.'} 입력한 금융정보와 AI 분석 결과는 계정에 저장되어 다시 로그인해도 유지돼요.</p></Card></div></>;
+  const expense = Number(f.fixed) + Number(f.variable), setAside = Number(f.saving) + Number(f.reserve);
+  // 금융정보 수정: 맞춤 추천 1단계로 (신용 질문은 저장하지 않으므로 다시 답한다)
+  const editProfile = () => { finance.setJourneyStep(1).finally(() => nav('/journey')); };
+
+  return <><PageHead kicker="AI FINANCIAL ANALYSIS" title="AI 금융 분석" sub="내 금융정보로 계산한 추천 납입액과 월별 수입·지출 흐름이에요.">
+      <button className="btn soft" onClick={editProfile}>금융정보 수정</button>
+    </PageHead>
+    {/* 분석 중·오류·다시 답해야 할 때만 안내 (끝났을 때는 숨김) */}
+    {mlAssessment.status !== 'success' && <FinanceAssessmentStatus {...mlAssessment} />}
+    <FallbackNotice />
+
+    {/* 1. 결론: 추천액 · 위험 등급 · 이유 · 계산 과정 */}
+    <Card className="fin-summary">
+      {assessment && a ? <>
+        <div className="fin-summary-main">
+          <div>
+            <small>추천 월 납입액</small>
+            <div className="fin-summary-amount">{a.rec > 0 ? won(a.rec) : '지금은 추천 어려움'}</div>
+            <p className="fin-summary-goal">{goalText(f.goal, a)}</p>
+          </div>
+          <div className="fin-summary-risk">
+            <small>위험 등급</small>
+            <div><RiskBadge risk={assessment.risk} />{assessment.risk.safety_factor != null && <span className="muted mini"> 안전계수 {assessment.risk.safety_factor}</span>}</div>
+          </div>
+        </div>
+        <p className="fin-summary-why"><RiskExplanation /></p>
+        {a.free > 0 && <details className="fin-summary-calc"><summary>계산 과정 보기</summary><RecommendCalc free={a.free} k={assessment.risk.safety_factor} rec={a.rec} /></details>}
+      </> : <div className="empty">
+        {hasProfile ? '아직 AI 분석 결과가 없어요.' : '아직 입력한 금융정보가 없어요.'}
+        <div className="actions" style={{ justifyContent: 'center', marginTop: 12 }}><button type="button" className="btn primary" onClick={() => nav('/journey')}>맞춤 추천에서 분석하기 →</button></div>
+      </div>}
+    </Card>
+
+    {/* 2. 숫자 한 줄 */}
+    {hasProfile && <div className="fin-stats section">
+      {[['월수입', won(f.income)], ['월지출', won(expense)], ['저축·비상금', won(setAside)], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전']].map(([t, v]) =>
+        <div key={t} className="fin-stat"><small>{t}</small><b>{v}</b></div>)}
+    </div>}
+
+    {/* 3. 월별 흐름 */}
+    <Card className="section">
+      <div className="item-head" style={{ alignItems: 'center', marginBottom: 6 }}><h2 style={{ margin: 0 }}>월별 수입 · 지출</h2><button className="btn small soft" onClick={() => nav('/finance/monthly')}>월별 데이터 입력 →</button></div>
+      <MonthlyChart />
+    </Card>
+    <p className="muted mini" style={{ marginTop: 12 }}>추천액과 위험 등급은 입력한 금융정보를 AI가 분석한 참고 결과예요. 실제 신용평가와 다를 수 있어요.</p></>;
+}
+
+/** 희망 납입액과 추천액 비교 한 줄 */
+function goalText(goal, a) {
+  if (a.rec <= 0) return finance.noRecommendReason(a);
+  const g = Number(goal);
+  if (!Number.isFinite(g) || g <= 0) return '희망 월 납입액을 입력하면 추천액과 비교해 드려요.';
+  return g > a.rec ? `희망 ${won(g)}은 추천액보다 ${won(g - a.rec)} 많아요.` : `희망 ${won(g)}은 추천 범위 안이에요.`;
 }
 
 export function FinanceMonthly() {
@@ -117,26 +161,29 @@ function MonthlyBatchInput({ months, items }) {
 
   return <div style={{ marginTop: 14 }}>
     <button type="button" className="btn soft small" aria-expanded={open} onClick={toggle}>{open ? '여러 달 입력 닫기' : '여러 달 한 번에 입력'}</button>
-    {open && <div className="policy-panel" style={{ marginTop: 10 }}>
-      <div className="actions" style={{ marginTop: 0 }}>
-        <label className="btn small soft" style={{ cursor: 'pointer' }}>CSV 불러오기<input type="file" accept=".csv,text/csv" onChange={loadCsv} style={{ display: 'none' }} /></label>
-        <button type="button" className="btn small soft" onClick={downloadTemplate}>CSV 양식 받기</button>
-        <span className="muted mini">형식: 연월,수입(만원),지출(만원) · 예) 2026-01,300,200 · 불러오면 표에만 채워져요</span>
+    {open && <div className="mb-wrap">
+      <div className="mb-toolbar">
+        <span className="muted mini">수입·지출을 둘 다 채운 달만 저장돼요. 단위: 만 원</span>
+        <div className="mb-tools">
+          <label className="mb-link">CSV 불러오기<input type="file" accept=".csv,text/csv" onChange={loadCsv} hidden /></label>
+          <button type="button" className="mb-link" onClick={downloadTemplate}>CSV 양식 받기</button>
+        </div>
       </div>
-      {csvErrors.length > 0 && <div className="info mini" style={{ marginTop: 10 }} role="status">{csvErrors.map((t, i) => <div key={i}>{t}</div>)}</div>}
-      <div className="tablewrap" style={{ marginTop: 10 }}><table><thead><tr><th>월</th><th>수입 (만 원)</th><th>지출 (만 원)</th></tr></thead><tbody>
+      {csvErrors.length > 0 && <div className="info mini" style={{ margin: '0 0 10px' }} role="status">{csvErrors.map((t, i) => <div key={i}>{t}</div>)}</div>}
+      <table className="mb-table"><thead><tr><th>월</th><th>수입</th><th>지출</th></tr></thead><tbody>
         {months.map(m => {
           const st = rowState(m.yearMonth), r = rows[m.yearMonth] || { income: '', expense: '' };
-          return <tr key={m.yearMonth}>
-            <td>{m.label}{st === 'half' && <div className="warning mini" style={{ padding: '2px 6px', marginTop: 4 }}>수입·지출을 둘 다 입력하거나 둘 다 비워 주세요</div>}{st === 'bad' && <div className="warning mini" style={{ padding: '2px 6px', marginTop: 4 }}>0 이상의 숫자만 넣을 수 있어요</div>}</td>
-            <td><input className="control" type="number" min={0} aria-label={`${m.label} 수입`} value={r.income} onChange={e => setCell(m.yearMonth, 'income', e.target.value)} /></td>
-            <td><input className="control" type="number" min={0} aria-label={`${m.label} 지출`} value={r.expense} onChange={e => setCell(m.yearMonth, 'expense', e.target.value)} /></td>
+          const bad = st === 'half' || st === 'bad';
+          return <tr key={m.yearMonth} className={bad ? 'mb-bad' : st === 'ok' ? 'mb-ok' : ''}>
+            <th scope="row">{m.label}{bad && <small className="mb-msg">{st === 'half' ? '수입·지출을 둘 다 채우거나 비워 주세요' : '0 이상의 숫자만 넣을 수 있어요'}</small>}</th>
+            <td><input className="mb-input" type="number" inputMode="numeric" min={0} placeholder="-" aria-label={`${m.label} 수입 (만 원)`} aria-invalid={bad || undefined} value={r.income} onChange={e => setCell(m.yearMonth, 'income', e.target.value)} /></td>
+            <td><input className="mb-input" type="number" inputMode="numeric" min={0} placeholder="-" aria-label={`${m.label} 지출 (만 원)`} aria-invalid={bad || undefined} value={r.expense} onChange={e => setCell(m.yearMonth, 'expense', e.target.value)} /></td>
           </tr>;
         })}
-      </tbody></table></div>
-      <div className="actions" style={{ marginTop: 10 }}>
-        <button type="button" className="btn primary" disabled={saving || !ready.length || blocked.length > 0} onClick={save}>{saving ? '저장 중…' : `입력한 달 한 번에 저장 (${ready.length}개월)`}</button>
-        {blocked.length > 0 && <span className="warning mini" style={{ padding: '4px 8px' }}>{blocked.map(m => m.label).join(', ')}을(를) 고쳐 주세요</span>}
+      </tbody></table>
+      <div className="mb-foot">
+        {blocked.length > 0 && <span className="mb-foot-msg">{blocked.map(m => m.label).join(', ')}을(를) 확인해 주세요</span>}
+        <button type="button" className="btn primary" disabled={saving || !ready.length || blocked.length > 0} onClick={save}>{saving ? '저장 중…' : `${ready.length}개월 한 번에 저장`}</button>
       </div>
     </div>}
   </div>;

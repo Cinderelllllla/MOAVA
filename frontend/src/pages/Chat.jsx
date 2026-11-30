@@ -3,7 +3,7 @@
    회원 여부·500자·채팅 제한·해산 모임 검사는 서버가 하고, 화면은 결과를 안내만 한다.
    메시지는 JSX 로만 그린다(자동 이스케이프). dangerouslySetInnerHTML 금지. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { chat, groups, me } from '../api';
 import { PageHead } from '../components/ui';
 import { LoadState } from '../components/shared';
@@ -26,7 +26,6 @@ const isMine = (m, myId) => !m.system && m.memberId != null && myId != null && N
 const merge = (a, b) => [...new Map([...a, ...b].map(m => [m.messageId, m])).values()].sort((x, y) => x.messageId - y.messageId);
 
 export default function Chat() {
-  const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const myId = me();
 
@@ -111,8 +110,9 @@ export default function Chat() {
 
   const lockText = room?.status === 'DISSOLVED' ? '해산된 모임이라 이전 대화만 볼 수 있어요.' : '채팅이 제한되어 있어 메시지를 보낼 수 없어요. 읽기는 가능해요.';
 
-  return <><PageHead kicker="GROUP CHAT" title="모임별 채팅 · 협의" sub="내가 가입한 계모임 채팅방을 선택하세요. 공식 동의는 모임 절차에서 진행합니다." />
+  return <><PageHead kicker="GROUP CHAT" title="모임 채팅" sub="모임 회원과 자유롭게 이야기해요. 수령 순서·탈퇴 같은 공식 동의는 모임 절차 탭에서 진행해요." />
     <div className="chat-workspace">
+      {/* 채팅방 목록 (채팅 화면은 제목 옆 모임 선택 대신 이 목록으로 방을 고른다, MOA-105) */}
       <aside className="chat-room-sidebar">
         <div className="chat-sidebar-head"><span className="chat-sidebar-kicker">MY GROUPS</span><h2>채팅방 <small>{rooms.items.length}</small></h2><p>내가 속한 계모임</p></div>
         <div className="chat-room-list">
@@ -134,7 +134,6 @@ export default function Chat() {
           <button type="button" className="btn soft small" aria-expanded={showPeople} onClick={() => setShowPeople(v => !v)}>
             참여자 {people.status === 'ready' ? `${people.items.length}명` : ''} <Icon name="down" size={14} style={{ verticalAlign: 'middle', transform: showPeople ? 'rotate(180deg)' : 'none' }} />
           </button>
-          <button className="btn soft small" onClick={() => nav(`/operations?groupId=${room.groupId}`)}>운영 홈으로</button>
         </div>
 
         {showPeople && <div className="info mini" style={{ marginTop: 10 }}>

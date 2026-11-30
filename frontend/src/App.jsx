@@ -16,6 +16,7 @@ import Operations from './pages/Operations';
 import Procedures from './pages/Procedures';
 import Chat from './pages/Chat';
 import Evidence from './pages/Evidence';
+import Warnings from './pages/Warnings';
 import { Notifications, Account } from './pages/Misc';
 import SupportReportPage from './pages/SupportReportPage';
 import OpenBanking from './pages/OpenBanking';
@@ -59,6 +60,7 @@ export default function App() {
       <Route path="/procedures" element={<Procedures />} />
       <Route path="/chat" element={<Chat />} />
       <Route path="/evidence" element={<Evidence />} />
+      <Route path="/warnings" element={<Warnings />} />
       <Route path="/notifications" element={<Notifications />} />
       <Route path="/account" element={<Account />} />
       <Route path="/support" element={<SupportReportPage />} />

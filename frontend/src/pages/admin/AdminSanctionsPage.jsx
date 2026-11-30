@@ -9,6 +9,7 @@ import {
 } from '../../api/adminSanctions';
 import { PageHead, Card, Input, Empty } from '../../components/ui';
 import { LoadState } from '../../components/shared';
+import { askText } from '../../components/PromptDialog';
 
 const PAGE_SIZE = 8;
 
@@ -125,10 +126,11 @@ export default function AdminSanctionsPage() {
   };
 
   const handleRelease = async item => {
-    const input = prompt(
-      `${item.memberName} 회원의 가입 제한을 해제할까요?\n이전 제재 기록은 감사 이력에 보존되며, 해제 후 모임 가입 신청이 다시 가능합니다.\n\n해제 사유를 입력하세요 (비워 두면 기본 문구로 기록됩니다).`,
-      ''
-    );
+    const input = await askText({
+      title: `${item.memberName} 회원 가입 제한 해제`,
+      message: '이전 제재 기록은 감사 이력에 보존되고, 해제 후 모임 가입 신청이 다시 가능해요. 해제 사유를 적어 주세요. (비워 두면 기본 문구로 기록돼요)',
+      multiline: true, confirmText: '해제',
+    });
     if (input === null) {
       return;
     }
