@@ -696,3 +696,62 @@
 :root[data-theme] .notice-row:not(.notice-read)>p{color:var(--t-text3)!important}
 :root[data-theme] .notice-row.notice-read{opacity:1;background:var(--t-surface)!important;border-color:var(--t-line)!important}
 :root[data-theme] .notice-row.notice-read .item-head b{color:var(--t-text3);font-weight:600}
+
+/* ---------- 상단 메뉴 (MOA-105, 사이드바 → 상단) ----------
+   단정한 금융 앱 상단처럼: 흰 바탕 한 줄 · 왼쪽 로고 · 가운데 짧은 메뉴(글자만) · 오른쪽 알림·프로필 아이콘.
+   선택된 메뉴는 배경 상자 없이 진한 글자 + 얇은 밑줄. 그룹(금융·계모임)·프로필은 드롭다운.
+   1181px 이상: 한 줄 / 1180px 이하: 햄버거 버튼으로 위에서 펼치는 세로 메뉴 */
+:root[data-theme] .app.app-topnav{display:flex!important;flex-direction:column;min-height:100vh;grid-template-columns:none!important}
+:root[data-theme] .app-topnav>.content{width:100%;flex:1 0 auto}
+:root[data-theme] .topnav{position:sticky;top:0;z-index:50;background:var(--t-surface);border-bottom:1px solid var(--t-line-soft)}
+:root[data-theme] .topnav-inner{position:relative;display:flex;align-items:center;max-width:1240px;margin:0 auto;padding:0 36px;height:72px}
+:root[data-theme] .topnav-brand{display:flex;align-items:center;gap:8px;padding:0;margin:0;border:0;background:transparent;cursor:pointer;flex:0 0 auto}
+:root[data-theme] .topnav-brand .brand-logo{width:30px;height:30px;border-radius:9px!important}
+:root[data-theme] .topnav-brand-text{display:flex;align-items:baseline;gap:6px}
+:root[data-theme] .topnav-brand-text b{font-size:20px;font-weight:800;letter-spacing:-.04em;color:var(--t-text)}
+:root[data-theme] .topnav-brand-text small{font-size:10px;letter-spacing:.12em;color:var(--t-text5)!important;font-weight:700}
+:root[data-theme] .topnav-menu{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:36px}
+:root[data-theme] .topnav-menu-admin{gap:24px}
+:root[data-theme] .topnav-link{position:relative;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;height:72px;padding:0;border:0;border-radius:0;background:transparent!important;color:var(--t-text2);font-size:15px;font-weight:700;letter-spacing:-.02em;text-decoration:none;cursor:pointer}
+:root[data-theme] .topnav-link:hover{color:var(--t-blue-text)}
+:root[data-theme] .topnav-link.active{color:var(--t-text)}
+:root[data-theme] .topnav-link.active::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--t-text)}
+:root[data-theme] .topnav-link:focus-visible,:root[data-theme] .topnav-dropdown-item:focus-visible{outline:3px solid var(--t-blue-pale2);outline-offset:2px}
+:root[data-theme] .topnav-chevron{color:var(--t-text5);transition:transform .15s}
+:root[data-theme] .topnav-group{position:relative}
+:root[data-theme] .topnav-group.open .topnav-chevron{transform:rotate(180deg)}
+:root[data-theme] .topnav-dropdown{position:absolute;top:calc(100% - 6px);left:50%;transform:translateX(-50%);min-width:200px;padding:8px;background:var(--t-surface);border:1px solid var(--t-line-soft);border-radius:14px;box-shadow:0 12px 32px rgba(16,35,62,.12);z-index:60;display:flex;flex-direction:column}
+:root[data-theme="v9meeting"] .topnav-dropdown{box-shadow:0 12px 32px rgba(0,0,0,.45)}
+:root[data-theme] .topnav-dropdown-right{left:auto;right:0;transform:none;top:calc(100% + 10px)}
+:root[data-theme] .topnav-dropdown-item{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:var(--t-text2);font-size:14px;font-weight:600;text-align:left;text-decoration:none;white-space:nowrap;cursor:pointer}
+:root[data-theme] .topnav-dropdown-item:hover{background:var(--t-fill);color:var(--t-text)}
+:root[data-theme] .topnav-dropdown-item.active{color:var(--t-blue-text);font-weight:700}
+:root[data-theme] .topnav-profile-name{display:flex;flex-direction:column;padding:8px 12px 10px;margin-bottom:6px;border-bottom:1px solid var(--t-line-soft)}
+:root[data-theme] .topnav-profile-name b{color:var(--t-text);font-size:15px}
+:root[data-theme] .topnav-profile-name small{color:var(--t-text5)!important;font-size:12px}
+:root[data-theme] .topnav .top-actions{display:flex;align-items:center;gap:4px;margin-left:auto}
+:root[data-theme] .topnav .top-icon{color:var(--t-text2)!important}
+:root[data-theme] .topnav-toggle{display:none!important}
+:root[data-theme] .footer-quote{margin:0 0 6px;color:var(--t-text5);font-size:13px}
+:root[data-theme] .footer-quote b{color:var(--t-text4);font-weight:700}
+:root[data-theme] .app-topnav>.footer{padding:20px 16px 26px}
+@media(max-width:1180px){
+  :root[data-theme] .topnav-inner{height:60px}
+  :root[data-theme] .topnav-toggle{display:grid!important}
+  :root[data-theme] .topnav-menu,:root[data-theme] .topnav-menu-admin{display:none;position:absolute;top:100%;left:0;right:0;transform:none;flex-direction:column;align-items:stretch;gap:0;padding:8px 20px 16px;background:var(--t-surface);border-bottom:1px solid var(--t-line);box-shadow:0 12px 24px rgba(16,35,62,.08);max-height:calc(100vh - 60px);overflow-y:auto}
+  :root[data-theme] .topnav-menu.open{display:flex}
+  :root[data-theme] .topnav-link{height:auto;width:100%;justify-content:space-between;padding:13px 4px;font-size:16px;border-bottom:1px solid var(--t-line-soft)}
+  :root[data-theme] .topnav-link.active::after{display:none}
+  :root[data-theme] .topnav-link.active{color:var(--t-blue-text)}
+  :root[data-theme] .topnav-menu .topnav-dropdown{position:static;transform:none;box-shadow:none;border:0;border-radius:0;padding:4px 0 8px 12px;min-width:0}
+}
+@media(max-width:600px){
+  :root[data-theme] .topnav-inner{height:56px}
+  :root[data-theme] .topnav-brand-text small{display:none}
+}
+/* 상단 메뉴 안쪽 너비·여백을 본문(.content)과 똑같이 맞춘다 → 로고·아이콘이 본문 왼쪽·오른쪽 끝과 일직선 */
+@media(min-width:1600px){:root[data-theme] .topnav-inner{max-width:1480px;padding:0 48px}}
+@media(min-width:2000px){:root[data-theme] .topnav-inner{zoom:1.15;max-width:1530px;padding:0 48px}}
+@media(max-width:1080px){:root[data-theme] .topnav-inner{padding:0 22px}}
+@media(max-width:760px){:root[data-theme] .topnav-inner{padding:0 16px}}
+@media(prefers-reduced-motion:reduce){:root[data-theme] .topnav-chevron{transition:none}}
