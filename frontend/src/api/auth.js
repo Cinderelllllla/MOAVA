@@ -39,6 +39,7 @@ async function requestAuth(path, body) {
   try {
     response = await fetch(`/api/auth/${path}`, {
       method: 'POST',
+      credentials: path.startsWith('social/') ? 'include' : 'same-origin',
       headers: {
         'Content-Type': 'application/json'
       },

@@ -20,6 +20,7 @@ export default function SocialCallback() {
 
     const type = params.get('type');
     const token = params.get('token');
+    const reason = params.get('reason');
 
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -44,6 +45,7 @@ export default function SocialCallback() {
             '/api/auth/social/' + path,
             {
                 method: 'POST',
+                credentials: 'include',
                 headers: {
                     'Content-Type': 'application/json'
                 },
@@ -77,7 +79,7 @@ export default function SocialCallback() {
         );
 
         if (!token || type === 'error') {
-            setError('간편 로그인을 다시 시도해주세요.');
+            setError(reason || '간편 로그인을 다시 시도해주세요.');
             return;
         }
 

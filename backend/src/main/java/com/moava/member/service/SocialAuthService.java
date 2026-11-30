@@ -3,6 +3,8 @@ package com.moava.member.service;
 import java.util.Map;
 import java.util.Locale;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -15,6 +17,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @Service
 public class SocialAuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(SocialAuthService.class);
 
     private final Environment env;
     private final RestClient restClient;
@@ -135,7 +139,9 @@ public class SocialAuthService {
         params.add("grant_type", "authorization_code");
         params.add("client_id", p.clientId());
         params.add("client_secret", p.clientSecret());
-        params.add("redirect_uri", p.redirectUri());
+        if (!"naver".equalsIgnoreCase(provider)) {
+            params.add("redirect_uri", p.redirectUri());
+        }
         params.add("code", code);
 
         if ("naver".equalsIgnoreCase(provider)) {
@@ -157,21 +163,25 @@ public class SocialAuthService {
                 .body(Map.class);
 
             if (result == null ||
-                !(result.get("access_token") instanceof String token)
-                || token.isBlank()) {
+                    !(result.get("access_token") instanceof String token)
+                    || token.isBlank()) {
+                Object err = result != null ? result.get("error") : null;
+                Object desc = result != null ? result.get("error_description") : null;
+                log.warn("소셜 토큰 발급 실패 provider={} error={} description={}", provider, err, desc);
 
                 throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "토큰 발급에 실패했습니다."
+                        HttpStatus.UNAUTHORIZED,
+                        "토큰 발급에 실패했습니다."
                 );
             }
 
             return token;
 
         } catch (RestClientException e) {
+            log.warn("소셜 토큰 요청 통신 실패 provider={} type={}", provider, e.getClass().getSimpleName());
             throw new ResponseStatusException(
-                HttpStatus.BAD_GATEWAY,
-                "외부 인증 서버 연결에 실패했습니다."
+                    HttpStatus.BAD_GATEWAY,
+                    "외부 인증 서버 연결에 실패했습니다."
             );
         }
     }
@@ -220,6 +230,8 @@ public class SocialAuthService {
 
                 case "naver" -> {
                     if (!"00".equals(result.get("resultcode"))) {
+                        log.warn("네이버 회원정보 조회 실패 resultcode={} message={}",
+                                result.get("resultcode"), result.get("message"));
                         throw invalid();
                     }
 
@@ -255,9 +267,10 @@ public class SocialAuthService {
             return user;
 
         } catch (RestClientException e) {
+            log.warn("소셜 회원정보 조회 통신 실패 provider={} type={}", provider, e.getClass().getSimpleName());
             throw new ResponseStatusException(
-                HttpStatus.BAD_GATEWAY,
-                "소셜 회원정보 조회에 실패했습니다."
+                    HttpStatus.BAD_GATEWAY,
+                    "소셜 회원정보 조회에 실패했습니다."
             );
         }
     }
