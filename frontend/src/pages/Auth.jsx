@@ -226,10 +226,6 @@ export function Login() {
 
       <a
           href="/api/auth/social/kakao/authorize"
-          onClick={() => {
-            if (returnPath) sessionStorage.setItem('MOAVA_OAUTH_RETURN', returnPath);
-            else sessionStorage.removeItem('MOAVA_OAUTH_RETURN');
-          }}
           className="btn"
           style={{
               background: '#FEE500',
@@ -242,10 +238,6 @@ export function Login() {
 
       <a
           href="/api/auth/social/naver/authorize"
-          onClick={() => {
-            if (returnPath) sessionStorage.setItem('MOAVA_OAUTH_RETURN', returnPath);
-            else sessionStorage.removeItem('MOAVA_OAUTH_RETURN');
-          }}
           className="btn"
           style={{
               background: '#03C75A',
@@ -258,10 +250,6 @@ export function Login() {
 
       <a
           href="/api/auth/social/google/authorize"
-          onClick={() => {
-            if (returnPath) sessionStorage.setItem('MOAVA_OAUTH_RETURN', returnPath);
-            else sessionStorage.removeItem('MOAVA_OAUTH_RETURN');
-          }}
           className="btn"
           style={{
               background: '#FFFFFF',

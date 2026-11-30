@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { finishSocial } from '../api/auth';
 import { takeInviteReturnPath } from '../common/inviteReturn';
 import { encodeRegionForServer } from '../common/regions';
+import { Wordmark } from '../components/Icon';
 import RegionSelector from '../components/RegionSelector';
 import TermsAgreementModal from '../components/TermsAgreementModal';
 
@@ -246,7 +247,7 @@ export default function SocialCallback() {
             <div className="auth-card">
 
                 <div className="auth-brand">
-                    ☁ MOAVA
+                    <Wordmark size={46} />
                     <span>TOGETHER, BRIGHTER</span>
                 </div>
 

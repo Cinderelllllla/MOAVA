@@ -261,7 +261,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
   const mine = payouts.find(r => Number(r.memberId) === myMemberId && ['REQUESTED', 'CONSENT_PENDING'].includes(r.status));
   const myConfirmed = payouts.find(r => Number(r.memberId) === myMemberId && r.status === 'CONFIRMED');
   const isRecruiting = selectedGroup?.status === 'RECRUITING';
-  const isActiveGroup = !selectedGroup || selectedGroup.status === 'ACTIVE';
+  const isActiveGroup = selectedGroup?.status === 'ACTIVE';
   const maxOrderRound = selectedGroup?.currentMembers || selectedGroup?.maxMembers || 0;
 
   const [roundNo, setRoundNo] = useState(() => String(mine?.roundNo || 1));
@@ -848,7 +848,7 @@ export function GroupRulesCard({ groupId }) {
   }, [state.status]);
 
   const rules = state.data;
-  const dissolved = rules?.groupStatus === 'DISSOLVED';
+  const dissolved = rules?.groupStatus === 'DISSOLVED' || rules?.groupStatus === 'DISSOLVE_PENDING';
   const canEdit = !!rules?.leader && !dissolved;
   const titleBytes = G.utf8Bytes(form.rulesTitle);
   const titleTooLong = titleBytes > G.RULES_TITLE_MAX_BYTES;
@@ -935,9 +935,9 @@ export function GroupRulesCard({ groupId }) {
               {empty && <p className="muted mini">제목과 내용을 모두 입력해야 저장할 수 있어요.</p>}
             </form>
           ) : rules.leader && dissolved ? (
-            <p className="muted mini" style={{ marginTop: 12 }}>해산된 모임이라 규칙을 수정할 수 없어요.</p>
+              <p className="muted mini" style={{ marginTop: 12 }}>해산 진행 중이거나 해산된 모임이라 규칙을 수정할 수 없어요.</p>
           ) : (
-            <p className="muted mini" style={{ marginTop: 12 }}>운영 규칙은 모임장만 수정할 수 있어요.</p>
+              <p className="muted mini" style={{ marginTop: 12 }}>운영 규칙은 모임장만 수정할 수 있어요.</p>
           )}
         </>}
       </LoadState>

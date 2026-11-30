@@ -102,6 +102,12 @@ public class FinanceProfileService {
         return getProfile(memberId);
     }
 
+    /**
+     * AI 분석 이용 동의 여부 확인.
+     * - FINANCE_PROFILE.CONSENT_YN = 'Y' 필수
+     * - MEMBER_CONSENT 이력이 있는 회원은 CREDIT_AI_PROFI 동의가 필수이며,
+     *   이력이 0건인 레거시/시드 계정은 프로필 동의만으로 하위 호환한다.
+     */
     @Transactional(readOnly = true)
     public boolean hasAnalysisConsent(long memberId) {
         FinanceProfileRow row = mapper.selectProfile(memberId);
@@ -164,7 +170,11 @@ public class FinanceProfileService {
 
             if (notificationService != null && previous != null
                     && tierSeverity(tier) > tierSeverity(previous.tier())) {
-                notificationService.notifyMember(memberId, NotifType.RISK_UP, memberId, Map.of());
+                try {
+                    notificationService.notifyMember(memberId, NotifType.RISK_UP, memberId, Map.of());
+                } catch (Exception ne) {
+                    log.warn("RISK_UP 알림 발송 실패 memberId={} cause={}", memberId, ne.getMessage());
+                }
             }
         } catch (Exception e) {
             // RISK_SCORE 저장 실패가 AI 분석 응답 자체를 막지 않도록 경고만 남김
