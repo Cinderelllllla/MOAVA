@@ -159,9 +159,7 @@ export default function SupportReportPage() {
         kicker="CUSTOMER CENTER"
         title="고객센터 · 자금 안전 신고"
         sub="계좌 변경 의심, 자금 유용 의심, 거래 증빙 불일치 등 안전 관련 신고를 접수하고 처리 상태를 확인합니다."
-      >
-        <button type="button" className="btn soft" onClick={reload}>새로고침</button>
-      </PageHead>
+      />
 
       {/* 필수 법적·안전 안내 배너 */}
       <Card>

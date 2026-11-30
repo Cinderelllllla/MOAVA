@@ -1,28 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { finishSocial } from '../api/auth';
+import { takeInviteReturnPath } from '../common/inviteReturn';
 import { encodeRegionForServer } from '../common/regions';
 import RegionSelector from '../components/RegionSelector';
 import TermsAgreementModal from '../components/TermsAgreementModal';
-
-const OAUTH_RETURN_KEY = 'MOAVA_OAUTH_RETURN';
-
-// Auth.jsx 가 소셜 로그인 직전에 저장한 복귀 경로(초대 링크 등)를 1회 소비한다.
-// 내부 상대경로('/...')만 허용해 오픈 리다이렉트를 막는다.
-function consumeReturnPath() {
-    let path = null;
-    try {
-        path = sessionStorage.getItem(OAUTH_RETURN_KEY);
-        sessionStorage.removeItem(OAUTH_RETURN_KEY);
-    } catch {
-        return '/dashboard';
-    }
-    if (path && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/\\')
-        && !path.startsWith('/login') && !path.startsWith('/auth/')) {
-        return path;
-    }
-    return '/dashboard';
-}
 
 export default function SocialCallback() {
 
@@ -107,7 +89,7 @@ export default function SocialCallback() {
                 loginCode: token
             })
             .then(() => {
-                navigate(consumeReturnPath(), {
+                navigate(takeInviteReturnPath() || '/dashboard', {
                     replace: true
                 });
             })
@@ -241,7 +223,7 @@ export default function SocialCallback() {
             });
 
             setTermsOpen(false);
-            navigate(consumeReturnPath(), {
+            navigate(takeInviteReturnPath() || '/dashboard', {
                 replace: true
             });
 
