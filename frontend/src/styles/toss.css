@@ -687,3 +687,12 @@
 :root[data-theme] .risk-badge.stable{background:var(--t-green-pale);color:var(--t-green-text)}
 :root[data-theme] .risk-badge.caution{background:var(--t-orange-pale);color:var(--t-orange-text)}
 :root[data-theme] .risk-badge.risk{background:var(--t-red-pale);color:var(--t-red-text)}
+
+/* ---------- 알림함: 안 읽은 알림은 연한 파란 배경, 읽은 알림은 흰 배경·회색 글자 ----------
+   세로줄·NEW 강조 없이 배경색으로만 구분한다. 카드 전체를 투명하게 하지 않고 글자색으로만 흐리게 한다
+   (예전 themes.css 의 .notice-read{opacity:.72} 는 글자 대비가 너무 낮아져서 끈다). 색은 모두 테마 변수라 밝음·어두움 공통 */
+:root[data-theme] .notice-row:not(.notice-read){background:var(--t-blue-pale)!important}
+:root[data-theme] .notice-row:not(.notice-read) .item-head b{color:var(--t-text);font-weight:700}
+:root[data-theme] .notice-row:not(.notice-read)>p{color:var(--t-text3)!important}
+:root[data-theme] .notice-row.notice-read{opacity:1;background:var(--t-surface)!important;border-color:var(--t-line)!important}
+:root[data-theme] .notice-row.notice-read .item-head b{color:var(--t-text3);font-weight:600}
