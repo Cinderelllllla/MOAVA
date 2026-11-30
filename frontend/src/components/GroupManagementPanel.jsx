@@ -12,7 +12,8 @@ import {
 
 import { useSearchParams } from 'react-router-dom';
 import { groups } from '../api';
-import { askText } from './PromptDialog';
+import { useApp } from '../common/store';
+import { askText, askConfirm } from './PromptDialog';
 
 export default function GroupManagementPanel({
   g,
@@ -30,6 +31,8 @@ export default function GroupManagementPanel({
 
 function GroupManagement({ g, onReload }) {
   const [params] = useSearchParams();
+  // 완료·오류 안내는 다른 화면처럼 아래 토스트로 한 줄 띄운다 (브라우저 alert 대신, MOA-105)
+  const { toast } = useApp();
 
   const groupId = g.groupId;
   const isOwner = g.role === 'OWNER';
@@ -77,7 +80,7 @@ function GroupManagement({ g, onReload }) {
   const handleIssueJoinCode = async () => {
     if (!isOwner || !isPrivate || issuing) return;
 
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       '인증코드를 발급하시겠어요?\n\n' +
       '기존 인증코드가 있다면 무효화되고 새 코드가 발급됩니다.'
     );
@@ -121,7 +124,7 @@ function GroupManagement({ g, onReload }) {
       !Number.isSafeInteger(Number(groupId)) ||
       Number(groupId) <= 0
     ) {
-      window.alert('올바르지 않은 모임 ID입니다.');
+      toast('올바르지 않은 모임 ID예요.');
       return;
     }
 
@@ -152,10 +155,7 @@ function GroupManagement({ g, onReload }) {
           inviteUrl.toString()
         );
 
-        window.alert(
-          '초대 링크를 복사했어요!\n' +
-          '인증코드는 별도로 전달해 주세요.'
-        );
+        toast('초대 링크를 복사했어요. 인증코드는 따로 전달해 주세요.');
 
       } catch {
         await askText({
@@ -166,10 +166,7 @@ function GroupManagement({ g, onReload }) {
       }
 
     } catch (error) {
-      window.alert(
-        error?.message ||
-        '초대 링크를 가져오지 못했어요.'
-      );
+      toast(error?.message || '초대 링크를 가져오지 못했어요.');
 
     } finally {
       setCopying(false);
@@ -362,7 +359,7 @@ function GroupManagement({ g, onReload }) {
       request.memberName ||
       `회원 #${request.memberId}`;
 
-    if (!window.confirm(
+    if (!await askConfirm(
       `${displayName}님의 가입 신청을 ${actionLabel}하시겠어요?`
     )) {
       return;
@@ -417,14 +414,9 @@ function GroupManagement({ g, onReload }) {
       }
 
       if (refreshFailed) {
-        window.alert(
-          `가입 신청 ${actionLabel}은 완료됐지만, ` +
-          '일부 목록을 새로고침하지 못했어요.'
-        );
+        toast(`가입 신청 ${actionLabel}은 완료됐지만, 일부 목록을 새로고침하지 못했어요.`);
       } else {
-        window.alert(
-          `가입 신청 ${actionLabel} 처리가 완료됐어요.`
-        );
+        toast(`가입 신청 ${actionLabel} 처리가 완료됐어요.`);
       }
 
     } finally {
@@ -447,7 +439,7 @@ function GroupManagement({ g, onReload }) {
       return;
     }
 
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       `현재 ${currentMembersCount}/${maxMembersCount}명으로 모집을 마감하고 모임 운영을 시작할까요?\n\n` +
       '• 대기 중인 가입 신청은 자동으로 거절됩니다.\n' +
       '• 마감 후 월 납입 증빙 등록·승인 및 수령 순서 확정을 진행할 수 있습니다.'
@@ -479,11 +471,9 @@ function GroupManagement({ g, onReload }) {
 
       const rejectedCount = Number(result?.rejectedPendingCount || 0);
       const suffix = rejectedCount > 0
-        ? `\n(대기 중이던 가입 신청 ${rejectedCount}건은 자동 거절되었습니다.)`
+        ? ` (대기 중이던 가입 신청 ${rejectedCount}건은 자동 거절됐어요.)`
         : '';
-      window.alert(
-        (result?.message || '모집을 마감하고 모임 운영을 시작했어요.') + suffix
-      );
+      toast((result?.message || '모집을 마감하고 모임 운영을 시작했어요.') + suffix);
     } catch (error) {
       setCloseError(
         error?.message ||
@@ -506,14 +496,7 @@ function GroupManagement({ g, onReload }) {
       className="policy-panel"
       style={{ marginTop: 16 }}
     >
-      <div className="item-head">
-        <h3>모임장 관리 기능</h3>
-
-        <span className="pill">
-          모임장 전용
-        </span>
-      </div>
-
+      {/* '모임장 관리 기능' 제목은 바깥 '운영 관리 · 모임장만'과 겹쳐 뺐다 (MOA-105) */}
       <div className="actions">
 
         {/* 모집 마감 (운영 시작) */}

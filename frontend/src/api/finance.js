@@ -36,7 +36,6 @@ export function getPolicy() {
   }
   return policy;
 }
-export const riskCoef = () => (RISK[db.finance.risk] || RISK['주의']).coef;
 const financeProfileKey = f => ['income', 'fixed', 'variable', 'saving', 'reserve'].map(k => Number(f[k])).join(':');
 export const getMlAssessment = () => {
   const assessment = db.finance.mlAssessment;
@@ -82,14 +81,6 @@ export function noRecommendReason(a) {
     : `매달 남는 돈 ${Number(a.free).toLocaleString('ko-KR')}만 원에 안전계수를 적용하면 최소 납입 단위(${unit}만 원)보다 적어요.`;
 }
 
-/** 참고용(화면에서 사용하지 않음): ML 결과 없이 정책식으로 계산하던 예전 방식
- *  추천액 = min((월수입−지출−저축−비상금)×안전계수, 월수입×12%), 5만 원 단위 내림 */
-export function policyAffordability() {
-  const f = db.finance;
-  const free = f.income - f.fixed - f.variable - f.saving - f.reserve;
-  const cap = f.income * INCOME_CAP_RATIO;
-  return { free, rec: Math.max(0, Math.floor(Math.min(Math.max(0, free) * riskCoef(), cap) / AMOUNT_UNIT_MANWON) * AMOUNT_UNIT_MANWON), capped: Math.max(0, free) * riskCoef() > cap };
-}
 export const payoutShift = (amount, n, r, rate) => (r - (n + 1) / 2) * amount * n * (rate / 100) / n;
 
 /** F14 시중 정기적금 세전 단리 만기 예상액 계산 (단위: 만 원) */
@@ -235,8 +226,6 @@ export function getMonthlyState() {
   }
   return monthly;
 }
-/** 월별 기록 [{ month:'11월', yearMonth, label, income, expense }] (만 원). 불러오는 중·실패면 빈 배열 */
-export const getMonthly = () => getMonthlyState().items;
 /** F07 지출 기본값 제안 · F06 평균 지출 비교(MOA-94). income 은 화면 단위(만 원).
  *  로그인 상태이고 서버가 available=true 를 줄 때만
  *  { decile, consumption, nonconsumption, total(가계지출 = 소비 + 비소비, 만 원), baseYm }, 아니면 null.
@@ -340,7 +329,6 @@ export async function refreshFinanceProfile() {
 
 export const getJourneyStep = () => db.journey.step;
 
-export async function setRisk(v) { if (!RISK[v]) fail('알 수 없는 등급'); db.finance.risk = v; save(); }
 export async function saveFinance(values) {
   const parsed = {};
   for (const k of ['income', 'fixed', 'variable', 'saving', 'reserve', 'goal']) {

@@ -21,6 +21,7 @@ import {
   fetchAccountChangeConsents,
   submitAccountChangeConsent
 } from '../api/groupAccountChanges';
+import { askConfirm } from './PromptDialog';
 
 // ================================================
 // 유효성 검사
@@ -242,7 +243,7 @@ function GroupAccountConsentContent({ groupId }) {
 
     const isAgree = agreedYn === 'Y';
 
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       isAgree
         ? (
           '계좌 변경에 동의하시겠어요?\n\n' +

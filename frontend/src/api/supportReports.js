@@ -19,14 +19,6 @@ export const REPORT_STATUSES = [
   { code: 'REJECTED', label: '반려' },
 ];
 
-export const REPORT_STATUS_LABEL_MAP = Object.fromEntries(
-  REPORT_STATUSES.map(item => [item.code, item.label])
-);
-
-export const REPORT_CATEGORY_LABEL_MAP = Object.fromEntries(
-  REPORT_CATEGORIES.map(item => [item.code, item.label])
-);
-
 /** S15 회원: 신고 대상 모임 선택 목록 조회 */
 export async function fetchMyReportGroups() {
   const data = await apiFetch('/api/v1/support/reports/groups', { method: 'GET' });
@@ -62,15 +54,6 @@ export async function fetchMySupportReports() {
     totalCount: Number(data?.totalCount ?? 0),
     guidanceNotice: data?.guidanceNotice || DEFAULT_GUIDANCE_NOTICE,
   };
-}
-
-/** S15/A08 신고 단건 상세 조회 */
-export async function fetchSupportReportDetail(reportId) {
-  const id = Number(reportId);
-  if (!Number.isSafeInteger(id) || id <= 0) {
-    throw new Error('올바른 신고 번호를 확인해 주세요.');
-  }
-  return apiFetch(`/api/v1/support/reports/${id}`, { method: 'GET' });
 }
 
 /** A08 관리자: 전체 신고 목록 + 상태 필터 조회 */

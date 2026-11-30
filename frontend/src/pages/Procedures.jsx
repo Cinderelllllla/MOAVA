@@ -16,7 +16,7 @@ import { PageHead, Card, Flow, Select, Input, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
 import { formatKrw } from '../common/format';
 import LeaderTransferPanel from '../components/LeaderTransferPanel';
-import { askText } from '../components/PromptDialog';
+import { askText, askConfirm } from '../components/PromptDialog';
 
 const REASON_LABELS = {
   ECONOMIC: '경제적 사정',
@@ -275,7 +275,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
   }, [mine?.payoutRequestId, mine?.roundNo, mine?.reason]);
 
   const submit = async () => {
-    if (mine && !confirm('기존 수령 순서 신청을 새 내용으로 수정할까요?')) return;
+    if (mine && !await askConfirm('기존 수령 순서 신청을 새 내용으로 수정할까요?')) return;
     const r = await run(
       () => P.requestPayoutOrder(groupId, { roundNo: Number(roundNo), reason }),
       res => res?.message || '수령 순서 신청이 반영되었어요.'
@@ -432,7 +432,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
                     </button>
                     <button
                       className="btn small danger"
-                      onClick={() => confirm('거부하면 이 신청이 반려(재조정) 상태로 전환됩니다. 거부하시겠습니까?')
+                      onClick={async () => await askConfirm('거부하면 이 신청이 반려(재조정) 상태로 전환됩니다. 거부하시겠습니까?')
                         && run(
                           () => P.submitPayoutConsent(groupId, rid, 'N'),
                           res => res?.message || '거부 의사를 기록했어요.'
@@ -493,7 +493,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
 
   const applyWithdrawal = async () => {
     if (!detail.trim() || normalWithdrawBlocked) return;
-    if (!confirm('탈퇴 신청 내용을 다시 확인해 주세요. 신청하시겠습니까?')) return;
+    if (!await askConfirm('탈퇴 신청 내용을 다시 확인해 주세요. 신청하시겠습니까?')) return;
     const r = await run(
       () => P.requestWithdrawal(groupId, {
         reasonType,
@@ -673,7 +673,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
                     </button>
                     <button
                       className="btn small danger"
-                      onClick={() => confirm('정산안을 거부하면 재협의(반려) 상태로 전환됩니다. 거부하시겠습니까?')
+                      onClick={async () => await askConfirm('정산안을 거부하면 재협의(반려) 상태로 전환됩니다. 거부하시겠습니까?')
                         && run(
                           () => P.submitWithdrawalConsent(groupId, wid, 'N'),
                           res => res?.message || '정산안 거부를 기록했어요.'
@@ -687,7 +687,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
                 {isOwner && w.status === 'CONSENT_PENDING' && (
                   <button
                     className="btn small primary"
-                    onClick={() => confirm(`정산(${formatKrw(w.settlementAmount)}) 완료 및 전원 동의를 확인했나요? 실제 송금은 이루어지지 않습니다.`)
+                    onClick={async () => await askConfirm(`정산(${formatKrw(w.settlementAmount)}) 완료 및 전원 동의를 확인했나요? 실제 송금은 이루어지지 않습니다.`)
                       && run(
                         () => P.approveWithdrawal(groupId, wid),
                         res => res?.message || '탈퇴를 최종 승인했어요.'
@@ -754,7 +754,7 @@ function DissolveTab({ groupId, isOwner, dissolution, onChanged }) {
 
   const apply = async () => {
     if (!reason.trim()) return;
-    if (!confirm('계모임 해산 신청을 접수할까요? 관리자 검토 및 승인 후 해산이 완료됩니다.')) return;
+    if (!await askConfirm('계모임 해산 신청을 접수할까요? 관리자 검토 및 승인 후 해산이 완료됩니다.')) return;
     const r = await run(
       () => P.requestDissolution(groupId, reason.trim()),
       res => res?.message || '해산 신청을 접수했어요.'
@@ -989,7 +989,7 @@ export function WarningCard({ groupId, leader, dissolved }) {
     const message = isWarn
         ? `${form.memberName}님에게 경고를 등록할까요? 경고는 모임별 최대 2회이며 취소할 수 없어요.`
         : `${form.memberName}님을 강제 탈퇴시킬까요?\n본인 소명과 정산 내용을 먼저 확인했는지 다시 확인해 주세요. 탈퇴 후에는 같은 모임에 다시 가입할 수 없어요.`;
-    if (!confirm(message)) return;
+    if (!await askConfirm(message)) return;
 
     setBusy(true);
     const r = await run(

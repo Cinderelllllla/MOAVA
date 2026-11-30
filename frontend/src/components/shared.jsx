@@ -1,8 +1,8 @@
-/* 여러 화면이 함께 쓰는 컴포넌트: BarChart · GroupCard · GroupInfo · InlineSimulator · RiskPanel · ProofAttachment · GroupSelect */
+/* 여러 화면이 함께 쓰는 컴포넌트: BarChart · LoadState · GroupCard · GroupInfo · InlineSimulator · RecommendCalc · Risk* · ProofAttachment */
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
-import { finance, groups, joined, leader, activeJoined, db } from '../api';
+import { finance, groups, joined, leader } from '../api';
 import { won, krw, signed } from '../common/format';
 import { Empty } from './ui';
 import Icon from './Icon';
@@ -160,19 +160,6 @@ export function InlineSimulator({ g, onClose }) {
     <p className="muted mini">수령 순서에 따른 가상 보정 계산이며 실제 이자나 지급액이 아닙니다.</p><div className="actions"><button type="button" className="btn soft" onClick={onClose}>← 모임 상세로 돌아가기</button></div></div>;
 }
 
-/** 연체 위험 등급 패널. AI 분석 결과가 있을 때만 등급·추천액을 보여 주고, 없으면 분석 안내만 한다(가정 등급을 쓰지 않음). */
-export function RiskPanel({ compact }) {
-  const nav = useNavigate();
-  const assessment = finance.getMlAssessment(), a = finance.affordability();
-  const cap = Math.round(finance.getPolicy().incomeCapRatio * 100);   // 상한 적용 안내용(%) — ML 서버 값 기준
-  return <div className="policy-panel" style={{ marginTop: 0 }}><h3>연체 위험 등급 {assessment && <span className="policy-tag">AI 분석</span>}</h3>
-    {assessment ? <><p className="muted mini">위험 등급 <RiskBadge risk={assessment.risk} />{assessment.risk.safety_factor != null && <> · 안전계수 {assessment.risk.safety_factor}</>}</p>
-      {!assessment.fallback && <p className="muted mini">입력하신 신용 답변 기준 · 교육용 모델 (실제 신용평가가 아니에요)</p>}</>
-      : <><p className="muted mini">아직 분석 결과가 없어요. 맞춤 추천에서 금융정보를 입력하고 이용에 동의하면 AI가 위험 등급과 추천 납입액을 계산해 드려요.</p><div className="actions"><button type="button" className="btn small soft" onClick={() => nav('/journey')}>맞춤 추천 시작 →</button></div></>}
-    {!compact && assessment && a && <p className="info mini" style={{ marginTop: 12 }}>추천 월 납입액 <b>{a.rec > 0 ? won(a.rec) : '추천 없음'}</b>{a.rec <= 0 ? ` · ${finance.noRecommendReason(a)}` : ''}{a.capped && a.rec > 0 ? ` · 월수입 ${cap}% 상한 적용` : ''}</p>}
-    {!compact && assessment && a && a.free > 0 && <RecommendCalc free={a.free} k={assessment.risk.safety_factor} rec={a.rec} />}</div>;
-}
-
 const manwon1 = v => `${Math.round(v * 10) / 10}만 원`;   // 소수 첫째 자리까지 (예: 47.3만 원)
 /** 추천 납입액 계산 과정: min(남는 돈 × 안전계수, 월수입 × 상한) → 절사 단위로 내림 */
 export function RecommendCalc({ free, k, rec }) {
@@ -260,8 +247,3 @@ export function FinanceAssessmentStatus({ status, error, retry }) {
 
 export const ProofAttachment = ({ data }) => String(data || '').startsWith('data:application/pdf') ? <a className="pdf-proof-link" href={data} target="_blank" rel="noopener noreferrer" download="MOAVA_거래증빙.pdf"><Icon name="file" size={16} />PDF 증빙 보기 · 저장</a> : <img className="upload-preview" src={data} alt="거래 증빙 이미지" />;
 
-/** 운영 대상 모임: ui.selected가 참여 중 모임이면 그것, 아니면 첫 참여 모임 */
-export function useOpGroup() { const { ui, setUi } = useApp(); const g = groups.getGroup(ui.selected); const op = g && activeJoined(g) ? g : db.groups.find(activeJoined) || null; return [op, id => setUi({ selected: Number(id) })]; }
-export function GroupSelect({ value, onChange }) {
-  return <div className="field" style={{ maxWidth: 420 }}><label>운영할 계모임</label><select value={value || ''} onChange={e => onChange(e.target.value)}>{groups.myGroups().map(g => <option key={g.id} value={g.id}>{g.title}{leader(g) ? ' · 모임장' : ''}</option>)}</select></div>;
-}

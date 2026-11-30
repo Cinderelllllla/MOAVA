@@ -3,7 +3,7 @@
    모임 홈(내 계모임 목록) — 모임을 고르면 모임 상세(/operations)로 이동
 */
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 
 import {
   useNavigate,

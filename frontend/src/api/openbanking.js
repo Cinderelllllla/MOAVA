@@ -6,64 +6,10 @@ import { apiFetch } from './client';
 const CODEF_BASE = '/api/openbanking/codef';
 const ACCOUNTS_BASE = '/api/openbanking/accounts';
 
-/** 브라우저 File 객체를 CODEF 전송용 순수 Base64 문자열로 변환 */
-export function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    if (!file) {
-      resolve('');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = String(reader.result || '');
-      const commaIdx = result.indexOf(',');
-      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
-    };
-    reader.onerror = () => reject(new Error('인증서 파일을 읽지 못했어요. 다시 선택해 주세요.'));
-    reader.readAsDataURL(file);
-  });
-}
-
 // ==================== 1. CODEF 실계좌인증 API ====================
 
 export async function fetchSupportedBanks() {
   return apiFetch(`${CODEF_BASE}/banks`, { method: 'GET', cache: 'no-store' });
-}
-
-export async function fetchCodefConnections() {
-  return apiFetch(`${CODEF_BASE}/connections`, { method: 'GET', cache: 'no-store' });
-}
-
-export async function connectBank(payload) {
-  return apiFetch(`${CODEF_BASE}/connect`, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-    cache: 'no-store',
-  });
-}
-
-export async function fetchCodefAccounts(payload) {
-  return apiFetch(`${CODEF_BASE}/accounts`, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-    cache: 'no-store',
-  });
-}
-
-export async function verifyRealAccount(payload) {
-  return apiFetch(`${CODEF_BASE}/verify-account`, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-    cache: 'no-store',
-  });
-}
-
-export async function fetchCodefTransactions(payload) {
-  return apiFetch(`${CODEF_BASE}/transactions`, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-    cache: 'no-store',
-  });
 }
 
 export async function disconnectBank(organization) {
@@ -77,10 +23,6 @@ export async function disconnectBank(organization) {
 
 export async function fetchOverview() {
   return apiFetch(`${ACCOUNTS_BASE}/overview`, { method: 'GET', cache: 'no-store' });
-}
-
-export async function fetchMyAccounts() {
-  return apiFetch(ACCOUNTS_BASE, { method: 'GET', cache: 'no-store' });
 }
 
 export async function syncFromCodef(payload) {
@@ -134,10 +76,6 @@ export async function transferToLeader(payload) {
     body: JSON.stringify(payload),
     cache: 'no-store',
   });
-}
-
-export async function fetchLeaderTargets() {
-  return apiFetch(`${ACCOUNTS_BASE}/leader-targets`, { method: 'GET', cache: 'no-store' });
 }
 
 // ==================== 3. 간편 은행 연결 · 가상은행 1원 인증(4자리) API ====================

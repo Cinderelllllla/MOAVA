@@ -8,6 +8,7 @@ import { ThemeSwitcher } from '../components/Shell';
 import { notifyNotificationsChanged, isInternalLink } from '../common/notificationEvents';
 import RegionSelector from '../components/RegionSelector';
 import { parseRegionFromServer } from '../common/regions';
+import { askConfirm } from '../components/PromptDialog';
 
 /* ---- 알림 (F35) — 서버 알림함 API(/api/v1/notifications) 연동 ----
  * 안 읽은 알림(read=N)과 읽은 알림(read=Y)을 서버에서 따로 받아 온다.
@@ -181,7 +182,7 @@ export function Notifications() {
 
 /* ---- 내 정보 (F03 F04) ---- */
 export function Account() {
-  const { user, run } = useApp();
+  const { user, run, toast } = useApp();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -239,10 +240,10 @@ export function Account() {
   const handleWithdraw = async () => {
     if (withdrawing) return;
     if (!isSocialOnly && !password.trim()) {
-      alert('탈퇴를 위해 비밀번호를 입력해주세요.');
+      toast('탈퇴하려면 비밀번호를 입력해 주세요.');
       return;
     }
-    const confirmed = window.confirm('정말 회원 탈퇴를 진행하시겠습니까?');
+    const confirmed = await askConfirm('정말 회원 탈퇴할까요?\n\n탈퇴하면 되돌릴 수 없어요.', { confirmText: '탈퇴' });
     if (!confirmed) return;
 
     setWithdrawing(true);

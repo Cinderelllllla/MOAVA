@@ -1,12 +1,5 @@
 /* F22 F23 F24 F26 — 납입 증빙(승인·보완 요청·재제출), 참조번호, 미납 감지, 채팅 */
-import * as D from './mock/db';
 import { apiFetch, apiFetchBlob, toUploadFile } from './client';
-const { db, save, fail } = D;
-
-/* 아래 3개는 목업 증빙(관리자·운영 홈 목업 화면용). 서버 증빙은 fetchProofsFromServer 를 쓴다. */
-export const listProofs = groupId => db.proofs.filter(x => x.groupId === groupId);
-export const allProofs = () => db.proofs;
-export const overdueCases = () => db.overdueCases;
 
 const STATUS_FROM_BE = {
   PENDING: '확인 대기',
@@ -101,31 +94,3 @@ export async function fetchPaymentStatusFromServer(groupId, payMonth) {
   return apiFetch(`/api/v1/groups/${groupId}/payments${query}`, { method: 'GET' });
 }
 
-/* ---- 채팅 (F34) & 미납 자동 감지 — 서버 API 없음, 목업 ---- */
-export const messages = (groupId) => db.messages.filter((x) => x.groupId === groupId);
-export async function sendChat(groupId, text) {
-  const g = D.group(groupId);
-  if (!text?.trim() || !D.joined(g)) fail('전송할 수 없습니다.');
-  if (g.restrictions?.[D.me()]) fail('미납 제재로 채팅 전송이 제한되었습니다.');
-  db.messages.push({ id: D.uid(), groupId, memberId: D.me(), text: text.trim(), time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) });
-  save();
-}
-
-export async function detectOverdue() {
-  const now = new Date(), period = D.currentPeriod();
-  let added = 0;
-  db.groups.filter((g) => !D.isEnded(g) && g.members.length > 1).forEach((g) => {
-    const due = new Date(now.getFullYear(), now.getMonth(), Math.min(g.payDay || 5, 28)), days = Math.floor((now - due) / 86400000);
-    if (days < 5) return;
-    g.members.forEach((id) => {
-      if (D.paidThisPeriod(g, id, period) || db.overdueCases.some((c) => c.groupId === g.id && c.memberId === id && c.period === period)) return;
-      db.overdueCases.push({ id: D.uid(), groupId: g.id, memberId: id, period, days, detectedAt: D.nowText(), status: 'DETECTED', actions: [] });
-      added++;
-    });
-  });
-  if (added) {
-    D.noticeAdmin('미납 5일차 감지', `${added}건의 미납이 감지되었습니다. 미납 관리에서 조치해 주세요.`);
-    save();
-  }
-  return added;
-}

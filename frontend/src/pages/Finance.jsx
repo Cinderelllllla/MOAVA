@@ -7,6 +7,7 @@ import { finance } from '../api';
 import { PageHead, Card, Input, Select } from '../components/ui';
 import { BarChart, FallbackNotice, FinanceAssessmentStatus, LoadState, MonthlyChart, RecommendCalc, RiskBadge, RiskExplanation } from '../components/shared';
 import { won } from '../common/format';
+import { askConfirm } from '../components/PromptDialog';
 
 export function Finance() {
   const mlAssessment = useMlFinanceAssessment();
@@ -97,7 +98,7 @@ export function FinanceMonthly() {
     <div className="section"><Card><h2>저장된 월별 데이터</h2>
       <LoadState status={monthly.status} error={monthly.error} onRetry={() => finance.refreshMonthly().catch(() => {})} loadingText="월별 기록을 불러오는 중이에요.">
         <BarChart data={monthly.items} />
-        {monthly.items.length > 0 && <div className="tablewrap"><table><thead><tr><th>월</th><th>수입</th><th>지출</th><th>잔여</th><th>관리</th></tr></thead><tbody>{monthly.items.map(x => <tr key={x.yearMonth}><td>{x.label}</td><td>{won(x.income)}</td><td>{won(x.expense)}</td><td>{won(x.income - x.expense)}</td><td><button className="btn small danger" onClick={() => confirm(`${x.label} 데이터를 삭제할까요?`) && run(() => finance.removeMonth(x.yearMonth), `${x.label} 데이터를 삭제했어요.`)}>삭제</button></td></tr>)}</tbody></table></div>}
+        {monthly.items.length > 0 && <div className="tablewrap"><table><thead><tr><th>월</th><th>수입</th><th>지출</th><th>잔여</th><th>관리</th></tr></thead><tbody>{monthly.items.map(x => <tr key={x.yearMonth}><td>{x.label}</td><td>{won(x.income)}</td><td>{won(x.expense)}</td><td>{won(x.income - x.expense)}</td><td><button className="btn small danger" onClick={async () => await askConfirm(`${x.label} 데이터를 삭제할까요?`) && run(() => finance.removeMonth(x.yearMonth), `${x.label} 데이터를 삭제했어요.`)}>삭제</button></td></tr>)}</tbody></table></div>}
       </LoadState></Card></div></>;
 }
 
