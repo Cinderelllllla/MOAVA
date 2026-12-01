@@ -461,12 +461,13 @@ COMMENT ON COLUMN GYE_ACCOUNT.ACCOUNT_STATUS IS 'PENDING(변경 검토 중) / CU
 COMMENT ON COLUMN GYE_ACCOUNT.REQUESTED_AT IS '변경 신청 시각 (PENDING 생성 시)';
 COMMENT ON COLUMN GYE_ACCOUNT.CONFIRMED_AT IS '변경 확정 시각 (전원 동의 + 소유 확인 후)';
 
--- LEADER_TRANSFER_REQUEST: 모임장 권한 승계 요청. 승계 대상 회원 수락 + 회원 전원 동의(CONSENT type=TRANSFER) 후 확정
+-- LEADER_TRANSFER_REQUEST: 모임장 권한 및 계좌 승계. 대상 계좌 선택 + 회원 전원 동의 후 확정
 CREATE TABLE LEADER_TRANSFER_REQUEST (
                                          TRANSFER_ID            NUMBER(10)     NOT NULL,
                                          GROUP_ID               NUMBER(10)     NOT NULL,
                                          FROM_MEMBER_ID         NUMBER(10)     NOT NULL,
                                          TO_MEMBER_ID           NUMBER(10)     NOT NULL,
+                                         TO_FINTECH_USE_NUM     VARCHAR2(24),
                                          ACCEPTED_YN            CHAR(1)        DEFAULT 'N' NOT NULL,
                                          ACCEPTED_AT            DATE,
                                          STATUS                 VARCHAR2(10)   DEFAULT 'PENDING' NOT NULL,
@@ -476,7 +477,8 @@ CREATE TABLE LEADER_TRANSFER_REQUEST (
                                          CONSTRAINT CK_LEADER_TRANSFER_REQUEST_1 CHECK (ACCEPTED_YN IN ('Y','N')),
                                          CONSTRAINT CK_LEADER_TRANSFER_REQUEST_2 CHECK (STATUS IN ('PENDING','CONFIRMED','CANCELLED'))
 );
-COMMENT ON TABLE LEADER_TRANSFER_REQUEST IS '모임장 권한 승계 요청. 승계 대상 회원 수락 + 회원 전원 동의(CONSENT type=TRANSFER) 후 확정';
+COMMENT ON TABLE LEADER_TRANSFER_REQUEST IS '모임장 권한 및 계좌 승계 요청. 대상 회원이 본인 계좌를 선택하고 회원 전원 동의(CONSENT type=TRANSFER) 후 확정';
+COMMENT ON COLUMN LEADER_TRANSFER_REQUEST.TO_FINTECH_USE_NUM IS '승계 대상자가 선택한 본인 소유 모의 계좌 핀테크 이용번호';
 COMMENT ON COLUMN LEADER_TRANSFER_REQUEST.GROUP_ID IS '모임';
 COMMENT ON COLUMN LEADER_TRANSFER_REQUEST.FROM_MEMBER_ID IS '현재 모임장';
 COMMENT ON COLUMN LEADER_TRANSFER_REQUEST.TO_MEMBER_ID IS '승계 대상 회원 (해당 모임 ACTIVE 구성원, 모임장이 지정)';

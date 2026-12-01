@@ -31,6 +31,15 @@ public interface GroupAccountTransferExecutionMapper {
             @Param("counterpartyFinNum") String counterpartyFinNum
     );
 
+    int insertLeaderTransferRecord(
+            @Param("bankTranId") String bankTranId,
+            @Param("fintechUseNum") String fintechUseNum,
+            @Param("inoutType") String inoutType,
+            @Param("amount") BigDecimal amount,
+            @Param("afterBalance") BigDecimal afterBalance,
+            @Param("counterpartyFinNum") String counterpartyFinNum
+    );
+
     // 기존 대표 계좌 종료
     int retireCurrentAccount(
             @Param("groupId") Long groupId,
@@ -41,5 +50,10 @@ public interface GroupAccountTransferExecutionMapper {
     int activatePendingAccount(
             @Param("groupId") Long groupId,
             @Param("accountId") Long accountId
+    );
+
+    int markTransferAccountAsLeader(
+            @Param("fintechUseNum") String fintechUseNum,
+            @Param("userSeqNo") String userSeqNo
     );
 }

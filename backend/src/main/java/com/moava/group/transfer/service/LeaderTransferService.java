@@ -15,21 +15,25 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class LeaderTransferService {
 
     private final LeaderTransferMapper mapper;
+    private final LeaderTransferAccountService accountService;
     private final ApplicationEventPublisher eventPublisher;
     private final NotificationService notificationService;
 
     @Autowired
     public LeaderTransferService(
             LeaderTransferMapper mapper,
+            LeaderTransferAccountService accountService,
             ApplicationEventPublisher eventPublisher,
             NotificationService notificationService
     ) {
         this.mapper = mapper;
+        this.accountService = accountService;
         this.eventPublisher = eventPublisher;
         this.notificationService = notificationService;
     }
@@ -38,13 +42,13 @@ public class LeaderTransferService {
             LeaderTransferMapper mapper,
             ApplicationEventPublisher eventPublisher
     ) {
-        this(mapper, eventPublisher, null);
+        this(mapper, null, eventPublisher, null);
     }
 
     public LeaderTransferService(
             LeaderTransferMapper mapper
     ) {
-        this(mapper, null, null);
+        this(mapper, null, null, null);
     }
 
     private static Long number(
@@ -201,7 +205,7 @@ public class LeaderTransferService {
         Long ownerId = number(group, "OWNER_ID");
 
         boolean isOwner =
-                ownerId.equals(memberId);
+                Objects.equals(ownerId, memberId);
 
         Map<String, Object> request =
                 mapper.findPending(groupId);
@@ -238,6 +242,8 @@ public class LeaderTransferService {
                     0,
                     0,
                     false,
+                    null,
+                    null,
                     candidates
             );
         }
@@ -286,8 +292,16 @@ public class LeaderTransferService {
                         0
                 );
 
-        boolean canConfirm =
+        String accountBankName = str(request, "TO_BANK_NAME");
+        String accountMasked = str(request, "TO_ACCOUNT_MASKED");
+        boolean accountAvailable =
                 targetAccepted
+                && str(request, "TO_FINTECH_USE_NUM") != null
+                && accountBankName != null
+                && accountMasked != null;
+
+        boolean canConfirm =
+                accountAvailable
                 && totalMembers >= 2
                 && agreedMembers == totalMembers
                 && rejectedMembers == 0
@@ -299,7 +313,7 @@ public class LeaderTransferService {
                         groupId,
                         targetId
                 ) == 1
-                && ownerId.equals(
+                && Objects.equals(ownerId,
                         number(
                                 request,
                                 "FROM_MEMBER_ID"
@@ -307,7 +321,7 @@ public class LeaderTransferService {
                 );
 
         boolean canConsent =
-                targetAccepted
+                accountAvailable
                 && myConsent == null;
 
         return new StatusResponse(
@@ -326,6 +340,8 @@ public class LeaderTransferService {
                 rejectedMembers,
                 pendingMembers,
                 canConfirm,
+                accountBankName,
+                accountMasked,
                 candidates
         );
     }
@@ -511,10 +527,19 @@ public class LeaderTransferService {
 
         if (decision.accepted()) {
 
+            if (accountService == null) {
+                throw conflict("승계 계좌 인증 기능을 사용할 수 없습니다.");
+            }
+            accountService.requireSelectableAccount(
+                    actorId,
+                    decision.fintechUseNum()
+            );
+
             if (
                     mapper.accept(
                             transferId,
-                            groupId
+                            groupId,
+                            decision.fintechUseNum()
                     ) != 1
             ) {
                 throw conflict(
@@ -816,7 +841,20 @@ public class LeaderTransferService {
             );
         }
 
-        // 현재 모임장 정보를 조건에 포함하여 변경
+        String targetFintechUseNum = str(request, "TO_FINTECH_USE_NUM");
+        if (accountService == null || targetFintechUseNum == null) {
+            throw conflict("승계 대상 계좌가 확인되지 않았습니다.");
+        }
+
+        accountService.transferGroupAccount(
+                groupId,
+                transferId,
+                actorId,
+                targetId,
+                targetFintechUseNum
+        );
+
+        // 계좌 이전과 함께 모임장 정보를 변경한다.
         if (
                 mapper.changeOwner(
                         groupId,
@@ -826,16 +864,6 @@ public class LeaderTransferService {
         ) {
             throw conflict(
                     "모임장 정보가 변경되어 승계를 확정할 수 없습니다."
-            );
-        }
-
-        if (
-                mapper.requireCurrentAccountReverification(
-                        groupId
-                ) != 1
-        ) {
-            throw conflict(
-                    "현재 계좌 재인증 상태 변경에 실패했습니다."
             );
         }
 
@@ -874,7 +902,7 @@ public class LeaderTransferService {
                             "group", groupTitle(group, groupId),
                             "item", "모임장 승계",
                             "result", "확정",
-                            "detail", "새 모임장이 선임되었습니다.",
+                             "detail", "새 모임장과 모임 계좌가 함께 인계되었습니다.",
                             "groupId", groupId
                     ),
                     List.of()

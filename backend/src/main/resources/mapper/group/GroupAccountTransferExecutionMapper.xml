@@ -54,6 +54,18 @@
         )
     </insert>
 
+    <insert id="insertLeaderTransferRecord">
+        INSERT INTO MOCK_KFTC_TRANSACTION (
+            BANK_TRAN_ID, FINTECH_USE_NUM, INOUT_TYPE, TRAN_AMT,
+            AFTER_BALANCE_AMT, PRINT_CONTENT, COUNTERPARTY_NAME,
+            COUNTERPARTY_FIN_NUM
+        ) VALUES (
+            #{bankTranId}, #{fintechUseNum}, #{inoutType}, #{amount},
+            #{afterBalance}, '모임장 승계 계좌 인계', '모아바 모의 계좌',
+            #{counterpartyFinNum}
+        )
+    </insert>
+
     <!-- F20: 기존 CURRENT 계좌 종료 -->
     <update id="retireCurrentAccount">
         UPDATE GYE_ACCOUNT
@@ -74,6 +86,16 @@
           AND VERIFY_STATUS = 'VERIFIED'
           AND REQUESTED_AT IS NOT NULL
           AND CONFIRMED_AT IS NULL
+    </update>
+
+    <update id="markTransferAccountAsLeader">
+        UPDATE MOCK_KFTC_ACCOUNT
+        SET LEADER_YN = 'Y',
+            UPDATED_AT = SYSTIMESTAMP
+        WHERE FINTECH_USE_NUM = #{fintechUseNum}
+          AND USER_SEQ_NO = #{userSeqNo}
+          AND STATUS = 'ACTIVE'
+          AND LEADER_YN = 'N'
     </update>
 
 </mapper>

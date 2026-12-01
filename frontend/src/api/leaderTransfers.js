@@ -50,9 +50,10 @@ export function createLeaderTransfer(
 
 // 승계 대상 수락·거절
 export function decideLeaderTransfer(
-  groupId,
-  transferId,
-  accepted
+    groupId,
+    transferId,
+    accepted,
+    fintechUseNum = null
 ) {
   if (typeof accepted !== 'boolean') {
     throw new Error('수락 여부가 필요합니다.');
@@ -63,7 +64,7 @@ export function decideLeaderTransfer(
     {
       method: 'POST',
       cache: 'no-store',
-      body: JSON.stringify({ accepted })
+      body: JSON.stringify({ accepted, fintechUseNum })
     }
   );
 }

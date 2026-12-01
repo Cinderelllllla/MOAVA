@@ -11,8 +11,13 @@ public final class LeaderTransferDtos {
     ) {}
 
     public record DecisionRequest(
-            Boolean accepted
-    ) {}
+            Boolean accepted,
+            String fintechUseNum
+    ) {
+        public DecisionRequest(Boolean accepted) {
+            this(accepted, null);
+        }
+    }
 
     public record ConsentRequest(
             Boolean agreed
@@ -39,6 +44,8 @@ public final class LeaderTransferDtos {
             int rejectedMembers,
             int pendingMembers,
             boolean canConfirm,
+            String accountBankName,
+            String accountMasked,
             List<MemberOption> candidates
     ) {}
 }
