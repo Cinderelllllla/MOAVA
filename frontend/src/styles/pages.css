@@ -110,6 +110,28 @@ html[data-theme="v9meeting"] .proc-flow span{background:#e2f6ed;color:#5a8d7f}
 .kakao-pin-cloud{flex:0 0 auto;opacity:.95}
 html[data-theme="v9meeting"] .kakao-map-pin{background:#18a98d;box-shadow:0 6px 16px rgba(11,140,107,.32)}
 html[data-theme="v9meeting"] .kakao-map-pin:hover,html[data-theme="v9meeting"] .kakao-map-pin.active{background:#087c67}
+.filtered-group-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.filtered-group-heading h3{margin:0;font-size:14px}
+.filtered-group-heading>span{color:var(--muted);font-size:12px}
+.filtered-group-list{display:grid;gap:7px;max-height:198px;overflow-y:auto;padding:2px 5px 2px 2px}
+.filtered-group-option{width:100%;min-width:0;display:grid;gap:5px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.filtered-group-option:hover,.filtered-group-option.selected{border-color:var(--blue);background:var(--pale)}
+.filtered-group-option-title{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.filtered-group-option-title strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filtered-group-option .pill{flex:0 0 auto}
+.map-pin-preview{position:absolute;z-index:25;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid rgba(210,226,240,.9);border-radius:16px;background:rgba(255,255,255,.97);box-shadow:0 8px 26px rgba(24,57,87,.2);color:var(--ink)}
+.map-pin-preview-copy{min-width:0;flex:1}
+.map-pin-preview-heading{display:flex;align-items:center;gap:8px;min-width:0}
+.map-pin-preview-heading>strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.map-pin-preview-copy>p{margin:5px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.map-pin-preview-copy>small{font-size:11px}
+.map-pin-preview-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.map-pin-preview-actions .btn{white-space:nowrap}
+.map-pin-preview-close{width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:20px;line-height:1}
+.map-pin-preview-close:hover{background:var(--pale);color:var(--ink)}
+.kakao-map-wrap.has-pin-preview .map-hint{top:12px;bottom:auto}
+html[data-theme="v9meeting"] .filtered-group-option:hover,html[data-theme="v9meeting"] .filtered-group-option.selected{border-color:#16aa91;background:#e8f8f2}
+@media(max-width:520px){.map-pin-preview{align-items:flex-start;flex-direction:column;gap:9px}.map-pin-preview-actions{width:100%;justify-content:flex-end}.filtered-group-list{max-height:170px}}
 .auth-back button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
 .auth-back button:hover{color:var(--blue)}
 html[data-theme="v9meeting"] .ld-nav{background:rgba(16,35,62,.92);border-color:#1e3a56;color:#e5edf5}
