@@ -86,7 +86,7 @@ function formatVerifiedAt(value) {
 }
 
 // HTTP 상태별 오류 문구
-function accountErrorMessage(error) {
+function accountErrorMessage(error, account) {
   switch (error?.status) {
     case 400:
       return '유효하지 않은 모임 정보입니다.';
@@ -104,7 +104,7 @@ function accountErrorMessage(error) {
       return '계좌 상태가 변경되었어요. 새로고침 후 확인해 주세요.';
 
     case 422:
-      return '계좌 소유 정보를 확인하지 못했어요. 오픈뱅킹에서 동일한 은행·계좌번호로 1원 인증을 먼저 완료해 주세요.';
+      return `모임 계좌(${account?.bankName || '등록 계좌'} ****${account?.accountLast4 || '****'})의 소유 인증을 확인하지 못했어요. 오픈뱅킹의 1원 인증은 별도 절차이며, 여기 등록된 계좌와 은행 및 전체 계좌번호가 같아야 해요. 끝 4자리만 같은 다른 계좌는 인증되지 않습니다.`;
 
     case 429:
       return '인증 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
@@ -328,7 +328,7 @@ function GroupAccount({ groupId }) {
 
       if (mountedRef.current) {
         setVerifyError(
-          accountErrorMessage(error)
+          accountErrorMessage(error, account)
         );
       }
 
