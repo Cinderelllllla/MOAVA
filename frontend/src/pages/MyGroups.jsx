@@ -141,7 +141,7 @@ export default function MyGroups() {
             return part.length ? <div key={role} className="list mg-section">
               <h2 className="mg-section-title">{label} <small>{part.length}</small></h2>
             {part.map(g => (
-              <Card key={g.groupId}>
+              <Card key={g.groupId} className={`mg-group-card${g.status === 'DISSOLVED' ? ' is-dissolved' : ''}`}>
 
                 {/* 모임 제목 + 상태 뱃지(역할 · 모집 상태 · 비공개)를 한 줄에 모음 */}
                 <div className="item-head mg-head">
@@ -155,7 +155,7 @@ export default function MyGroups() {
                         ? '모임장'
                         : '회원'}
                     </span>
-                    <span className="pill">
+                    <span className={`pill${g.status === 'DISSOLVED' ? ' mg-dissolved-pill' : ''}`}>
                       {groups.groupStatusLabel(
                         g.status,
                         g.currentMembers,

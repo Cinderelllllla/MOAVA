@@ -316,27 +316,26 @@ export default function GroupAccountOwnerConsent({
 
   return (
     <div
-      className="policy-lock"
+      className="policy-lock account-owner-consent account-change-compact"
       style={{ marginTop: 16 }}
       aria-busy={loading || submitting}
     >
-      <h4>모임장 본인 동의</h4>
-
-      <p className="muted">
-        모임장도 활성 회원에 포함되므로
-        계좌 변경에 직접 동의해야 합니다.
-      </p>
-
-      <div className="actions" style={{ marginTop: 12 }}>
+      <div className="account-owner-consent-head">
+        <h4>모임장 본인 동의</h4>
         <button
           type="button"
-          className="btn soft"
+          className="btn small soft"
           onClick={loadStatus}
           disabled={!valid || loading || submitting}
         >
-          {loading ? '조회 중...' : '내 동의 상태 새로고침'}
+          {loading ? '조회 중...' : '상태 새로고침'}
         </button>
       </div>
+
+      <p className="muted account-owner-consent-description">
+        모임장도 활성 회원에 포함되므로
+        계좌 변경에 직접 동의해야 합니다.
+      </p>
 
       {error && (
         <p
@@ -359,8 +358,7 @@ export default function GroupAccountOwnerConsent({
       {info && (
         <>
           <div
-            className="group-info-rows"
-            style={{ marginTop: 16 }}
+            className="group-info-rows account-change-compact-rows"
           >
             <div>
               <span>변경 신청 ID</span>

@@ -244,7 +244,9 @@ public class LeaderTransferService {
                     false,
                     null,
                     null,
-                    candidates
+                    candidates,
+                    null,
+                    null
             );
         }
 
@@ -342,7 +344,9 @@ public class LeaderTransferService {
                 canConfirm,
                 accountBankName,
                 accountMasked,
-                candidates
+                candidates,
+                NameMasker.mask(str(request, "FROM_MEMBER_NAME")),
+                NameMasker.mask(str(request, "TO_MEMBER_NAME"))
         );
     }
 

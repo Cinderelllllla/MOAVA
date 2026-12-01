@@ -66,8 +66,18 @@ public class ChatService {
     public List<ChatRoom> rooms(long memberId) {
         return mapper.selectRooms(memberId).stream()
                 .map(r -> new ChatRoom(r.groupId(), r.title(), r.status(), r.memberCount(), r.lastSentAt(),
-                        canSend(new ChatAccess(r.status(), "ACTIVE", r.chatRestrictedYn(), r.lastChatSanction()))))
+                        canSend(new ChatAccess(r.status(), "ACTIVE", r.chatRestrictedYn(), r.lastChatSanction())),
+                        r.unreadCount()))
                 .toList();
+    }
+
+    /** 특정 회원이 해당 모임에서 볼 수 있는 메시지까지만 읽음 처리한다. */
+    @Transactional
+    public void markRead(long memberId, long groupId, long messageId) {
+        requireReadable(memberId, groupId);
+        if (messageId > 0) {
+            mapper.markRead(groupId, memberId, messageId);
+        }
     }
 
     /** 구독(SUBSCRIBE) 전에 호출: 읽을 수 없으면 ChatException */

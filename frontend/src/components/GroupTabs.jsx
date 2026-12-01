@@ -6,7 +6,10 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import useMyGroups from '../common/useMyGroups';
 import { useApp } from '../common/store';
+import { chat } from '../api';
 import Icon from './Icon';
+
+const CHAT_READ_STATE_CHANGED = 'moava:chat-read-state-changed';
 
 /* 첫 탭 '모임 상세'(/operations): 모임 하나의 정보·납입·운영 관리. 모임 홈(상단 메뉴)은 내 계모임 목록 (MOA-105) */
 export const GROUP_TABS = [
@@ -32,6 +35,7 @@ function GroupTabsBar({ pathname }) {
   const [params, setParams] = useSearchParams();
   const my = useMyGroups();
   const { ui, setUi } = useApp();
+  const [hasUnreadChat, setHasUnreadChat] = useState(false);
   const onList = pathname === LIST_PATH;
   // 목록 화면에서는 주소에 모임이 없으니 최근 본 모임을 쓴다
   const gid = onList ? String(ui.lastGroupId || '') : (params.get('groupId') || '');
@@ -54,6 +58,23 @@ function GroupTabsBar({ pathname }) {
   // 다른 모임을 고르면 지금 기능(탭)은 그대로, 모임만 바꾼다. 목록 화면에서 고르면 그 모임의 상세로
   const pick = e => nav(`${onList ? '/operations' : pathname}?groupId=${e.target.value}`);
 
+  useEffect(() => {
+    let active = true;
+    const refreshUnread = () => {
+      chat.fetchRooms()
+        .then(items => { if (active) setHasUnreadChat(items.some(room => room.unreadCount > 0)); })
+        .catch(error => console.warn('[채팅] 안 읽은 메시지 조회 실패:', error?.message || error));
+    };
+    refreshUnread();
+    const timer = window.setInterval(refreshUnread, 30000);
+    window.addEventListener(CHAT_READ_STATE_CHANGED, refreshUnread);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener(CHAT_READ_STATE_CHANGED, refreshUnread);
+    };
+  }, []);
+
   return <nav className="group-tabs" aria-label="모임 기능">
     <div className="group-tabs-inner">
       <div className="group-tabs-list" role="tablist">
@@ -63,6 +84,7 @@ function GroupTabsBar({ pathname }) {
           <NavLink key={p} to={`${p}${query}`} role="tab" aria-selected={pathname === p}
             className={() => `group-tab ${pathname === p ? 'active' : ''}`}>
             <Icon name={icon} size={17} /><span>{title}</span>
+            {p === '/chat' && hasUnreadChat && <span className="chat-tab-unread-dot" aria-label="안 읽은 채팅 메시지가 있어요" />}
           </NavLink>
         ))}
       </div>

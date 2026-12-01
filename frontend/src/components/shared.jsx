@@ -1,5 +1,5 @@
 /* 여러 화면이 함께 쓰는 컴포넌트: BarChart · LoadState · GroupCard · GroupInfo · InlineSimulator · RecommendCalc · Risk* · ProofAttachment */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
 import { finance, groups, joined, leader } from '../api';
@@ -245,4 +245,65 @@ export function FinanceAssessmentStatus({ status, error, retry }) {
   </p>;
 }
 
-export const ProofAttachment = ({ data }) => String(data || '').startsWith('data:application/pdf') ? <a className="pdf-proof-link" href={data} target="_blank" rel="noopener noreferrer" download="MOAVA_거래증빙.pdf"><Icon name="file" size={16} />PDF 증빙 보기 · 저장</a> : <img className="upload-preview" src={data} alt="거래 증빙 이미지" />;
+export function ProofAttachment({ data }) {
+  const [isImageOpen, setIsImageOpen] = useState(false);
+  const triggerRef = useRef(null);
+  const closeButtonRef = useRef(null);
+
+  useEffect(() => {
+    if (!isImageOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeButtonRef.current?.focus();
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setIsImageOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape);
+      document.body.style.overflow = previousOverflow;
+      triggerRef.current?.focus();
+    };
+  }, [isImageOpen]);
+
+  if (String(data || '').startsWith('data:application/pdf')) {
+    return <a className="pdf-proof-link" href={data} target="_blank" rel="noopener noreferrer" download="MOAVA_거래증빙.pdf"><Icon name="file" size={16} />PDF 증빙 보기 · 저장</a>;
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="proof-image-trigger"
+        ref={triggerRef}
+        aria-label="거래 증빙 이미지 크게 보기"
+        aria-haspopup="dialog"
+        onClick={() => setIsImageOpen(true)}
+      >
+        <img className="upload-preview" src={data} alt="거래 증빙 이미지" />
+      </button>
+      {isImageOpen && (
+        <div
+          className="proof-image-backdrop"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setIsImageOpen(false);
+          }}
+        >
+          <div className="proof-image-dialog" role="dialog" aria-modal="true" aria-label="거래 증빙 이미지 확대 보기">
+            <button
+              type="button"
+              className="proof-image-close"
+              ref={closeButtonRef}
+              aria-label="확대 이미지 닫기"
+              onClick={() => setIsImageOpen(false)}
+            >
+              ×
+            </button>
+            <img src={data} alt="확대된 거래 증빙 이미지" />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -46,6 +46,8 @@ public final class LeaderTransferDtos {
             boolean canConfirm,
             String accountBankName,
             String accountMasked,
-            List<MemberOption> candidates
+            List<MemberOption> candidates,
+            String fromMemberName,
+            String toMemberName
     ) {}
 }

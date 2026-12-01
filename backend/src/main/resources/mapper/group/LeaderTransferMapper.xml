@@ -26,6 +26,8 @@
                LTR.GROUP_ID,
                LTR.FROM_MEMBER_ID,
                LTR.TO_MEMBER_ID,
+               M_FROM.NAME AS FROM_MEMBER_NAME,
+               M_TO.NAME AS TO_MEMBER_NAME,
                LTR.TO_FINTECH_USE_NUM,
                LTR.ACCEPTED_YN,
                LTR.STATUS,
@@ -36,6 +38,10 @@
                    ELSE NULL
                END AS TO_ACCOUNT_MASKED
         FROM LEADER_TRANSFER_REQUEST LTR
+        JOIN MEMBER M_FROM
+          ON M_FROM.MEMBER_ID = LTR.FROM_MEMBER_ID
+        JOIN MEMBER M_TO
+          ON M_TO.MEMBER_ID = LTR.TO_MEMBER_ID
         LEFT JOIN MOCK_KFTC_ACCOUNT MKA
           ON MKA.FINTECH_USE_NUM = LTR.TO_FINTECH_USE_NUM
          AND MKA.STATUS = 'ACTIVE'

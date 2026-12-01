@@ -393,7 +393,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
             <div className="list-item" key={rid}>
               <div className="item-head">
                 <b>{r.memberName || `회원 #${r.memberId}`} · {r.roundNo}회차</b>
-                <span className="pill">{r.statusLabel || r.status}</span>
+                <span className={`pill ${r.status === 'CONFIRMED' ? 'status-confirmed' : r.status === 'REJECTED' ? 'status-rejected' : ''}`}>{r.statusLabel || r.status}</span>
               </div>
               <p className="muted mini">
                 {r.reason}

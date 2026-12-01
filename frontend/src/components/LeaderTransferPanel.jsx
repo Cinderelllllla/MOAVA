@@ -351,9 +351,9 @@ export default function LeaderTransferPanel({ groupId }) {
           </h4>
 
           <p>
-            현재 모임장 #{data.fromMemberId}
+            현재 모임장 {data.fromMemberName || `회원 #${data.fromMemberId}`}
             {' → '}
-            대상 회원 #{data.toMemberId}
+            대상 회원 {data.toMemberName || `회원 #${data.toMemberId}`}
           </p>
 
           <p>
