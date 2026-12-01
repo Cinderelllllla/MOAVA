@@ -408,7 +408,7 @@ class KftcOpenBankingServiceTest {
         KftcTransferDto.WithdrawRequest overReq = withdrawReq(WD_FIN_NUM, LEADER_FIN_NUM, 999_000L, BANK_TRAN_ID);
         assertEquals(KftcResponseCode.INSUFFICIENT_BALANCE,
                 assertThrows(KftcOpenBankingException.class,
-                        () -> openBankingService.withdrawTransfer(overReq, token("oob", null), "127.0.0.1")).getResponseCode());
+                        () -> openBankingService.withdrawTransfer(overReq, token("transfer", "1000000001"), "127.0.0.1")).getResponseCode());
 
         // 6) 동시 경합 중 DB UNIQUE 위반(DuplicateKeyException) -> A0006 변환(트랜잭션 롤백 유도)
         when(mapper.debitAccountBalance(eq(WD_FIN_NUM), eq(10_000L), any())).thenReturn(1);
@@ -423,7 +423,7 @@ class KftcOpenBankingServiceTest {
         depReq.setPrintContent("입금이체 테스트");
         assertEquals(KftcResponseCode.DUPLICATE_BANK_TRAN_ID,
                 assertThrows(KftcOpenBankingException.class,
-                        () -> openBankingService.depositTransfer(depReq, token("oob", null), "127.0.0.1")).getResponseCode());
+                        () -> openBankingService.depositTransfer(depReq, token("transfer", "1000000001"), "127.0.0.1")).getResponseCode());
     }
 
     // ==================== 4. 공통 필터 & MyBatis XML 계약 검증 ====================
