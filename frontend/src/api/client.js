@@ -34,7 +34,7 @@ export function getServerMember() {
 }
 export function setServerMember(user) {
     if (!user) { sessionStorage.removeItem(MEMBER_KEY); return; }
-    const { adminId, role, signupType, name = '', email = '', regionSido = '', regionSigungu = '', regionDong = '', status = 'ACTIVE' } = user;
+    const { adminId, role, signupType, name = '', email = '', regionSido = '', regionSigungu = '', regionDong = '', status = 'ACTIVE', bannedYn = 'N' } = user;
     sessionStorage.setItem(MEMBER_KEY, JSON.stringify({
         ...(adminId != null ? { adminId } : {}),
         ...(role ? { role } : {}),
@@ -45,6 +45,7 @@ export function setServerMember(user) {
         regionSigungu,
         ...(regionDong ? { regionDong } : {}),
         status,
+        bannedYn,
     }));
 }
 

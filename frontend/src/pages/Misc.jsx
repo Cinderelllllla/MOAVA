@@ -5,7 +5,7 @@ import { useApp } from '../common/store';
 import { auth, fetchNotifications, fetchUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, hideNotifications } from '../api';
 import { PageHead, Card, Input, Empty } from '../components/ui';
 import { ThemeSwitcher } from '../components/Shell';
-import { notifyNotificationsChanged, isInternalLink } from '../common/notificationEvents';
+import { notifyNotificationsChanged, isInternalLink, resolveNotificationLink } from '../common/notificationEvents';
 import RegionSelector from '../components/RegionSelector';
 import { parseRegionFromServer } from '../common/regions';
 import { askConfirm } from '../components/PromptDialog';
@@ -125,9 +125,10 @@ export function Notifications() {
 
   /** 링크 알림 클릭: 읽음 처리 → 앱 내부 경로로만 이동. ?groupId= 가 있으면 그 모임을 선택해 둔다 */
   const open = async n => {
-    if (!isInternalLink(n.linkPage)) return;
+    const resolvedLink = resolveNotificationLink(n);
+    if (!resolvedLink) return;
     if (!(await markRead(n))) return;
-    let targetPath = n.linkPage;
+    let targetPath = resolvedLink;
     const params = new URLSearchParams(
       targetPath.split('?')[1] || ''
     );
@@ -190,12 +191,29 @@ export function Account() {
 
   const parsedRegion = parseRegionFromServer(user?.regionSido, user?.regionSigungu, user?.regionDong);
 
+  // 서버(/api/auth/me)에서 내려준 전화번호를 로컬 state 로 유지해 수정 시 재입력을 강제하지 않는다.
+  const [serverPhone, setServerPhone] = useState(user?.phone || '');
+
+  useEffect(() => {
+    let alive = true;
+    auth.refreshMe()
+      .then(me => {
+        if (alive && me?.phone) {
+          setServerPhone(me.phone);
+          // 수정 폼이 이미 열려 있고 전화번호가 비어 있으면 채워 넣는다.
+          setForm(prev => (prev.phone ? prev : { ...prev, phone: me.phone }));
+        }
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
   const buildInitialForm = () => {
     const r = parseRegionFromServer(user?.regionSido, user?.regionSigungu, user?.regionDong);
     return {
       name: user?.name || '',
       email: user?.email || '',
-      phone: '',
+      phone: serverPhone || user?.phone || '',
       regionSido: r.sido,
       regionSigungu: r.sigungu,
       regionDong: r.dong
@@ -281,7 +299,7 @@ export function Account() {
           }
         />
       </div>
-      <p className="info mini">전화번호는 암호화되어 서버에 저장됩니다. 수정 시 전화번호를 다시 입력해주세요.</p>
+      <p className="info mini">전화번호는 암호화되어 서버에 저장됩니다.</p>
       <div className="actions">
         <button className="btn primary" type="submit" disabled={saving}>{saving ? '저장 중...' : '수정 완료'}</button>
         <button className="btn soft" type="button" onClick={cancelUpdate} disabled={saving}>취소</button>

@@ -13,16 +13,21 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { openbanking } from '../api';
 import {
   createAccountChange,
   fetchAccountChangeConsents,
   fetchAccountChangeReadiness,
-  fetchAccountChangeMockLinks
+  fetchAccountChangeMockLinks,
+  verifyPendingAccount,
+  cancelAccountChange,
+  finalizeAccountChange
 } from '../api/groupAccountChanges';
 
 import GroupAccountOwnerConsent
   from './GroupAccountOwnerConsent';
 import { askConfirm } from './PromptDialog';
+import { FALLBACK_BANKS } from '../common/banks';
 
 // =========================================================
 // 1. 입력값 검증
@@ -199,7 +204,7 @@ function normalizeLookup(
 // 5. 모임장 전용 패널
 // =========================================================
 
-export default function GroupAccountChangePanel({ g }) {
+export default function GroupAccountChangePanel({ g, onReload }) {
   if (!g || g.role !== 'OWNER') {
     return null;
   }
@@ -208,6 +213,7 @@ export default function GroupAccountChangePanel({ g }) {
     <GroupAccountChangeContent
       key={g.groupId}
       groupId={g.groupId}
+      onReload={onReload}
     />
   );
 }
@@ -216,8 +222,10 @@ export default function GroupAccountChangePanel({ g }) {
 // 6. 계좌 변경 신청 및 상태 조회
 // =========================================================
 
-function GroupAccountChangeContent({ groupId }) {
+function GroupAccountChangeContent({ groupId, onReload }) {
 
+  const [bankOptions, setBankOptions] = useState(FALLBACK_BANKS);
+  const [bankOptionsNotice, setBankOptionsNotice] = useState('');
   const [bankName, setBankName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
 
@@ -225,6 +233,7 @@ function GroupAccountChangeContent({ groupId }) {
 
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [acting, setActing] = useState('');
 
   const [error, setError] = useState('');
   const [lookupError, setLookupError] = useState('');
@@ -234,7 +243,32 @@ function GroupAccountChangeContent({ groupId }) {
 
   const mountedRef = useRef(false);
   const submittingRef = useRef(false);
+  const actingRef = useRef(false);
   const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    let alive = true;
+    openbanking.fetchSupportedBanks()
+      .then(list => {
+        if (!alive || !Array.isArray(list) || list.length === 0) {
+          return;
+        }
+
+        const names = list.map(bank => bank?.bankName).filter(Boolean);
+        if (names.length > 0) {
+          setBankOptions(names);
+        }
+      })
+      .catch(() => {
+        if (alive) {
+          setBankOptionsNotice('은행 목록을 불러오지 못해 기본 목록을 표시합니다.');
+        }
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -369,7 +403,7 @@ function GroupAccountChangeContent({ groupId }) {
   const handleSubmit = async event => {
     event.preventDefault();
 
-    if (submittingRef.current || loading) {
+    if (submittingRef.current || actingRef.current || loading) {
       return;
     }
 
@@ -463,7 +497,7 @@ function GroupAccountChangeContent({ groupId }) {
   // =========================================================
 
   const handleAccountIdChange = event => {
-    if (submittingRef.current || loading) {
+    if (submittingRef.current || actingRef.current || loading) {
       return;
     }
 
@@ -479,6 +513,7 @@ function GroupAccountChangeContent({ groupId }) {
   const handleLookup = async () => {
     if (
       submittingRef.current ||
+      actingRef.current ||
       loading ||
       !validAccountId(accountId)
     ) {
@@ -486,6 +521,144 @@ function GroupAccountChangeContent({ groupId }) {
     }
 
     await loadChangeStatus(accountId);
+  };
+
+  const handleVerify = async () => {
+    if (
+      submittingRef.current ||
+      actingRef.current ||
+      loading ||
+      !validAccountId(result?.accountId)
+    ) {
+      return;
+    }
+
+    const targetAccountId = result.accountId;
+    actingRef.current = true;
+    setActing('verify');
+    setError('');
+    setLookupError('');
+    setSuccessMessage('');
+
+    try {
+      const response = await verifyPendingAccount(groupId, targetAccountId);
+      if (!mountedRef.current) return;
+
+      setSuccessMessage(
+        response?.message || '신규 계좌 소유 인증이 완료되었습니다.'
+      );
+      await loadChangeStatus(targetAccountId);
+    } catch (err) {
+      if (mountedRef.current) {
+        setError(
+          err?.message || '신규 계좌 소유 인증에 실패했어요.'
+        );
+      }
+    } finally {
+      actingRef.current = false;
+      if (mountedRef.current) {
+        setActing('');
+      }
+    }
+  };
+
+  const handleCancel = async () => {
+    if (
+      submittingRef.current ||
+      actingRef.current ||
+      loading ||
+      !validAccountId(result?.accountId)
+    ) {
+      return;
+    }
+
+    const confirmed = await askConfirm(
+      '진행 중인 계좌 변경 신청을 취소하시겠어요?\n기존 대표 계좌는 그대로 유지됩니다.'
+    );
+    if (!confirmed) return;
+
+    const targetAccountId = result.accountId;
+    actingRef.current = true;
+    setActing('cancel');
+    setError('');
+    setLookupError('');
+    setSuccessMessage('');
+
+    try {
+      const response = await cancelAccountChange(groupId, targetAccountId);
+      if (!mountedRef.current) return;
+
+      requestIdRef.current += 1;
+      setAccountId('');
+      setResult(null);
+      setSuccessMessage(
+        response?.message || '계좌 변경 신청이 취소되었습니다.'
+      );
+      onReload?.();
+    } catch (err) {
+      if (mountedRef.current) {
+        setError(
+          err?.message || '계좌 변경 신청 취소에 실패했어요.'
+        );
+      }
+    } finally {
+      actingRef.current = false;
+      if (mountedRef.current) {
+        setActing('');
+      }
+    }
+  };
+
+  const handleFinalize = async () => {
+    if (
+      submittingRef.current ||
+      actingRef.current ||
+      loading ||
+      !validAccountId(result?.accountId) ||
+      readiness?.finalizeReady !== true
+    ) {
+      return;
+    }
+
+    const confirmed = await askConfirm(
+      '모의 잔액을 신규 계좌로 이전하고 계좌 변경을 최종 확정하시겠어요?\n확정 후에는 되돌릴 수 없습니다.'
+    );
+    if (!confirmed) return;
+
+    const targetAccountId = result.accountId;
+    actingRef.current = true;
+    setActing('finalize');
+    setError('');
+    setLookupError('');
+    setSuccessMessage('');
+
+    try {
+      const response = await finalizeAccountChange(groupId, targetAccountId);
+      if (!mountedRef.current) return;
+
+      requestIdRef.current += 1;
+      setAccountId('');
+      setResult(null);
+      const amountSuffix =
+        response?.transferredAmount != null
+          ? ` (이체 금액: ${displayMoney(response.transferredAmount)})`
+          : '';
+      setSuccessMessage(
+        `${response?.message || '계좌 변경이 최종 확정되었습니다.'}${amountSuffix}`
+      );
+      onReload?.();
+    } catch (err) {
+      if (mountedRef.current) {
+        setError(
+          err?.message || '계좌 변경 최종 확정에 실패했어요.'
+        );
+      }
+    } finally {
+      actingRef.current = false;
+      if (mountedRef.current) {
+        setActing('');
+      }
+    }
   };
 
   // =========================================================
@@ -506,7 +679,7 @@ function GroupAccountChangeContent({ groupId }) {
     <div
       className="policy-panel"
       style={{ marginTop: 16 }}
-      aria-busy={submitting || loading}
+      aria-busy={submitting || loading || Boolean(acting)}
     >
 
       {/* 패널 제목 */}
@@ -540,20 +713,28 @@ function GroupAccountChangeContent({ groupId }) {
             변경할 은행명
           </label>
 
-          <input
+          <select
             id={`change-bank-${groupId}`}
-            type="text"
             value={bankName}
             onChange={event => {
               setBankName(event.target.value);
               setError('');
             }}
-            placeholder="예: 국민은행"
-            autoComplete="off"
             disabled={submitting}
-            maxLength={50}
             required
-          />
+          >
+            <option value="">은행을 선택해 주세요</option>
+            {bankOptions.map(bank => (
+              <option key={bank} value={bank}>
+                {bank}
+              </option>
+            ))}
+          </select>
+          {bankOptionsNotice && (
+            <p className="muted mini" role="status">
+              {bankOptionsNotice}
+            </p>
+          )}
         </div>
 
         <div
@@ -594,7 +775,7 @@ function GroupAccountChangeContent({ groupId }) {
           <button
             type="submit"
             className="btn primary"
-            disabled={submitting || loading}
+            disabled={submitting || loading || Boolean(acting)}
           >
             {submitting
               ? '변경 신청 중...'
@@ -652,7 +833,7 @@ function GroupAccountChangeContent({ groupId }) {
             value={accountId}
             onChange={handleAccountIdChange}
             placeholder="신청 후 자동 표시 또는 ID 입력"
-            disabled={submitting || loading}
+            disabled={submitting || loading || Boolean(acting)}
             autoComplete="off"
           />
         </div>
@@ -667,6 +848,7 @@ function GroupAccountChangeContent({ groupId }) {
             disabled={
               submitting ||
               loading ||
+              Boolean(acting) ||
               !validAccountId(accountId)
             }
             onClick={handleLookup}
@@ -927,26 +1109,58 @@ function GroupAccountChangeContent({ groupId }) {
           )}
 
           {/* =========================================== */}
-          {/* 5. 최종 확정 기능 보류 */}
+          {/* 5. 계좌 소유 인증 · 신청 취소 · 최종 확정 */}
           {/* =========================================== */}
 
-          <p
-            className="muted"
-            style={{ marginTop: 16 }}
+          <div
+            className="actions"
+            style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 8 }}
           >
-            실제 잔액 이전과 계좌 변경 최종 확정은
-            트랜잭션 및 모의 은행 연동 검증 이후
-            제공됩니다.
-          </p>
+            {readiness && !readiness.ownershipVerified && (
+              <button
+                type="button"
+                className="btn soft"
+                disabled={submitting || loading || Boolean(acting)}
+                onClick={handleVerify}
+              >
+                {acting === 'verify'
+                  ? '소유 인증 중...'
+                  : '신규 계좌 소유 인증'}
+              </button>
+            )}
 
-          <button
-            type="button"
-            className="btn soft"
-            disabled
-            title="안전성 검증 완료 후 연결 예정"
-          >
-            계좌 변경 최종 확정 (준비 중)
-          </button>
+            <button
+              type="button"
+              className="btn danger"
+              disabled={submitting || loading || Boolean(acting)}
+              onClick={handleCancel}
+            >
+              {acting === 'cancel'
+                ? '취소 처리 중...'
+                : '변경 신청 취소'}
+            </button>
+
+            <button
+              type="button"
+              className="btn primary"
+              disabled={
+                submitting ||
+                loading ||
+                Boolean(acting) ||
+                readiness?.finalizeReady !== true
+              }
+              title={
+                readiness?.finalizeReady === true
+                  ? '모의 잔액을 이전하고 신규 계좌로 최종 확정합니다.'
+                  : '회원 전원 동의, 신규 계좌 소유 인증 및 모의 계좌 조건이 모두 충족되어야 합니다.'
+              }
+              onClick={handleFinalize}
+            >
+              {acting === 'finalize'
+                ? '최종 확정 중...'
+                : '계좌 변경 최종 확정'}
+            </button>
+          </div>
 
         </div>
       )}

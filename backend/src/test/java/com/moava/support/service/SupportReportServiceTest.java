@@ -64,6 +64,12 @@ class SupportReportServiceTest {
 
         when(mapper.countActiveMember(10L)).thenReturn(1);
         when(mapper.selectGroupById(101L)).thenReturn(groupRow(101L, "마포 저축 모임", "ACTIVE"));
+        SupportReportDTO.MemberGroupOptionRow memberGroup = new SupportReportDTO.MemberGroupOptionRow();
+        memberGroup.setGroupId(101L);
+        memberGroup.setTitle("마포 저축 모임");
+        memberGroup.setStatus("ACTIVE");
+        memberGroup.setRole("MEMBER");
+        when(mapper.selectMemberGroups(10L)).thenReturn(List.of(memberGroup));
         when(cryptoKeyService.getCurrentKeyVersion()).thenReturn(2);
         when(cryptoKeyService.encrypt(plainDetail, 2)).thenReturn(encryptedDetail);
         when(mapper.nextSupportReportId()).thenReturn(701L);

@@ -74,6 +74,14 @@ public interface PaymentProofMapper {
                            @Param("memberId") Long memberId,
                            @Param("payMonth") String payMonth);
 
+    // L-06: 미납 해소 후 해당 모임·회원의 잔여 미해소 채팅제한(RESTRICTED) 미납 건 수 조회
+    int countRemainingRestrictedOverdueCases(@Param("groupId") Long groupId,
+                                             @Param("memberId") Long memberId);
+
+    // L-06: 잔여 채팅제한 미납 건이 없으면 CHAT_RESTRICTED_YN='N' 복원
+    int releaseChatRestrictionIfActive(@Param("groupId") Long groupId,
+                                       @Param("memberId") Long memberId);
+
 
     // 감사 로그 1건 저장 (AUDIT_LOG는 append-only — INSERT만)
     int insertAuditLog(@Param("groupId") Long groupId,

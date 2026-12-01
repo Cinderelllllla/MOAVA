@@ -61,8 +61,18 @@ public class NotificationService {
     @Transactional
     public int notifyGroup(long groupId, NotifType type, Long refId, Map<String, ?> params,
                            Collection<Long> excludeMemberIds) {
-        NotificationInsert row = build(type, refId, params);
         List<Long> exclude = excludeMemberIds == null ? List.of() : List.copyOf(excludeMemberIds);
+        if (type.sms()) {
+            List<Long> memberIds = mapper.findActiveGroupMemberIds(groupId, exclude);
+            if (memberIds == null || memberIds.isEmpty()) {
+                return 0;
+            }
+            for (Long memberId : memberIds) {
+                notifyMember(memberId, type, refId, params);
+            }
+            return memberIds.size();
+        }
+        NotificationInsert row = build(type, refId, params);
         return mapper.insertForGroup(groupId, exclude, row);
     }
 
@@ -80,7 +90,12 @@ public class NotificationService {
         row.setNotifType(type.name());
         row.setTitle(cutBytes(render(type.titleTemplate(), params, type), TITLE_MAX_BYTES));
         row.setBody(cutBytes(render(type.bodyTemplate(), params, type), BODY_MAX_BYTES));
-        row.setLinkPage(cutBytes(render(type.linkTemplate(), params, type), LINK_MAX_BYTES));
+        // Flow-specific destinations can override the type's default link.
+        Object linkOverride = params == null ? null : params.get("linkPage");
+        String linkPage = linkOverride == null
+                ? render(type.linkTemplate(), params, type)
+                : String.valueOf(linkOverride);
+        row.setLinkPage(cutBytes(linkPage, LINK_MAX_BYTES));
         row.setRefId(refId);
         return row;
     }
@@ -102,7 +117,7 @@ public class NotificationService {
     }
 
     /** UTF-8 바이트 기준으로 자르고, 잘렸으면 끝에 '…'를 붙인다. */
-    static String cutBytes(String s, int maxBytes) {
+    public static String cutBytes(String s, int maxBytes) {
         if (s.getBytes(StandardCharsets.UTF_8).length <= maxBytes) return s;
         int limit = maxBytes - "…".getBytes(StandardCharsets.UTF_8).length;
         StringBuilder sb = new StringBuilder();

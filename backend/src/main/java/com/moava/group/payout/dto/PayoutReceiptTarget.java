@@ -22,7 +22,7 @@ public record PayoutReceiptTarget(
     }
 
     public boolean dissolved() {
-        return "DISSOLVED".equals(groupStatus);
+        return "DISSOLVED".equals(groupStatus) || "DISSOLVE_PENDING".equals(groupStatus);
     }
 
     public boolean orderConfirmed() {

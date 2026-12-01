@@ -55,6 +55,13 @@ public class ChatService {
         this.crypto = crypto;
     }
 
+    private static ChatMessageResponse maskSenderForViewer(ChatMessageResponse message, long viewerMemberId) {
+        if (message.system() || Long.valueOf(viewerMemberId).equals(message.memberId())) {
+            return message;
+        }
+        return maskSender(message);
+    }
+
     /** 내 채팅방 목록 */
     public List<ChatRoom> rooms(long memberId) {
         return mapper.selectRooms(memberId).stream()
@@ -78,7 +85,16 @@ public class ChatService {
     /** 채팅방 참여자 목록. 그 모임 회원만 볼 수 있다. */
     public List<ChatParticipant> participants(long memberId, long groupId) {
         requireReadable(memberId, groupId);
-        return mapper.selectParticipants(groupId);
+        return mapper.selectParticipants(groupId).stream()
+                .map(participant -> new ChatParticipant(
+                        participant.memberId(),
+                        participant.memberId() == memberId
+                                ? participant.name()
+                                : NameMasker.mask(participant.name()),
+                        participant.leader(),
+                        participant.joinedAt()
+                ))
+                .toList();
     }
 
     /** 이전 메시지 (오래된 것 → 최신 순) */
@@ -86,7 +102,10 @@ public class ChatService {
         ChatAccess access = requireReadable(memberId, groupId);
         int limit = pageSize(size);
         Page page = readPage(groupId, beforeId, limit);
-        return new ChatHistoryResponse(page.items(), page.hasMore(), canSend(access));
+        List<ChatMessageResponse> messages = page.items().stream()
+                .map(message -> maskSenderForViewer(message, memberId))
+                .toList();
+        return new ChatHistoryResponse(messages, page.hasMore(), canSend(access));
     }
 
     /**
@@ -173,7 +192,9 @@ public class ChatService {
         long messageId = mapper.nextMessageId();
         LocalDateTime sentAt = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);   // DB DATE 는 초 단위
         mapper.insertMessage(messageId, groupId, memberId, bodyEnc, keyVer, sentAt);
-        return new ChatMessageResponse(messageId, groupId, memberId, mapper.selectMemberName(memberId), body, sentAt);
+        return new ChatMessageResponse(
+                messageId, groupId, memberId, NameMasker.mask(mapper.selectMemberName(memberId)), body, sentAt
+        );
     }
 
     /**

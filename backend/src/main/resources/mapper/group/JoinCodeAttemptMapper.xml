@@ -23,6 +23,23 @@
         FOR UPDATE
     </select>
 
+    <!-- 조회 전용 회원별 인증 시도 기록: 행 잠금 없음 -->
+    <select id="findAttemptReadOnly" resultType="map">
+        SELECT
+            ATTEMPT_ID,
+            GROUP_ID,
+            MEMBER_ID,
+            CODE_VERSION,
+            FAIL_COUNT,
+            LOCKED_UNTIL,
+            VERIFIED_YN,
+            VERIFIED_AT,
+            LAST_ATTEMPT_AT
+        FROM JOIN_CODE_ATTEMPT
+        WHERE GROUP_ID = #{groupId}
+          AND MEMBER_ID = #{memberId}
+    </select>
+
 
     <!-- 최초 인증 시도 기록 생성 -->
     <insert id="insertAttempt">

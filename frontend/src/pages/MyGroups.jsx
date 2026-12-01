@@ -45,7 +45,7 @@ export default function MyGroups() {
 
   const income = Number(finance.getFinance().income) || 0;
 
-  const monthlyTotal = list.reduce(
+  const monthlyTotal = list.filter(g => g.status !== 'DISSOLVED').reduce(
     (sum, g) => sum + Number(g.amount || 0) / 10000,
     0
   );

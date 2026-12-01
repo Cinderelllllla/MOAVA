@@ -1,12 +1,15 @@
 package com.moava.member.controller;
 
 import java.io.IOException;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,9 +31,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
-@RestController 
+@RestController
 @RequestMapping("/api/auth/social")
 public class SocialAuthController {
+    private static final Logger log = LoggerFactory.getLogger(SocialAuthController.class);
+
     private final SocialAuthService socialAuthService;
     private final SocialFlowService socialFlowService;
 
@@ -77,38 +82,63 @@ public class SocialAuthController {
     }
 
     @GetMapping("/{provider}/callback")
-    public void callback(@PathVariable  String provider, @RequestParam(required = false) String code, @RequestParam(required = false) String state, @RequestParam(required = false) String error, HttpServletRequest request, HttpServletResponse response)
-    throws IOException{
+    public void callback(
+            @PathVariable String provider,
+            @RequestParam(required = false) String code,
+            @RequestParam(required = false) String state,
+            @RequestParam(required = false) String error,
+            @RequestParam(value = "error_description", required = false) String errorDescription,
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) throws IOException {
         HttpSession session = request.getSession(false);
-        if(session == null){
-            throw invalid();
+        if (session == null) {
+            log.warn("소셜 콜백 세션 없음 provider={}", provider);
+            redirectError(response, "인증 정보가 만료되었습니다. 다시 로그인해주세요.");
+            return;
         }
         Pending pending;
 
-        synchronized(session){
+        synchronized (session) {
             Object value = session.getAttribute("SOCIAL_PENDING");
 
             session.removeAttribute("SOCIAL_PENDING");
 
-            if(!(value instanceof Pending p)){
-                throw invalid();
+            if (!(value instanceof Pending p)) {
+                log.warn("소셜 콜백 대기 상태 없음 provider={}", provider);
+                redirectError(response, "인증 정보가 만료되었습니다. 다시 로그인해주세요.");
+                return;
             }
             pending = p;
         }
-        if(state == null || !state.equals(pending.state()) || !provider.equals(pending.provider()) || pending.expiresAt() <= System.currentTimeMillis()){
-            throw invalid();
-        }
-
-        if(error != null || code == null || code.isBlank()){
-            response.sendRedirect(frontendUrl + "/oauth/callback#type=error");
+        if (state == null
+                || !state.equals(pending.state())
+                || !provider.equalsIgnoreCase(pending.provider())
+                || pending.expiresAt() <= System.currentTimeMillis()) {
+            log.warn("소셜 콜백 state/provider 검증 실패 provider={} expectedProvider={} expired={}",
+                    provider, pending.provider(), pending.expiresAt() <= System.currentTimeMillis());
+            redirectError(response, "인증 정보가 만료되었습니다. 다시 로그인해주세요.");
             return;
         }
 
-        String accessToken = socialAuthService.getAccessToken(provider, code, state, pending.verifier());
+        if (error != null || code == null || code.isBlank()) {
+            log.warn("소셜 로그인 콜백 오류 provider={} error={} description={}", provider, error, errorDescription);
+            redirectError(response, mapCallbackError(error));
+            return;
+        }
 
-        SocialUser user = socialAuthService.getUserInfo(provider, accessToken);
-
-        Long memberId = socialFlowService.findSocialMember(user);
+        SocialUser user;
+        Long memberId;
+        try {
+            String accessToken = socialAuthService.getAccessToken(provider, code, state, pending.verifier());
+            user = socialAuthService.getUserInfo(provider, accessToken);
+            memberId = socialFlowService.findSocialMember(user);
+        } catch (ResponseStatusException e) {
+            log.warn("소셜 콜백 처리 실패 provider={} status={} reason={}",
+                    provider, e.getStatusCode().value(), e.getReason());
+            redirectError(response, e.getReason());
+            return;
+        }
 
         String type = memberId == null ? "signup" : "login";
 
@@ -194,5 +224,22 @@ public class SocialAuthController {
 
     private ResponseStatusException invalid(){
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "인증 정보가 만료되었습니다. 다시 로그인해주세요.");
+    }
+
+    private void redirectError(HttpServletResponse response, String reason) throws IOException {
+        response.setHeader("Cache-Control", "no-store");
+        response.setHeader("Referrer-Policy", "no-referrer");
+        String message = (reason == null || reason.isBlank())
+                ? "간편 로그인을 다시 시도해주세요."
+                : reason;
+        String encoded = URLEncoder.encode(message, StandardCharsets.UTF_8).replace("+", "%20");
+        response.sendRedirect(frontendUrl + "/oauth/callback#type=error&reason=" + encoded);
+    }
+
+    private String mapCallbackError(String error) {
+        if ("access_denied".equalsIgnoreCase(error)) {
+            return "소셜 로그인 동의가 취소되었거나 접근이 거부되었습니다.";
+        }
+        return "간편 로그인을 다시 시도해주세요.";
     }
 }

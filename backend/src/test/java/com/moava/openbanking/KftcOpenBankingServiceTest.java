@@ -1,14 +1,11 @@
 package com.moava.openbanking;
 
+import com.moava.admin.mapper.AdminAuthMapper;
 import com.moava.member.mapper.MemberMapper;
 import com.moava.member.service.JwtAuthenticationFilter;
 import com.moava.member.service.JwtTokenProvider;
 import com.moava.openbanking.client.OpenBankingProperties;
-import com.moava.openbanking.dto.KftcAccountDto;
-import com.moava.openbanking.dto.KftcOAuthDto;
-import com.moava.openbanking.dto.KftcRecordDto;
-import com.moava.openbanking.dto.KftcTransactionDto;
-import com.moava.openbanking.dto.KftcTransferDto;
+import com.moava.openbanking.dto.*;
 import com.moava.openbanking.exception.KftcOpenBankingException;
 import com.moava.openbanking.exception.KftcResponseCode;
 import com.moava.openbanking.mapper.KftcOpenBankingMapper;
@@ -22,6 +19,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.mock.web.MockHttpServletRequest;
 
@@ -139,6 +137,58 @@ class KftcOpenBankingServiceTest {
                 () -> oauthService.issueToken(badScopeReq, "127.0.0.1")
         );
         assertEquals(KftcResponseCode.INVALID_PARAMETER, ex.getResponseCode());
+    }
+
+    @Test
+    void oob는_real_name만_허용하고_inquiry와_transfer는_3legged_scope를_요구한다() {
+        KftcRecordDto.OAuthTokenRecord oobToken = token("oob", null);
+        String oobHash = guard.sha256Hex("oob-access-token");
+        when(mapper.findOAuthTokenByHash(oobHash)).thenReturn(oobToken);
+
+        assertSame(oobToken, oauthService.validateBearerToken("Bearer oob-access-token", "real_name", "127.0.0.1"));
+        for (String scope : List.of("inquiry", "transfer")) {
+            KftcOpenBankingException ex = assertThrows(KftcOpenBankingException.class,
+                    () -> oauthService.validateBearerToken("Bearer oob-access-token", scope, "127.0.0.1"));
+            assertEquals(KftcResponseCode.INSUFFICIENT_SCOPE, ex.getResponseCode());
+        }
+
+        KftcRecordDto.OAuthTokenRecord inquiryToken = token("inquiry", "1000000001");
+        String inquiryHash = guard.sha256Hex("inquiry-access-token");
+        when(mapper.findOAuthTokenByHash(inquiryHash)).thenReturn(inquiryToken);
+        assertSame(inquiryToken, oauthService.validateBearerToken("Bearer inquiry-access-token", "inquiry", "127.0.0.1"));
+        assertSame(inquiryToken, oauthService.validateBearerToken("Bearer inquiry-access-token", "real_name", "127.0.0.1"));
+        KftcOpenBankingException transferEx = assertThrows(KftcOpenBankingException.class,
+                () -> oauthService.validateBearerToken("Bearer inquiry-access-token", "transfer", "127.0.0.1"));
+        assertEquals(KftcResponseCode.INSUFFICIENT_SCOPE, transferEx.getResponseCode());
+    }
+
+    @Test
+    void clientSecret은_prod에서_필수이고_설정되지_않은_로컬에서는_빈_값으로_유지한다() {
+        StandardEnvironment prodEnvironment = new StandardEnvironment();
+        prodEnvironment.setActiveProfiles("prod");
+        assertThrows(IllegalStateException.class, () -> new OpenBankingProperties(
+                "http://localhost:8080", "M202600001", "client", "", "http://localhost/callback", prodEnvironment));
+
+        OpenBankingProperties localProperties = new OpenBankingProperties(
+                "http://localhost:8080", "M202600001", "client", "", "http://localhost/callback",
+                new StandardEnvironment());
+        assertTrue(localProperties.getClientSecret().isBlank());
+    }
+
+    @Test
+    void 사용자없는_토큰은_계좌_조회와_이체에_사용할수없다() {
+        when(mapper.findAccountByFintechUseNum(WD_FIN_NUM)).thenReturn(
+                account(WD_FIN_NUM, "088", "신한은행", "110-123-456789", "홍길동", "1000000001", 900_000L, "N"));
+
+        assertEquals(KftcResponseCode.INSUFFICIENT_SCOPE,
+                assertThrows(KftcOpenBankingException.class,
+                        () -> openBankingService.inquireBalance(WD_FIN_NUM, null, null, "127.0.0.1")).getResponseCode());
+        assertEquals(KftcResponseCode.INSUFFICIENT_SCOPE,
+                assertThrows(KftcOpenBankingException.class,
+                        () -> openBankingService.inquireBalance(WD_FIN_NUM, null, token("oob", null), "127.0.0.1")).getResponseCode());
+        assertEquals(KftcResponseCode.INSUFFICIENT_SCOPE,
+                assertThrows(KftcOpenBankingException.class,
+                        () -> openBankingService.inquireBalance(WD_FIN_NUM, null, token("inquiry", " "), "127.0.0.1")).getResponseCode());
     }
 
     @Test
@@ -351,7 +401,7 @@ class KftcOpenBankingServiceTest {
         KftcTransferDto.WithdrawRequest nonLeaderReq = withdrawReq(WD_FIN_NUM, OTHER_USER_FIN_NUM, 10_000L, BANK_TRAN_ID);
         assertEquals(KftcResponseCode.UNAUTHORIZED_TARGET_ACCOUNT,
                 assertThrows(KftcOpenBankingException.class,
-                        () -> openBankingService.withdrawTransfer(nonLeaderReq, token("oob", null), "127.0.0.1")).getResponseCode());
+                        () -> openBankingService.withdrawTransfer(nonLeaderReq, token("transfer", "1000000001"), "127.0.0.1")).getResponseCode());
 
         // 5) 잔액 부족 -> A0002
         KftcRecordDto.AccountRecord leader = account(LEADER_FIN_NUM, "004", "국민은행", "123401-04-987654", "김모임", "1000000099", 500_000L, "Y");
@@ -359,7 +409,7 @@ class KftcOpenBankingServiceTest {
         KftcTransferDto.WithdrawRequest overReq = withdrawReq(WD_FIN_NUM, LEADER_FIN_NUM, 999_000L, BANK_TRAN_ID);
         assertEquals(KftcResponseCode.INSUFFICIENT_BALANCE,
                 assertThrows(KftcOpenBankingException.class,
-                        () -> openBankingService.withdrawTransfer(overReq, token("oob", null), "127.0.0.1")).getResponseCode());
+                        () -> openBankingService.withdrawTransfer(overReq, token("transfer", "1000000001"), "127.0.0.1")).getResponseCode());
 
         // 6) 동시 경합 중 DB UNIQUE 위반(DuplicateKeyException) -> A0006 변환(트랜잭션 롤백 유도)
         when(mapper.debitAccountBalance(eq(WD_FIN_NUM), eq(10_000L), any())).thenReturn(1);
@@ -374,7 +424,7 @@ class KftcOpenBankingServiceTest {
         depReq.setPrintContent("입금이체 테스트");
         assertEquals(KftcResponseCode.DUPLICATE_BANK_TRAN_ID,
                 assertThrows(KftcOpenBankingException.class,
-                        () -> openBankingService.depositTransfer(depReq, token("oob", null), "127.0.0.1")).getResponseCode());
+                        () -> openBankingService.depositTransfer(depReq, token("transfer", "1000000001"), "127.0.0.1")).getResponseCode());
     }
 
     // ==================== 4. 공통 필터 & MyBatis XML 계약 검증 ====================
@@ -383,7 +433,8 @@ class KftcOpenBankingServiceTest {
     void jwtFilter는_오픈뱅킹_경로만_우회하고_기존_API는_유지한다() throws Exception {
         JwtTokenProvider provider = mock(JwtTokenProvider.class);
         MemberMapper memberMapper = mock(MemberMapper.class);
-        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(provider, memberMapper);
+        AdminAuthMapper adminAuthMapper = mock(AdminAuthMapper.class);
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(provider, memberMapper, adminAuthMapper);
         Method shouldNotFilter = JwtAuthenticationFilter.class.getDeclaredMethod("shouldNotFilter", jakarta.servlet.http.HttpServletRequest.class);
         shouldNotFilter.setAccessible(true);
 

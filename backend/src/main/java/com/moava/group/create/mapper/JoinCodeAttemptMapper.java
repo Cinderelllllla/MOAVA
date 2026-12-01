@@ -14,6 +14,12 @@ public interface JoinCodeAttemptMapper {
             @Param("memberId") Long memberId
     );
 
+    // 조회 전용 인증 시도 기록 조회 (행 잠금 없음)
+    Map<String, Object> findAttemptReadOnly(
+            @Param("groupId") Long groupId,
+            @Param("memberId") Long memberId
+    );
+
     // 최초 인증 시도 기록 생성
     int insertAttempt(
             @Param("groupId") Long groupId,

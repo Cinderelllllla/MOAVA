@@ -1,6 +1,7 @@
 package com.moava.group.account.service;
 
 import com.moava.group.account.dto.GroupAccountResponse;
+import com.moava.group.account.dto.GroupAccountNumberResponse;
 import com.moava.group.account.dto.GroupAccountVerificationTarget;
 import com.moava.group.account.dto.GroupAccountVerifyResponse;
 import com.moava.group.account.mapper.GroupAccountMapper;
@@ -95,6 +96,19 @@ public class GroupAccountService {
         }
     }
 
+    // F19 - 해산 진행/완료 모임 차단
+    private void validateGroupOperationalStatus(Long groupId) {
+
+        String status = mapper.findGroupStatus(groupId);
+
+        if ("DISSOLVE_PENDING".equals(status) || "DISSOLVED".equals(status)) {
+
+            throw new IllegalStateException(
+                    "해산 진행 중이거나 해산된 모임에서는 계좌 인증을 진행할 수 없습니다."
+            );
+        }
+    }
+
     // F19 - 현재 모임장 권한 확인
     private void validateGroupOwner(
             Long groupId,
@@ -155,6 +169,43 @@ public class GroupAccountService {
         return account;
     }
 
+    // F19 - 모임장이 요청한 경우에만 현재 계좌번호를 복호화해 반환
+    @Transactional(readOnly = true)
+    public GroupAccountNumberResponse getCurrentAccountNumber(
+            Long groupId,
+            Long authenticatedMemberId
+    ) {
+        validateGroupId(groupId);
+        validateActiveMember(authenticatedMemberId);
+        validateGroupExists(groupId);
+        validateGroupOwner(groupId, authenticatedMemberId);
+
+        GroupAccountVerificationTarget target =
+                mapper.findVerificationTarget(groupId, authenticatedMemberId);
+        if (target == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "등록된 현재 모임 계좌가 없습니다."
+            );
+        }
+
+        if (target.keyVer() == null || target.keyVer() < 1
+                || target.accountNoEnc() == null || target.accountNoEnc().isBlank()) {
+            throw new IllegalStateException("계좌번호를 확인할 수 없습니다.");
+        }
+
+        String accountNumber = crypto.decrypt(target.accountNoEnc(), target.keyVer());
+        if (accountNumber == null || !accountNumber.matches("\\d{8,30}")) {
+            throw new IllegalStateException("계좌번호를 확인할 수 없습니다.");
+        }
+
+        return new GroupAccountNumberResponse(
+                target.groupId(),
+                target.gyeAccountId(),
+                accountNumber
+        );
+    }
+
     // F19 - 모임 계좌 소유 인증
     // 외부 API 호출 동안 DB 행 잠금을 유지하지 않는다.
     public GroupAccountVerifyResponse verifyCurrentAccount(
@@ -166,6 +217,7 @@ public class GroupAccountService {
         validateGroupId(groupId);
         validateActiveMember(authenticatedMemberId);
         validateGroupExists(groupId);
+        validateGroupOperationalStatus(groupId);
 
         validateGroupOwner(
                 groupId,
@@ -333,6 +385,8 @@ public class GroupAccountService {
 
         // 2. 인증 진행 중 회원 상태 및 권한 변경 여부 확인
         validateActiveMember(authenticatedMemberId);
+
+        validateGroupOperationalStatus(groupId);
 
         validateGroupOwner(
                 groupId,

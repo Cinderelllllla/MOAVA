@@ -53,13 +53,34 @@ def contribution(body: s.ContributionRequest, request: Request):
         round_unit=ROUND_UNIT, income_cap_ratio=INCOME_CAP_RATIO, risk=risk)
 
 
+def _unscored() -> s.RiskResult:
+    """분석 기록(RISK_SCORE)도 SYN_ID 도 없는 회원: 값을 지어내지 않고 '분석 전' 으로 맨 뒤 회차."""
+    return s.RiskResult(default_probability=0.0, risk_level="UNKNOWN", risk_label="분석 전",
+                        safety_factor=0.0, source="none")
+
+
 @router.post("/payout-order", response_model=s.PayoutOrderResponse, summary="곗돈 수령 순서 추천")
 def payout_order(body: s.PayoutOrderRequest, request: Request):
     sv = svc(request)
-    scored = [(mid, sv.by_member(mid)) for mid in body.member_ids]
+    if body.probabilities is None and body.persona_ids is None:
+        # 구버전 호출(DB 점수 미전달): 회원 번호로 가상 인물을 계산하는 시연용 방식
+        scored = [(mid, sv.by_member(mid)) for mid in body.member_ids]
+        unscored = []
+    else:
+        probs = body.probabilities or {}
+        personas = body.persona_ids or {}
+        scored, unscored = [], []
+        for mid in body.member_ids:
+            if mid in probs:                      # 1순위: 회원의 최신 RISK_SCORE.PROB
+                scored.append((mid, sv._result(probs[mid], "risk_score")))
+            elif mid in personas and personas[mid].strip() in sv.scores:   # 2순위: MEMBER.SYN_ID
+                scored.append((mid, sv.by_persona(personas[mid])))
+            else:                                 # 분석 전: 맨 뒤
+                unscored.append((mid, _unscored()))
     # 연체 확률이 높은 회원을 앞 회차에. 동률이면 요청 순서 유지(sort 는 안정 정렬).
     scored.sort(key=lambda t: -t[1].default_probability)
+    ordered = scored + unscored
     return s.PayoutOrderResponse(
-        order=[s.PayoutOrderItem(order=i, member_id=mid, risk=r) for i, (mid, r) in enumerate(scored, 1)],
-        rule="연체 확률이 높은 회원을 앞 회차에 배치. AI는 제안만 하며 확정은 모임장 + 전원 동의.",
+        order=[s.PayoutOrderItem(order=i, member_id=mid, risk=r) for i, (mid, r) in enumerate(ordered, 1)],
+        rule="연체 확률이 높은 회원을 앞 회차에 배치(분석 전 회원은 맨 뒤). AI는 제안만 하며 확정은 모임장 + 전원 동의.",
     )

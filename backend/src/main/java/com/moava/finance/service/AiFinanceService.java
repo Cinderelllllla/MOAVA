@@ -74,6 +74,9 @@ public class AiFinanceService {
         if (req.selfReport() == null || !req.selfReport().isValid()) {
             throw new FinanceException(HttpStatus.BAD_REQUEST, "INVALID_SELF_REPORT", "신용 관련 질문 4개에 모두 답해 주세요.");
         }
+        if (profileService != null) {
+            profileService.requireAnalysisConsent(memberId);
+        }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("self_report", req.selfReport().toMl());
         body.put("monthly_income", required(req.monthlyIncome()));
@@ -139,9 +142,21 @@ public class AiFinanceService {
         return result;
     }
 
-    /** 화면 정책 값: round_unit(원), income_cap_ratio, risk_levels */
+    /**
+     * 화면 정책 값: round_unit(원), income_cap_ratio, risk_levels.
+     * ML 에 연결하지 못하면(ML_UNAVAILABLE) 503 대신 로컬 상수(RiskPolicy, ML config 와 같은 값)로 대체한다.
+     */
     public Map<String, Object> policy() {
-        Map<String, Object> model = ml.model();
+        Map<String, Object> model;
+        try {
+            model = ml.model();
+        } catch (FinanceException e) {
+            if (!"ML_UNAVAILABLE".equals(e.getCode())) {
+                throw e;
+            }
+            log.warn("AI 정책 로컬 상수 사용 cause={}", e.getCode());
+            model = localPolicy();
+        }
         Map<String, Object> policy = new LinkedHashMap<>();
         for (String key : POLICY_KEYS) {
             if (model.containsKey(key)) {
@@ -151,7 +166,30 @@ public class AiFinanceService {
         return policy;
     }
 
-    /** 곗돈 수령 순서 추천. 모임장만, 모임의 ACTIVE 회원 전원 대상. */
+    /** ML /risk/model 과 같은 모양의 로컬 정책 값 (구간: 안정 10% 미만 / 주의 10~25% / 위험 25% 이상) */
+    private static Map<String, Object> localPolicy() {
+        List<Map<String, Object>> levels = new ArrayList<>();
+        double[] minProbability = {0.0, 0.10, 0.25};
+        String[] tiers = {RiskPolicy.STABLE, RiskPolicy.CAUTION, RiskPolicy.RISK};
+        for (int i = 0; i < tiers.length; i++) {
+            Map<String, Object> level = new LinkedHashMap<>();
+            level.put("code", tiers[i]);
+            level.put("label", RiskPolicy.labelOf(tiers[i]));
+            level.put("min_probability", minProbability[i]);
+            level.put("safety_factor", RiskPolicy.safetyKOf(tiers[i]).doubleValue());
+            levels.add(level);
+        }
+        Map<String, Object> model = new LinkedHashMap<>();
+        model.put("round_unit", RiskPolicy.ROUND_UNIT);
+        model.put("income_cap_ratio", RiskPolicy.INCOME_CAP_RATIO.doubleValue());
+        model.put("risk_levels", levels);
+        return model;
+    }
+
+    /**
+     * 곗돈 수령 순서 추천. 모임장만, 모임의 ACTIVE 회원 전원 대상.
+     * 순서는 회원의 실제 최신 RISK_SCORE 확률 → MEMBER.SYN_ID 순으로 정하고, 둘 다 없는(분석 전) 회원은 맨 뒤로 간다.
+     */
     public Map<String, Object> payoutOrder(long memberId, long groupId) {
         Long ownerId = mapper.selectOwnerId(groupId);
         if (ownerId == null) {
@@ -164,7 +202,28 @@ public class AiFinanceService {
         if (members == null || members.size() < 2) {
             throw new FinanceException(HttpStatus.BAD_REQUEST, "NOT_ENOUGH_MEMBERS", "추천하려면 회원이 2명 이상 필요해요");
         }
-        Map<String, Object> result = ml.payoutOrder(members);
+        Map<Long, Double> probabilities = new LinkedHashMap<>();
+        List<Map<String, Object>> probRows = mapper.selectLatestRiskProbabilities(members);
+        if (probRows != null) {
+            for (Map<String, Object> row : probRows) {
+                if (row.get("memberId") instanceof Number id && row.get("prob") instanceof Number prob) {
+                    probabilities.put(id.longValue(), prob.doubleValue());
+                }
+            }
+        }
+        Map<Long, String> personaIds = new LinkedHashMap<>();
+        List<Long> withoutProbability = members.stream().filter(m -> !probabilities.containsKey(m)).toList();
+        if (!withoutProbability.isEmpty()) {
+            List<Map<String, Object>> synRows = mapper.selectSynIds(withoutProbability);
+            if (synRows != null) {
+                for (Map<String, Object> row : synRows) {
+                    if (row.get("memberId") instanceof Number id && row.get("synId") != null) {
+                        personaIds.put(id.longValue(), String.valueOf(row.get("synId")));
+                    }
+                }
+            }
+        }
+        Map<String, Object> result = ml.payoutOrder(members, probabilities, personaIds);
         // 모임장에게 다른 회원의 연체 확률이 보이지 않도록 순서·회원 번호·등급만 남긴다
         List<Map<String, Object>> order = new ArrayList<>();
         if (result.get("order") instanceof List<?> items) {
@@ -198,7 +257,7 @@ public class AiFinanceService {
     }
 
     private static long required(Long amount) {
-        if (amount == null || amount < 0) {
+        if (amount == null || amount < 0 || amount > FinanceProfileService.MAX_AMOUNT) {
             throw invalidAmount();
         }
         return amount;

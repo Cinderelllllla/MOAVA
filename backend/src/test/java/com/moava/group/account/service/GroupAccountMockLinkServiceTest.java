@@ -135,13 +135,10 @@ class GroupAccountMockLinkServiceTest {
     // 계좌번호 복호화 Mock
     // =========================================================
     private void mockDecryptAccounts() {
-
-        when(crypto.keyVersion()).thenReturn(1);
-
-        when(crypto.decrypt("current-enc"))
+        when(crypto.decrypt("current-enc", 1))
                 .thenReturn(CURRENT_NUMBER);
 
-        when(crypto.decrypt("pending-enc"))
+        when(crypto.decrypt("pending-enc", 1))
                 .thenReturn(PENDING_NUMBER);
     }
 

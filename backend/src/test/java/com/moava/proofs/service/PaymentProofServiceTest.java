@@ -1,23 +1,9 @@
 package com.moava.proofs.service;
 
-import com.moava.proofs.dto.PaymentStatusResponse;
-import java.time.YearMonth;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import com.moava.common.util.NameMasker;
 import com.moava.crypto.service.CryptoKeyService;
 import com.moava.notification.common.service.NotificationService;
-import com.moava.proofs.dto.PaymentProofCreateRequest;
-import com.moava.proofs.dto.PaymentProofDetailDto;
-import com.moava.proofs.dto.PaymentProofDto;
-import com.moava.proofs.dto.PaymentProofFileDto;
-import com.moava.proofs.dto.PaymentProofListDto;
-import com.moava.proofs.dto.PaymentProofReviewRequest;
-import com.moava.proofs.dto.ProofActionResponse;
-import com.moava.proofs.dto.ProofFileContent;
-import com.moava.proofs.dto.ProofGroupDto;
+import com.moava.proofs.dto.*;
 import com.moava.proofs.mapper.PaymentProofMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,24 +23,17 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 /**
  * 증빙 서비스 단위 테스트 (PaymentProofService · ProofQueryService · ProofReviewService)
@@ -506,7 +485,7 @@ class PaymentProofServiceTest {
         assertEquals(2, res.getMembers().size());
         PaymentStatusResponse.MemberStatus other = res.getMembers().get(1);
         assertFalse(other.isMe());
-        assertEquals("박다른", other.getMemberName());    // 납입 현황은 실명 표시
+        assertEquals("박○른", other.getMemberName());
         assertNull(other.getWarningCount());                               // 일반 회원에게는 경고 숨김
     }
 
@@ -522,7 +501,7 @@ class PaymentProofServiceTest {
         assertFalse(res.isLocked());
         PaymentStatusResponse.MemberStatus row = res.getMembers().get(0);
         assertEquals(2, row.getWarningCount());                            // 모임장에게는 경고 보임
-        assertEquals("이회원", row.getMemberName());      // 납입 현황은 실명 표시
+        assertEquals("이○원", row.getMemberName());
     }
 
     @Test

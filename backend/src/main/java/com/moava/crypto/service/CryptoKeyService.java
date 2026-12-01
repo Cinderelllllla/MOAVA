@@ -2,6 +2,8 @@ package com.moava.crypto.service;
 
 import java.security.MessageDigest;
 import java.util.Base64;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
@@ -23,10 +25,18 @@ public class CryptoKeyService {
     private static final int IV_LENGTH = 12;
     private static final int TAG_LENGTH = 128;
     private static final int DEK_LENGTH = 32;
+    private static final long ACTIVE_KEY_TTL_NANOS =
+            TimeUnit.SECONDS.toNanos(60);
 
     private final CryptoKeyMapper mapper;
     private final AesGcmCryptoService aesService;
     private final SecretKey kek;
+    private final ConcurrentHashMap<Integer, CachedKey> dekCache =
+            new ConcurrentHashMap<>();
+    private volatile CachedActiveKey activeKey;
+
+    private record CachedKey(SecretKey dek, String status) {}
+    private record CachedActiveKey(int keyVersion, long expiresAtNanos) {}
 
     //CryptoKetInitializer에도 KEK를 사용하여 동일한 KEK를 사용해야함
     public CryptoKeyService(CryptoKeyMapper mapper, AesGcmCryptoService aesService, CryptoProperties properties){
@@ -56,37 +66,65 @@ public class CryptoKeyService {
 
     //현재 사용할 수 있는 ACTIVE키의 버전을 조회
     public int getCurrentKeyVersion(){
+        CachedActiveKey cached = activeKey;
+        long now = System.nanoTime();
+        if (cached != null && now < cached.expiresAtNanos()) {
+            return cached.keyVersion();
+        }
+
         CryptoKeyRecord record = mapper.findActiveKey();
-        if (record == null){
+        if (record == null || record.getKeyVer() == null){
             throw new IllegalStateException("활성 암호화 키가 없습니다.");
         }
+        activeKey = new CachedActiveKey(
+                record.getKeyVer(),
+                now + ACTIVE_KEY_TTL_NANOS
+        );
         return record.getKeyVer();
     }
 
     //실제 데이터를 암호화하는 과정
     public String encrypt(String plainText, int keyVersion){
-        CryptoKeyRecord record = mapper.findByVersion(keyVersion);
-
-        if(record == null || !"ACTIVE".equals(record.getStatus())){
+        CachedKey cached = getCachedKey(keyVersion);
+        if(!"ACTIVE".equals(cached.status())){
             throw new IllegalStateException("암호화에 사용할 수 있는 키가 아닙니다.");
         }
-        SecretKey dek = decryptDek(record);
-        return aesService.encrypt(plainText, dek);
+        return aesService.encrypt(plainText, cached.dek());
     }
 
     //복호화
     public String decrypt(String encryptedText, int keyVersion){
-        CryptoKeyRecord record = mapper.findByVersion(keyVersion);
-        if(record == null){
-            throw new IllegalStateException("암호화 키를 찾을 수 없습니다. KEY_VER=" + keyVersion);
-        }
-        if(!"ACTIVE".equals(record.getStatus()) && !"RETIRED".equals(record.getStatus())){
+        CachedKey cached = getCachedKey(keyVersion);
+        if(!"ACTIVE".equals(cached.status()) && !"RETIRED".equals(cached.status())){
             throw new IllegalStateException("유효하지 않은 키 상태입니다.");
         }
-        SecretKey dek = decryptDek(record);
-        
-        return aesService.decrypt(encryptedText, dek);
+        return aesService.decrypt(encryptedText, cached.dek());
 
+    }
+
+    private CachedKey getCachedKey(int keyVersion) {
+        return dekCache.computeIfAbsent(keyVersion, version -> {
+            CryptoKeyRecord record = mapper.findByVersion(version);
+            if(record == null){
+                throw new IllegalStateException(
+                        "암호화 키를 찾을 수 없습니다. KEY_VER=" + version
+                );
+            }
+            if(record.getStatus() == null
+                    || (!"ACTIVE".equals(record.getStatus())
+                    && !"RETIRED".equals(record.getStatus()))) {
+                throw new IllegalStateException("유효하지 않은 키 상태입니다.");
+            }
+            return new CachedKey(
+                    decryptDek(record),
+                    record.getStatus()
+            );
+        });
+    }
+
+    public void evictCache() {
+        dekCache.clear();
+        activeKey = null;
     }
 
     //복호화된 DEK의 해시와 DB에 저장된 해시를 비교

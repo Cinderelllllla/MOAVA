@@ -240,6 +240,15 @@ class GroupRulesControllerTest {
     }
 
     @Test
+    void 해산_대기_모임도_수정은_409() throws Exception {
+        group(LEADER, "DISSOLVE_PENDING", "ACTIVE");
+        putRules(LEADER, body("새 규칙", "본문"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("GROUP_DISSOLVED"));
+        verifyNothingSent();
+    }
+
+    @Test
     void 같은_내용이면_저장_알림_로그_채팅_없이_그대로_응답() throws Exception {
         group(LEADER, "ACTIVE", "ACTIVE");
         putRules(LEADER, body("기본 규칙 ", " 월 5일 납입"))   // 앞뒤 공백만 다름

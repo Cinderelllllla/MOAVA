@@ -1,5 +1,10 @@
 package com.moava.member.config;
 
+import java.util.Arrays;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -20,10 +25,33 @@ import jakarta.servlet.DispatcherType;
 @Configuration
 public class SecurityConfig {
 
+    private static final List<String> DEFAULT_ALLOWED_ORIGINS = List.of(
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://192.168.30.13:3000"
+    );
+
     private final JwtAuthenticationFilter jwtFilter;
+    private final List<String> allowedOrigins;
+
+    @Autowired
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtFilter,
+            @Value("${moava.oauth.allowed-origins:http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://192.168.30.13:3000}") String allowedOriginsCsv
+    ) {
+        this.jwtFilter = jwtFilter;
+        List<String> parsed = allowedOriginsCsv == null
+                ? List.of()
+                : Arrays.stream(allowedOriginsCsv.split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .toList();
+        this.allowedOrigins = parsed.isEmpty() ? DEFAULT_ALLOWED_ORIGINS : parsed;
+    }
 
     public SecurityConfig(JwtAuthenticationFilter jwtFilter) {
-        this.jwtFilter = jwtFilter;
+        this(jwtFilter, "");
     }
 
     @Bean
@@ -134,9 +162,8 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-            java.util.List.of("*")
-        );
+        configuration.setAllowedOriginPatterns(allowedOrigins);
+        configuration.setAllowCredentials(true);
 
         configuration.setAllowedMethods(
             java.util.List.of(

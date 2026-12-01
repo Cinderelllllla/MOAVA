@@ -81,12 +81,23 @@ class PayoutOrderRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     member_ids: list[int] = Field(min_length=2, max_length=100, description="모임원 회원 번호 목록")
 
+    probabilities: Optional[dict[int, float]] = Field(
+        None, description="회원별 최신 RISK_SCORE 연체 확률(0~1). 있으면 이 값으로 순서를 정한다.")
+    persona_ids: Optional[dict[int, str]] = Field(
+        None, description="확률이 없는 회원의 MEMBER.SYN_ID. probabilities 에 없는 회원에만 쓴다.")
+
     @model_validator(mode="after")
     def _check(self):
         if any(m < 1 for m in self.member_ids):
             raise ValueError("member_ids 는 1 이상이어야 합니다.")
         if len(self.member_ids) != len(set(self.member_ids)):
             raise ValueError("member_ids 가 중복됩니다.")
+        known = set(self.member_ids)
+        for name, mapping in (("probabilities", self.probabilities), ("persona_ids", self.persona_ids)):
+            if mapping and not set(mapping) <= known:
+                raise ValueError(f"{name} 의 회원 번호는 member_ids 안에 있어야 합니다.")
+        if self.probabilities and any(not (math.isfinite(p) and 0.0 <= p <= 1.0) for p in self.probabilities.values()):
+            raise ValueError("probabilities 값은 0 이상 1 이하의 숫자여야 합니다.")
         return self
 
 

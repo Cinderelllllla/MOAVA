@@ -7,6 +7,7 @@ import {
   parseRegionFromServer,
   shortSidoName,
 } from '../../common/regions';
+import { won } from '../../common/format';
 
 const DEFAULT_CENTER = { lat: 37.5665, lng: 126.978 }; // 서울 시청
 const DEFAULT_LEVEL = 7;
@@ -130,7 +131,7 @@ function createPinElement(pin, active, onClick) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = `kakao-map-pin${active ? ' active' : ''}`;
-  btn.setAttribute('aria-label', `${pin.title} 지역 모임 ${pin.groups.length}개 목록 열기`);
+  btn.setAttribute('aria-label', `${pin.title} 지역 모임 ${pin.groups.length}개 간략 정보 보기`);
   btn.title = `${pin.title} (${pin.groups.length}개)`;
 
   const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -167,8 +168,13 @@ function createPinElement(pin, active, onClick) {
 export default function KakaoGroupMap({
   groups = [],
   focusId = null,
+  focusRequestId = 0,
   regionFilter = null,
   onSelectRegion,
+  onSelectGroup,
+  pinPreview = null,
+  onPreviewIndexChange,
+  onClosePinPreview,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -177,6 +183,8 @@ export default function KakaoGroupMap({
   focusIdRef.current = focusId;
   const onSelectRegionRef = useRef(onSelectRegion);
   onSelectRegionRef.current = onSelectRegion;
+  const onSelectGroupRef = useRef(onSelectGroup);
+  onSelectGroupRef.current = onSelectGroup;
 
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [errorMsg, setErrorMsg] = useState('');
@@ -334,8 +342,21 @@ export default function KakaoGroupMap({
     });
   }, [status, focusId]);
 
+  useEffect(() => {
+    if (status !== 'ready' || focusRequestId === 0) return;
+    const map = mapRef.current;
+    const kakao = window.kakao;
+    if (!map || !kakao?.maps) return;
+
+    const pin = regionPins.find((item) => item.groups.some((g) => g.id === focusId));
+    if (!pin) return;
+
+    map.setLevel(pin.level === 'dong' ? 5 : 6);
+    map.setCenter(new kakao.maps.LatLng(pin.lat, pin.lng));
+  }, [status, regionPins, focusId, focusRequestId]);
+
   return (
-    <div className="map kakao-map-wrap">
+    <div className={`map kakao-map-wrap${pinPreview ? ' has-pin-preview' : ''}`}>
       <div
         ref={containerRef}
         className="kakao-map-canvas"
@@ -358,8 +379,67 @@ export default function KakaoGroupMap({
         </div>
       )}
 
+      {pinPreview && pinPreview.groups[pinPreview.selectedIndex] && (() => {
+        const group = pinPreview.groups[pinPreview.selectedIndex];
+        const currentMembers = Number(group.currentMembers ?? group.members?.length ?? 0);
+        const maxMembers = Number(group.max ?? group.maxMembers ?? 0);
+        const hasMultiple = pinPreview.groups.length > 1;
+        return (
+          <section className="map-pin-preview" aria-label={`${pinPreview.region} 모임 정보`}>
+            <div className="map-pin-preview-copy">
+              <div className="map-pin-preview-heading">
+                <span className="pill">{group.status || '공개 모임'}</span>
+                <strong>{group.title}</strong>
+                {hasMultiple && (
+                  <span className="muted mini">{pinPreview.selectedIndex + 1} / {pinPreview.groups.length}</span>
+                )}
+              </div>
+              <p>{group.region} · {group.purpose}</p>
+              <small>월 {won(group.amount)} · 참여 {currentMembers} / {maxMembers}명</small>
+            </div>
+            <div className="map-pin-preview-actions">
+              {hasMultiple && (
+                <>
+                  <button
+                    type="button"
+                    className="btn small soft"
+                    aria-label="이전 모임"
+                    onClick={() =>
+                      onPreviewIndexChange?.(
+                        (pinPreview.selectedIndex - 1 + pinPreview.groups.length) % pinPreview.groups.length
+                      )
+                    }
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    className="btn small soft"
+                    aria-label="다음 모임"
+                    onClick={() => onPreviewIndexChange?.((pinPreview.selectedIndex + 1) % pinPreview.groups.length)}
+                  >
+                    ›
+                  </button>
+                </>
+              )}
+              <button type="button" className="btn small primary" onClick={() => onSelectGroupRef.current?.(group.id)}>
+                선택
+              </button>
+              <button
+                type="button"
+                className="map-pin-preview-close"
+                aria-label="모임 요약 닫기"
+                onClick={onClosePinPreview}
+              >
+                ×
+              </button>
+            </div>
+          </section>
+        );
+      })()}
+
       <div className="map-hint">
-        같은 동(또는 시/군/구)의 모임은 하나의 핀으로 표시됩니다. 핀을 누르면 해당 지역의 모임 목록이 열립니다.
+        같은 동(또는 시/군/구)의 모임은 하나의 핀으로 표시됩니다. 핀을 누르면 지도 아래에서 모임 정보를 볼 수 있어요.
       </div>
     </div>
   );

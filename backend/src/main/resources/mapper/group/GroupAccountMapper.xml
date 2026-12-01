@@ -83,7 +83,6 @@
         FROM MEMBER
         WHERE MEMBER_ID = #{memberId}
           AND STATUS = 'ACTIVE'
-          AND BANNED_YN = 'N'
 
     </select>
 
@@ -91,6 +90,15 @@
     <select id="countGroup" resultType="int">
 
         SELECT COUNT(*)
+        FROM GYE_GROUP
+        WHERE GROUP_ID = #{groupId}
+
+    </select>
+
+    <!-- 모임 상태 확인 -->
+    <select id="findGroupStatus" resultType="java.lang.String">
+
+        SELECT STATUS
         FROM GYE_GROUP
         WHERE GROUP_ID = #{groupId}
 
@@ -144,7 +152,6 @@
           AND G.OWNER_ID = #{memberId}
           AND GM.STATUS = 'ACTIVE'
           AND M.STATUS = 'ACTIVE'
-          AND M.BANNED_YN = 'N'
 
     </select>
 
@@ -180,7 +187,6 @@
           AND G.OWNER_ID = #{memberId}
           AND GM.STATUS = 'ACTIVE'
           AND M.STATUS = 'ACTIVE'
-          AND M.BANNED_YN = 'N'
 
     </select>
 
@@ -240,7 +246,6 @@
                 AND G.OWNER_ID = #{memberId}
                 AND GM.STATUS = 'ACTIVE'
                 AND M.STATUS = 'ACTIVE'
-                AND M.BANNED_YN = 'N'
 
           )
 

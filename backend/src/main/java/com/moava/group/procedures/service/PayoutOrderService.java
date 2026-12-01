@@ -1,8 +1,11 @@
 package com.moava.group.procedures.service;
 
+import com.moava.common.util.NameMasker;
 import com.moava.group.procedures.dto.PayoutOrderDTO;
 import com.moava.group.procedures.mapper.PayoutOrderMapper;
 import com.moava.group.search.event.GroupSearchSyncEvent;
+import com.moava.notification.common.domain.NotifType;
+import com.moava.notification.common.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -19,15 +22,25 @@ public class PayoutOrderService {
 
     private final PayoutOrderMapper payoutOrderMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final NotificationService notificationService;
 
     @Autowired
-    public PayoutOrderService(PayoutOrderMapper payoutOrderMapper, ApplicationEventPublisher eventPublisher) {
+    public PayoutOrderService(
+            PayoutOrderMapper payoutOrderMapper,
+            ApplicationEventPublisher eventPublisher,
+            NotificationService notificationService
+    ) {
         this.payoutOrderMapper = payoutOrderMapper;
         this.eventPublisher = eventPublisher;
+        this.notificationService = notificationService;
+    }
+
+    public PayoutOrderService(PayoutOrderMapper payoutOrderMapper, ApplicationEventPublisher eventPublisher) {
+        this(payoutOrderMapper, eventPublisher, null);
     }
 
     public PayoutOrderService(PayoutOrderMapper payoutOrderMapper) {
-        this(payoutOrderMapper, null);
+        this(payoutOrderMapper, null, null);
     }
     /**
      * 신청·동의 현황 목록 조회 (AI 제안 회차 포함)
@@ -38,7 +51,13 @@ public class PayoutOrderService {
         if (!isLeader(groupInfo, memberId)) {
             requireActiveMember(groupId, memberId);
         }
-        return payoutOrderMapper.selectPayoutRequestList(groupId);
+        List<PayoutOrderDTO.StatusResponse> requests = payoutOrderMapper.selectPayoutRequestList(groupId);
+        for (PayoutOrderDTO.StatusResponse request : requests) {
+            if (!memberId.equals(request.getMemberId())) {
+                request.setMemberName(NameMasker.mask(request.getMemberName()));
+            }
+        }
+        return requests;
     }
 
     /**
@@ -94,6 +113,9 @@ public class PayoutOrderService {
         // 2. [AI 제안] 모임원 연체 확률 내림차순 추천 회차 조회 (AI_SUGGESTED_ROUND)
         Integer aiSuggestedRound = payoutOrderMapper.selectAiSuggestedRound(groupId, memberId);
 
+        Long ownerId = groupInfo.get("OWNER_ID") instanceof Number n ? n.longValue() : null;
+        String groupTitle = groupInfo.get("TITLE") != null ? String.valueOf(groupInfo.get("TITLE")) : ("모임 #" + groupId);
+
         if (existingReq != null) {
             String currentStatus = (String) existingReq.get("STATUS");
 
@@ -103,6 +125,15 @@ public class PayoutOrderService {
                 payoutOrderMapper.deleteConsentsByRequestId(excludeRequestId);
                 payoutOrderMapper.insertAuditLog(groupId, memberId, "ORDER_REQUEST",
                         "수령 순서 신청 수정: " + roundNo + "회차");
+                if (notificationService != null && ownerId != null && !ownerId.equals(memberId)) {
+                    notificationService.notifyMember(ownerId, NotifType.ORDER_REQUEST, excludeRequestId, Map.of(
+                            "member", "모임원",
+                            "group", groupTitle,
+                            "round", roundNo,
+                            "stage", "수정",
+                            "groupId", groupId
+                    ));
+                }
                 return "기존 신청 건이 수정되었습니다.";
             }
         }
@@ -111,6 +142,15 @@ public class PayoutOrderService {
         payoutOrderMapper.insertPayoutRequest(groupId, memberId, roundNo, cleanReason, aiSuggestedRound);
         payoutOrderMapper.insertAuditLog(groupId, memberId, "ORDER_REQUEST",
                 "수령 순서 신규 신청: " + roundNo + "회차");
+        if (notificationService != null && ownerId != null && !ownerId.equals(memberId)) {
+            notificationService.notifyMember(ownerId, NotifType.ORDER_REQUEST, groupId, Map.of(
+                    "member", "모임원",
+                    "group", groupTitle,
+                    "round", roundNo,
+                    "stage", "신청",
+                    "groupId", groupId
+            ));
+        }
         return "수령 순서 신청이 완료되었습니다.";
     }
 
@@ -135,6 +175,14 @@ public class PayoutOrderService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "신청 회원이 현재 모임의 활성 회원이 아닙니다.");
         }
         Integer roundNo = ((Number) req.get("ROUND_NO")).intValue();
+        int maxOrderRound = resolveMaxOrderRound(groupInfo);
+        if (roundNo < 1 || roundNo > maxOrderRound) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "현재 확정 참여 인원(" + maxOrderRound + "명) 범위를 초과한 회차(" + roundNo + "회차)는 동의 요청할 수 없습니다. "
+                            + "유효 범위 내 회차로 수정해 주세요."
+            );
+        }
         if (payoutOrderMapper.countConfirmedRoundDuplicate(groupId, roundNo, payoutRequestId) > 0) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "이미 다른 회원에게 확정된 회차입니다. 회차를 재조정한 뒤 진행해 주세요.");
@@ -153,7 +201,7 @@ public class PayoutOrderService {
         String linkPage = "/procedures?groupId=" + groupId;
         for (Long targetMemberId : otherMembers) {
             payoutOrderMapper.insertInitialConsent(groupId, payoutRequestId, targetMemberId);
-            payoutOrderMapper.insertNotification(
+            insertNotification(
                     targetMemberId,
                     "CONSENT_REQ",
                     "수령 순서 변경 동의 요청",
@@ -214,7 +262,7 @@ public class PayoutOrderService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "신청 상태가 변경되어 반대 처리를 완료할 수 없습니다.");
             }
             Long applicantId = ((Number) req.get("MEMBER_ID")).longValue();
-            payoutOrderMapper.insertNotification(
+            insertNotification(
                     applicantId,
                     "CONSENT_RESULT",
                     "수령 순서 신청 반려(재조정)",
@@ -253,6 +301,13 @@ public class PayoutOrderService {
                     "신청 회원의 월 납입 증빙이 승인되지 않아 수령 순서를 확정할 수 없습니다.");
         }
         Integer roundNo = ((Number) req.get("ROUND_NO")).intValue();
+        int maxOrderRound = resolveMaxOrderRound(groupInfo);
+        if (roundNo < 1 || roundNo > maxOrderRound) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "현재 확정 참여 인원(" + maxOrderRound + "명) 범위를 초과한 회차(" + roundNo + "회차)는 확정할 수 없습니다."
+            );
+        }
 
         // [검증 1] 회차 중복 확정 불가 검사
         int duplicateCount = payoutOrderMapper.countConfirmedRoundDuplicate(groupId, roundNo, payoutRequestId);
@@ -292,7 +347,7 @@ public class PayoutOrderService {
             for (Map<String, Object> competing : competingRequests) {
                 Long competingReqId = ((Number) competing.get("PAYOUT_REQUEST_ID")).longValue();
                 Long competingMemberId = ((Number) competing.get("MEMBER_ID")).longValue();
-                payoutOrderMapper.insertNotification(
+                insertNotification(
                         competingMemberId,
                         "CONSENT_RESULT",
                         "수령 순서 신청 반려(회차 확정)",
@@ -306,7 +361,7 @@ public class PayoutOrderService {
         // 전 회원 확정 안내 알림 발송
         List<Long> allMembers = payoutOrderMapper.selectOtherActiveMemberIds(groupId, -1L);
         for (Long memberId : allMembers) {
-            payoutOrderMapper.insertNotification(
+            insertNotification(
                     memberId,
                     "CONSENT_RESULT",
                     "수령 순서 확정 안내",
@@ -372,6 +427,18 @@ public class PayoutOrderService {
         }
         Object maxMembersObj = groupInfo.get("MAX_MEMBERS");
         return maxMembersObj instanceof Number ? ((Number) maxMembersObj).intValue() : 1;
+    }
+
+    private void insertNotification(
+            Long memberId, String notifType, String title, String body, String linkPage, Long refId) {
+        payoutOrderMapper.insertNotification(
+                memberId,
+                notifType,
+                NotificationService.cutBytes(title, 100),
+                NotificationService.cutBytes(body, 500),
+                NotificationService.cutBytes(linkPage, 100),
+                refId
+        );
     }
 
     private void requireLeader(Map<String, Object> groupInfo, Long memberId) {

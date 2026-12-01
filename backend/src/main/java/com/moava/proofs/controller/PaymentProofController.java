@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -136,7 +137,13 @@ public class PaymentProofController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         }
         try {
-            return Long.valueOf(authentication.getName());
+            Long memberId = Long.valueOf(authentication.getName());
+            boolean member = authentication.getAuthorities().stream()
+                    .anyMatch(authority -> "ROLE_MEMBER".equals(authority.getAuthority()));
+            if (!member) {
+                throw new AccessDeniedException("회원 전용 기능입니다.");
+            }
+            return memberId;
         } catch (NumberFormatException e) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인 정보가 올바르지 않습니다.");
         }

@@ -998,3 +998,12 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .invite-step>.muted{margin:10px 0 0 42px}
 :root[data-theme] .invite-alert{margin:12px 0 0 42px;padding:10px 14px;border-radius:var(--t-radius-s);background:var(--t-red-pale);color:var(--t-red-text);font-size:13px;line-height:1.5}
 @media(max-width:560px){:root[data-theme] .invite-step .invite-form,:root[data-theme] .invite-step-action,:root[data-theme] .invite-alert,:root[data-theme] .invite-step>.muted{margin-left:0}}
+
+/* 모임 찾기: 목록 카드 높이는 지도 카드에 맞춰 유지하고 내용만 내부에서 스크롤한다 */
+:root[data-theme] .matching-layout-two>.matching-info>.card{display:flex!important;flex-direction:column!important;height:100%!important;min-height:640px!important;overflow:hidden!important}
+:root[data-theme] .matching-info .group-browser-body{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow-y:auto;padding-right:4px}
+:root[data-theme] .matching-info .filtered-group-panel{flex:0 0 auto;margin-bottom:0}
+:root[data-theme] .matching-info .filtered-group-list{flex:0 1 auto;max-height:240px}
+:root[data-theme] .selected-group-details{margin-top:16px;padding-top:16px;border-top:1px solid var(--t-line-soft);overflow-wrap:anywhere}
+:root[data-theme] .selected-group-details-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+:root[data-theme] .selected-group-details-heading h3{margin:0;color:var(--t-text);font-size:16px}

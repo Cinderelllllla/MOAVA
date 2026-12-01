@@ -46,6 +46,14 @@ public interface DissolutionMapper {
 
     int countActivePayoutRequests(@Param("groupId") Long groupId);
 
+    int countActiveLeaderTransfers(@Param("groupId") Long groupId);
+
+    int countPendingAccountChanges(@Param("groupId") Long groupId);
+
+    int retireGroupAccounts(@Param("groupId") Long groupId);
+
+    int resolveOpenOverdueCasesByGroup(@Param("groupId") Long groupId);
+
     // 2. [승인 검증] 해당 모임의 미종결 증빙(PAYMENT_PROOF.STATUS != 'CONFIRMED') 건수 조회
     int countUnconfirmedProofs(@Param("groupId") Long groupId);
 

@@ -1,6 +1,7 @@
 package com.moava.group.account.controller;
 
 import com.moava.group.account.dto.GroupAccountResponse;
+import com.moava.group.account.dto.GroupAccountNumberResponse;
 import com.moava.group.account.dto.GroupAccountVerifyResponse;
 import com.moava.group.account.service.GroupAccountService;
 
@@ -37,6 +38,23 @@ public class GroupAccountController {
                         groupId,
                         memberId
                 );
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.PRAGMA, "no-cache")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(response);
+    }
+
+    // 모임장 전용 전체 계좌번호 조회 (화면에서 요청했을 때만 반환)
+    @GetMapping("/current/number")
+    public ResponseEntity<GroupAccountNumberResponse> getCurrentAccountNumber(
+            @PathVariable("groupId") Long groupId,
+            Authentication authentication
+    ) {
+        Long memberId = resolveMemberId(authentication);
+        GroupAccountNumberResponse response =
+                groupAccountService.getCurrentAccountNumber(groupId, memberId);
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())

@@ -8,16 +8,21 @@ import com.moava.group.account.dto.GroupAccountConsentRequest;
 import com.moava.group.account.dto.GroupAccountConsentResponse;
 import com.moava.group.account.dto.GroupAccountConsentStatusResponse;
 import com.moava.group.account.dto.GroupAccountConsentTargetInfo;
+import com.moava.group.account.dto.GroupAccountMockLinkResponse;
 import com.moava.group.account.dto.GroupAccountVerificationTarget;
 import com.moava.group.account.mapper.GroupAccountChangeMapper;
 import com.moava.group.create.service.GroupAccountCrypto;
+import com.moava.notification.common.domain.NotifType;
+import com.moava.notification.common.service.NotificationService;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -32,13 +37,35 @@ public class GroupAccountChangeService {
 
     private final GroupAccountChangeMapper mapper;
     private final GroupAccountCrypto crypto;
+    private final GroupAccountMockLinkService mockLinkService;
+    private final NotificationService notificationService;
 
     public GroupAccountChangeService(
             GroupAccountChangeMapper mapper,
             GroupAccountCrypto crypto
     ) {
+        this(mapper, crypto, null, null);
+    }
+
+    public GroupAccountChangeService(
+            GroupAccountChangeMapper mapper,
+            GroupAccountCrypto crypto,
+            GroupAccountMockLinkService mockLinkService
+    ) {
+        this(mapper, crypto, mockLinkService, null);
+    }
+
+    @Autowired
+    public GroupAccountChangeService(
+            GroupAccountChangeMapper mapper,
+            GroupAccountCrypto crypto,
+            GroupAccountMockLinkService mockLinkService,
+            NotificationService notificationService
+    ) {
         this.mapper = mapper;
         this.crypto = crypto;
+        this.mockLinkService = mockLinkService;
+        this.notificationService = notificationService;
     }
 
     // =====================================================
@@ -63,6 +90,8 @@ public class GroupAccountChangeService {
                     "존재하지 않는 모임입니다."
             );
         }
+
+        validateGroupMutable(groupId);
 
         // 3. 활성 회원 및 모임장 권한 검증
         String ownerName =
@@ -164,6 +193,22 @@ public class GroupAccountChangeService {
             );
         }
 
+        if (notificationService != null) {
+            notificationService.notifyGroup(
+                    groupId,
+                    NotifType.CONSENT_REQ,
+                    accountId,
+                    Map.of(
+                            "group", "모임 #" + groupId,
+                            "item", "계좌 변경",
+                            "deadline", "기한 내",
+                            "groupId", groupId,
+                            "linkPage", "/operations?groupId=" + groupId + "&section=account-consent"
+                    ),
+                    List.of(memberId)
+            );
+        }
+
         // 11. 민감정보 제외한 응답
         return new GroupAccountChangeResponse(
                 accountId,
@@ -204,7 +249,7 @@ public class GroupAccountChangeService {
                     .getBytes(StandardCharsets.UTF_8).length > 50
                 || request.accountNumber() == null
                 || !request.accountNumber()
-                    .matches("[0-9]{8,30}")) {
+                    .matches("[0-9]{8,20}")) {
 
             throw new IllegalArgumentException(
                     "모임 계좌 정보를 확인해 주세요."
@@ -416,6 +461,8 @@ public class GroupAccountChangeService {
             );
         }
 
+        validateGroupMutable(groupId);
+
         // 3. 해당 모임의 활성 회원 검증
         if (mapper.countActiveGroupMember(
                 groupId, memberId) != 1) {
@@ -487,6 +534,22 @@ public class GroupAccountChangeService {
                         "거절된 계좌 변경 신청 종료에 실패했습니다."
                 );
             }
+
+            if (notificationService != null) {
+                notificationService.notifyGroup(
+                        groupId,
+                        NotifType.CONSENT_RESULT,
+                        accountId,
+                        Map.of(
+                                "group", "모임 #" + groupId,
+                                "item", "계좌 변경",
+                                "result", "부결",
+                                "detail", "기존 모임 계좌가 유지됩니다.",
+                                "groupId", groupId
+                        ),
+                        List.of()
+                );
+            }
         }
 
         // 7. 감사 로그 저장
@@ -554,6 +617,8 @@ public class GroupAccountChangeService {
                     "존재하지 않는 모임입니다."
             );
         }
+
+        validateGroupMutable(groupId);
 
         // 3. 현재 활성 모임장 권한 확인
         String ownerName =
@@ -646,6 +711,8 @@ public class GroupAccountChangeService {
             );
         }
 
+        validateGroupMutable(groupId);
+
         GroupAccountVerificationTarget target =
                 mapper.findPendingVerificationTarget(
                         groupId,
@@ -713,12 +780,36 @@ public class GroupAccountChangeService {
             blockers.add("신규 계좌 소유 인증 미완료");
         }
 
-        // 모의 은행 잔액 이전 검증은 아직 연결되지 않음.
         boolean mockTransferReady = false;
+        if (mockLinkService == null) {
+            blockers.add("모의 계좌 연결 상태를 확인할 수 없습니다.");
+        } else {
+            try {
+                GroupAccountMockLinkResponse mockLinks =
+                        mockLinkService.checkLinks(
+                                groupId,
+                                accountId,
+                                memberId
+                        );
+                if (mockLinks != null && mockLinks.transferPrerequisitesReady()) {
+                    mockTransferReady = true;
+                } else if (mockLinks != null
+                        && mockLinks.blockers() != null
+                        && !mockLinks.blockers().isEmpty()) {
+                    blockers.addAll(mockLinks.blockers());
+                } else {
+                    blockers.add("모의 은행 잔액 이전 조건이 충족되지 않았습니다.");
+                }
+            } catch (ResponseStatusException | IllegalStateException e) {
+                String reason = e instanceof ResponseStatusException rse
+                        ? rse.getReason()
+                        : e.getMessage();
+                blockers.add(reason != null && !reason.isBlank()
+                        ? reason
+                        : "모의 계좌 연결 상태를 확인할 수 없습니다.");
+            }
+        }
 
-        blockers.add("모의 은행 잔액 이전 검증 미구현");
-
-        // 실제 이체 및 원장 검증 전에는 반드시 false
         boolean finalizeReady =
                 consentReady
                 && ownershipVerified
@@ -737,5 +828,14 @@ public class GroupAccountChangeService {
                 finalizeReady,
                 List.copyOf(blockers)
         );
+    }
+
+    private void validateGroupMutable(Long groupId) {
+        String status = mapper.findGroupStatus(groupId);
+        if ("DISSOLVE_PENDING".equals(status) || "DISSOLVED".equals(status)) {
+            throw new IllegalStateException(
+                    "해산 진행 중이거나 해산된 모임에서는 계좌 변경을 진행할 수 없습니다."
+            );
+        }
     }
 }

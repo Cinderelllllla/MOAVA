@@ -1,6 +1,6 @@
 /* S10 모임 홈(예전 운영 홈) — /operations · 모임장은 '운영 관리'까지 보인다 · F16 F18 F19 F20 F25 F28 F33 */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import PaymentStatusPanel from '../components/PaymentStatusPanel';
 import GroupManagementPanel from '../components/GroupManagementPanel';
 import GroupAccountPanel from '../components/GroupAccountPanel';
@@ -35,6 +35,7 @@ function ServerOperations() {
   const items = myGroups.items || [];
 
   const requestedGroupId = params.get('groupId');
+  const requestedSection = params.get('section');
 
   // URL에 지정된 모임을 선택하고,
   // 해당 모임이 없으면 첫 번째 모임을 선택한다.
@@ -44,6 +45,13 @@ function ServerOperations() {
     ) || items[0] || null;
 
   const selectedId = g ? String(g.groupId) : '';
+
+  useEffect(() => {
+    if (requestedSection !== 'account-consent' || myGroups.status !== 'ready') return;
+    document
+      .getElementById('account-change-consent')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [requestedSection, myGroups.status, selectedId]);
 
   const roleLabel = role =>
     role === 'OWNER' ? '모임장' : '회원';
@@ -158,7 +166,7 @@ function ServerOperations() {
 
             {/* 3. 계좌 변경 동의 — 일반 회원 */}
             {g.role === 'MEMBER' && (
-              <div className="section">
+              <div id="account-change-consent" className="section">
                 <Card>
                   <h2>계좌 변경 동의</h2>
                   <GroupAccountConsentPanel

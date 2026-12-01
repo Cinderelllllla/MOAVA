@@ -1,25 +1,50 @@
 package com.moava.group.transfer.service;
 
+import com.moava.common.util.NameMasker;
+import com.moava.group.search.event.GroupSearchSyncEvent;
 import com.moava.group.transfer.dto.LeaderTransferDtos.*;
 import com.moava.group.transfer.mapper.LeaderTransferMapper;
-
-import java.util.List;
-import java.util.Map;
-
+import com.moava.notification.common.domain.NotifType;
+import com.moava.notification.common.service.NotificationService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+import java.util.Map;
+
 @Service
 public class LeaderTransferService {
 
     private final LeaderTransferMapper mapper;
+    private final ApplicationEventPublisher eventPublisher;
+    private final NotificationService notificationService;
+
+    @Autowired
+    public LeaderTransferService(
+            LeaderTransferMapper mapper,
+            ApplicationEventPublisher eventPublisher,
+            NotificationService notificationService
+    ) {
+        this.mapper = mapper;
+        this.eventPublisher = eventPublisher;
+        this.notificationService = notificationService;
+    }
+
+    public LeaderTransferService(
+            LeaderTransferMapper mapper,
+            ApplicationEventPublisher eventPublisher
+    ) {
+        this(mapper, eventPublisher, null);
+    }
 
     public LeaderTransferService(
             LeaderTransferMapper mapper
     ) {
-        this.mapper = mapper;
+        this(mapper, null, null);
     }
 
     private static Long number(
@@ -42,6 +67,16 @@ public class LeaderTransferService {
         return value == null
                 ? null
                 : value.toString();
+    }
+
+    private static String groupTitle(
+            Map<String, Object> group,
+            Long groupId
+    ) {
+        String title = str(group, "TITLE");
+        return (title == null || title.isBlank())
+                ? "모임 #" + groupId
+                : title;
     }
 
     private static ResponseStatusException conflict(
@@ -72,6 +107,10 @@ public class LeaderTransferService {
         Map<String, Object> row =
                 mapper.lockGroup(groupId);
 
+        return validateTransferableGroup(row);
+    }
+
+    private Map<String, Object> validateTransferableGroup(Map<String, Object> row) {
         if (row == null) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
@@ -172,7 +211,14 @@ public class LeaderTransferService {
                         ? mapper.candidates(
                                 groupId,
                                 ownerId
-                        )
+                        ).stream()
+                                .map(candidate -> new MemberOption(
+                                        candidate.memberId(),
+                                        candidate.memberId().equals(memberId)
+                                                ? candidate.name()
+                                                : NameMasker.mask(candidate.name())
+                                ))
+                                .toList()
                         : List.of();
 
         if (request == null) {
@@ -288,13 +334,15 @@ public class LeaderTransferService {
     // GET 승계 현황
     // =========================================
 
-    @Transactional
+    @Transactional(readOnly = true)
     public StatusResponse status(
             Long groupId,
             Long memberId
     ) {
+        validId(groupId);
         Map<String, Object> group =
-                group(groupId);
+                mapper.findGroup(groupId);
+        group = validateTransferableGroup(group);
 
         return statusUnderLock(
                 groupId,
@@ -348,6 +396,18 @@ public class LeaderTransferService {
 
         requireActiveMember(groupId, targetId);
 
+        if (mapper.countActiveWithdrawal(groupId, actorId) > 0) {
+            throw conflict(
+                    "중도 탈퇴가 진행 중인 모임장은 승계를 신청할 수 없습니다."
+            );
+        }
+
+        if (mapper.countActiveWithdrawal(groupId, targetId) > 0) {
+            throw conflict(
+                    "중도 탈퇴가 진행 중인 회원에게는 승계를 신청할 수 없습니다."
+            );
+        }
+
         if (mapper.findPending(groupId) != null) {
             throw conflict(
                     "이미 진행 중인 승계 신청이 있습니다."
@@ -376,6 +436,21 @@ public class LeaderTransferService {
                 "LEADER_TRANSFER_REQUEST",
                 "승계 신청 ID=" + transferId
         );
+
+        if (notificationService != null) {
+            String title = groupTitle(group, groupId);
+            notificationService.notifyMember(
+                    targetId,
+                    NotifType.CONSENT_REQ,
+                    transferId,
+                    Map.of(
+                            "group", title,
+                            "item", "모임장 승계 수락",
+                            "deadline", "수락 기한 내",
+                            "groupId", groupId
+                    )
+            );
+        }
 
         return statusUnderLock(
                 groupId,
@@ -455,6 +530,22 @@ public class LeaderTransferService {
                     "승계 대상 수락 ID=" + transferId
             );
 
+            if (notificationService != null) {
+                String title = groupTitle(group, groupId);
+                notificationService.notifyGroup(
+                        groupId,
+                        NotifType.CONSENT_REQ,
+                        transferId,
+                        Map.of(
+                                "group", title,
+                                "item", "모임장 승계",
+                                "deadline", "기한 내",
+                                "groupId", groupId
+                        ),
+                        List.of()
+                );
+            }
+
         } else {
 
             if (
@@ -475,6 +566,24 @@ public class LeaderTransferService {
                     "LEADER_TRANSFER_CANCEL",
                     "승계 대상 거절 ID=" + transferId
             );
+
+            if (notificationService != null) {
+                Long ownerId = number(group, "OWNER_ID");
+                if (ownerId != null) {
+                    notificationService.notifyMember(
+                            ownerId,
+                            NotifType.CONSENT_RESULT,
+                            transferId,
+                            Map.of(
+                                    "group", groupTitle(group, groupId),
+                                    "item", "모임장 승계",
+                                    "result", "부결",
+                                    "detail", "대상 회원이 승계를 거절했습니다.",
+                                    "groupId", groupId
+                            )
+                    );
+                }
+            }
         }
 
         return statusUnderLock(
@@ -698,6 +807,15 @@ public class LeaderTransferService {
         Long targetId =
                 number(request, "TO_MEMBER_ID");
 
+        if (
+                mapper.countActiveWithdrawal(groupId, actorId) > 0 ||
+                mapper.countActiveWithdrawal(groupId, targetId) > 0
+        ) {
+            throw conflict(
+                    "중도 탈퇴가 진행 중인 회원이 포함되어 승계를 확정할 수 없습니다."
+            );
+        }
+
         // 현재 모임장 정보를 조건에 포함하여 변경
         if (
                 mapper.changeOwner(
@@ -721,6 +839,8 @@ public class LeaderTransferService {
             );
         }
 
+        mapper.retirePendingAccountChange(groupId);
+
         if (
                 mapper.confirm(
                         transferId,
@@ -740,6 +860,26 @@ public class LeaderTransferService {
                 "모임장 권한 승계 확정 ID="
                         + transferId
         );
+
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new GroupSearchSyncEvent(groupId));
+        }
+
+        if (notificationService != null) {
+            notificationService.notifyGroup(
+                    groupId,
+                    NotifType.CONSENT_RESULT,
+                    transferId,
+                    Map.of(
+                            "group", groupTitle(group, groupId),
+                            "item", "모임장 승계",
+                            "result", "확정",
+                            "detail", "새 모임장이 선임되었습니다.",
+                            "groupId", groupId
+                    ),
+                    List.of()
+            );
+        }
 
         // 변경 완료 후 최신 모임장 정보 반환
         return statusUnderLock(

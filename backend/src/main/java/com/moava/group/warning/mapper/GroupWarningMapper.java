@@ -34,4 +34,18 @@ public interface GroupWarningMapper {
     int insertAuditLog(@Param("groupId") long groupId, @Param("actorMemberId") long actorMemberId,
                        @Param("targetMemberId") long targetMemberId, @Param("eventType") String eventType,
                        @Param("description") String description);
+
+    /** 강제 탈퇴 시 대상 회원의 미확정 수령 순서 신청 정리 */
+    int rejectOpenPayoutRequestsByMember(@Param("groupId") long groupId, @Param("targetMemberId") long targetMemberId);
+
+    /** 강제 탈퇴 시 대상 회원이 대상자인 진행 중 모임장 승계 요청 취소 */
+    int cancelPendingLeaderTransferForMember(@Param("groupId") long groupId, @Param("targetMemberId") long targetMemberId);
+
+    int countActiveMembers(@Param("groupId") long groupId);
+
+    int countUnconfirmedActiveMembers(@Param("groupId") long groupId);
+
+    void updateGroupOrderConfirmedYn(@Param("groupId") long groupId, @Param("yn") String yn);
+
+    int resolveOpenOverdueCasesByMember(@Param("groupId") long groupId, @Param("targetMemberId") long targetMemberId);
 }

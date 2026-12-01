@@ -199,4 +199,44 @@ class LeaderTransferServiceTest {
         verify(mapper)
                 .cancel(9L, 7L);
     }
+
+    @Test
+    void requestRejectsTargetWithActiveWithdrawal() {
+        when(mapper.countActiveWithdrawal(7L, 12L)).thenReturn(1);
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.request(7L, 11L, new CreateRequest(12L))
+        );
+
+        assertEquals(409, error.getStatusCode().value());
+        verify(mapper, never()).create(anyLong(), anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
+    void confirmRetiresPendingAccountChangeAndPublishesSearchSync() {
+        org.springframework.context.ApplicationEventPublisher publisher =
+                mock(org.springframework.context.ApplicationEventPublisher.class);
+        LeaderTransferService serviceWithPublisher = new LeaderTransferService(mapper, publisher);
+
+        Map<String, Object> request = Map.of(
+                "TRANSFER_ID", 9L,
+                "FROM_MEMBER_ID", 11L,
+                "TO_MEMBER_ID", 12L,
+                "ACCEPTED_YN", "Y"
+        );
+        when(mapper.findPending(7L)).thenReturn(request);
+        when(mapper.countActiveAll(7L)).thenReturn(2);
+        when(mapper.countAgreed(7L, 9L)).thenReturn(2);
+        when(mapper.countRejected(7L, 9L)).thenReturn(0);
+        when(mapper.changeOwner(7L, 11L, 12L)).thenReturn(1);
+        when(mapper.requireCurrentAccountReverification(7L)).thenReturn(1);
+        when(mapper.confirm(9L, 7L)).thenReturn(1);
+        when(mapper.audit(anyLong(), anyLong(), any(), anyString(), anyString())).thenReturn(1);
+
+        serviceWithPublisher.confirm(7L, 9L, 11L);
+
+        verify(mapper).retirePendingAccountChange(7L);
+        verify(publisher).publishEvent(new com.moava.group.search.event.GroupSearchSyncEvent(7L));
+    }
 }

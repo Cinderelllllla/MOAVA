@@ -1,18 +1,17 @@
 
 package com.moava.group.create.service;
 
+import com.moava.common.util.NameMasker;
 import com.moava.group.create.dto.GroupJoinRequestResponse;
 import com.moava.group.create.dto.GroupPendingJoinRequestResponse;
 import com.moava.group.create.mapper.GroupJoinRequestMapper;
 import com.moava.group.search.event.GroupSearchSyncEvent;
-
+import com.moava.notification.common.domain.NotifType;
+import com.moava.notification.common.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.moava.notification.common.domain.NotifType;
-import com.moava.notification.common.service.NotificationService;
 
 import java.util.List;
 import java.util.Map;
@@ -302,7 +301,19 @@ public class GroupJoinRequestService {
         }
 
         // 4. 7일이 경과하지 않은 승인 대기 신청만 조회
-        return mapper.findPendingRequests(groupId);
+        return mapper.findPendingRequests(groupId).stream()
+                .map(request -> new GroupPendingJoinRequestResponse(
+                        request.joinRequestId(),
+                        request.groupId(),
+                        request.memberId(),
+                        ownerId.equals(request.memberId())
+                                ? request.memberName()
+                                : NameMasker.mask(request.memberName()),
+                        request.via(),
+                        request.status(),
+                        request.createdAt()
+                ))
+                .toList();
     }
 
     // ==================================================
@@ -488,9 +499,9 @@ public class GroupJoinRequestService {
                 )
         );
 
-        // 15-2. 정원에 도달한 경우 자동으로 모집 마감 (RECRUITING -> ACTIVE, STARTED_AT 기록)
+        // 15-2. 정원에 도달하고 대표 계좌 소유 인증이 완료된 경우 자동으로 모집 마감 (RECRUITING -> ACTIVE, STARTED_AT 기록)
         int nextMembers = currentMembers + 1;
-        if (nextMembers >= maxMembers) {
+        if (nextMembers >= maxMembers && mapper.countVerifiedCurrentAccount(groupId) > 0) {
             finalizeRecruitmentClose(
                     groupId,
                     ownerId,
@@ -670,6 +681,12 @@ public class GroupJoinRequestService {
             );
         }
 
+        if (mapper.countVerifiedCurrentAccount(groupId) <= 0) {
+            throw new IllegalStateException(
+                    "모임 대표 계좌 소유 인증을 완료한 뒤 모집을 마감할 수 있습니다."
+            );
+        }
+
         String groupTitle = String.valueOf(group.get("TITLE"));
         int rejectedPendingCount = finalizeRecruitmentClose(
                 groupId,
@@ -702,12 +719,20 @@ public class GroupJoinRequestService {
             int maxMembers,
             boolean autoClosed
     ) {
+        if (mapper.countVerifiedCurrentAccount(groupId) <= 0) {
+            throw new IllegalStateException(
+                    "모임 대표 계좌 소유 인증을 완료한 뒤 모임을 시작할 수 있습니다."
+            );
+        }
+
         int updated = mapper.closeRecruitment(groupId);
         if (updated != 1) {
             throw new IllegalStateException(
                     "모집 마감 처리에 실패했습니다."
             );
         }
+
+        mapper.expirePendingRequestsOnClose(groupId);
 
         List<Map<String, Object>> pendingRequests =
                 mapper.findPendingRequestsForClose(groupId);

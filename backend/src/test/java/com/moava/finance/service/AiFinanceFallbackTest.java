@@ -1,6 +1,7 @@
 package com.moava.finance.service;
 
 import com.moava.finance.dto.AiContributionRequest;
+import com.moava.finance.dto.FinanceProfileRow;
 import com.moava.finance.dto.RiskScoreRow;
 import com.moava.finance.dto.SelfReportRequest;
 import com.moava.finance.mapper.AiPayoutMapper;
@@ -29,6 +30,9 @@ class AiFinanceFallbackTest {
     void setUp() {
         ml = mock(MlClient.class);
         mapper = mock(FinanceProfileMapper.class);
+        when(mapper.selectProfile(7L)).thenReturn(new FinanceProfileRow(
+                2_000_000L, 150_000L, 150_000L, 300_000L, 300_000L, 100_000L,
+                "Y", "2026-11-27 10:00", 2, "2026-11-27 10:00"));
         service = new AiFinanceService(ml, mock(AiPayoutMapper.class), new FinanceProfileService(mapper));
     }
 
@@ -103,6 +107,18 @@ class AiFinanceFallbackTest {
         FinanceException e = assertThrows(FinanceException.class, () -> service.contribution(7L, req()));
         assertEquals("ML_BAD_REQUEST", e.getCode());
         verify(mapper, never()).selectLatestRiskScore(anyLong());
+    }
+
+    @Test
+    void 금액_상한을_초과하면_ML_호출_전에_400() {
+        FinanceException error = assertThrows(FinanceException.class, () -> service.contribution(7L,
+                new AiContributionRequest(
+                        FinanceProfileService.MAX_AMOUNT + 1,
+                        300_000L, 300_000L, 300_000L, ANSWERS)));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        assertEquals("INVALID_AMOUNT", error.getCode());
+        verifyNoInteractions(ml);
     }
 
     @Test

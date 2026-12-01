@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.server.ResponseStatusException;
@@ -133,6 +134,10 @@ class PaymentProofControllerTest {
 
     // JWT 필터가 만드는 것과 같은 로그인 정보 (principal 이름 = MEMBER_ID 문자열)
     private static UsernamePasswordAuthenticationToken login(String memberId) {
-        return new UsernamePasswordAuthenticationToken(memberId, null, List.of());
+        return new UsernamePasswordAuthenticationToken(
+                memberId,
+                null,
+                List.of(new SimpleGrantedAuthority("ROLE_MEMBER"))
+        );
     }
 }

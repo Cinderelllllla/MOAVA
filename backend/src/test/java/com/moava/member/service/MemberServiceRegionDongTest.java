@@ -118,4 +118,21 @@ class MemberServiceRegionDongTest {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> memberService.signup(req));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
     }
+
+    @Test
+    void 이름과_시군구는_UTF8_바이트_상한을_검증한다() {
+        SignupRequest oversizedName = new SignupRequest(
+                "가".repeat(17), "hong@example.com", "password123", "01012345678",
+                "서울특별시", "마포구", null, true, true
+        );
+        SignupRequest oversizedRegion = new SignupRequest(
+                "홍길동", "hong@example.com", "password123", "01012345678",
+                "서울특별시", "가".repeat(11), null, true, true
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST,
+                assertThrows(ResponseStatusException.class, () -> memberService.signup(oversizedName)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST,
+                assertThrows(ResponseStatusException.class, () -> memberService.signup(oversizedRegion)).getStatusCode());
+    }
 }

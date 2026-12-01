@@ -215,19 +215,63 @@ class AiFinanceControllerTest {
     void 모임장은_DB_의_ACTIVE_회원으로_추천받는다() throws Exception {
         when(mapper.selectOwnerId(101L)).thenReturn(7L);
         when(mapper.selectActiveMemberIds(101L)).thenReturn(List.of(7L, 8L, 9L));
-        when(ml.payoutOrder(anyList())).thenReturn(Map.of("rule", "r"));
+        when(ml.payoutOrder(anyList(), anyMap(), anyMap())).thenReturn(Map.of("rule", "r"));
 
         mvc.perform(post("/api/v1/groups/101/ai/payout-order").principal(member(7)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.rule").value("r"));
-        verify(ml).payoutOrder(List.of(7L, 8L, 9L));
+        verify(ml).payoutOrder(List.of(7L, 8L, 9L), Map.of(), Map.of());
+    }
+
+    @Test
+    void 수령_순서는_DB_의_RISK_SCORE_확률과_SYN_ID_를_ML_에_넘긴다() throws Exception {
+        when(mapper.selectOwnerId(101L)).thenReturn(7L);
+        when(mapper.selectActiveMemberIds(101L)).thenReturn(List.of(7L, 8L, 9L));
+        when(mapper.selectLatestRiskProbabilities(List.of(7L, 8L, 9L)))
+                .thenReturn(List.of(Map.of("memberId", 7L, "prob", new java.math.BigDecimal("0.31"))));
+        // RISK_SCORE 가 없는 8·9 번만 SYN_ID 조회 (9 번은 SYN_ID 도 없음 = 분석 전)
+        when(mapper.selectSynIds(List.of(8L, 9L)))
+                .thenReturn(List.of(Map.of("memberId", 8L, "synId", "SYN000000042")));
+        when(ml.payoutOrder(anyList(), anyMap(), anyMap())).thenReturn(Map.of("rule", "r"));
+
+        mvc.perform(post("/api/v1/groups/101/ai/payout-order").principal(member(7)))
+                .andExpect(status().isOk());
+        verify(ml).payoutOrder(List.of(7L, 8L, 9L), Map.of(7L, 0.31), Map.of(8L, "SYN000000042"));
+    }
+
+    @Test
+    void 모두_RISK_SCORE_가_있으면_SYN_ID_는_조회하지_않는다() throws Exception {
+        when(mapper.selectOwnerId(101L)).thenReturn(7L);
+        when(mapper.selectActiveMemberIds(101L)).thenReturn(List.of(7L, 8L));
+        when(mapper.selectLatestRiskProbabilities(List.of(7L, 8L))).thenReturn(List.of(
+                Map.of("memberId", 7L, "prob", 0.05), Map.of("memberId", 8L, "prob", 0.4)));
+        when(ml.payoutOrder(anyList(), anyMap(), anyMap())).thenReturn(Map.of("rule", "r"));
+
+        mvc.perform(post("/api/v1/groups/101/ai/payout-order").principal(member(7)))
+                .andExpect(status().isOk());
+        verify(mapper, never()).selectSynIds(anyList());
+        verify(ml).payoutOrder(List.of(7L, 8L), Map.of(7L, 0.05, 8L, 0.4), Map.of());
+    }
+
+    @Test
+    void 정책은_ML_이_죽어도_로컬_상수로_내려준다() throws Exception {
+        when(ml.model()).thenThrow(new FinanceException(HttpStatus.SERVICE_UNAVAILABLE, "ML_UNAVAILABLE", "x"));
+
+        mvc.perform(get("/api/v1/finance/ai/policy").principal(member(7)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.round_unit").value(50000))
+                .andExpect(jsonPath("$.data.income_cap_ratio").value(0.12))
+                .andExpect(jsonPath("$.data.risk_levels[0].code").value("STABLE"))
+                .andExpect(jsonPath("$.data.risk_levels[2].code").value("RISK"))
+                .andExpect(jsonPath("$.data.risk_levels[2].min_probability").value(0.25))
+                .andExpect(jsonPath("$.data.risk_levels[2].safety_factor").value(0.2));
     }
 
     @Test
     void 수령_순서_응답에는_다른_회원의_연체_확률이_없다() throws Exception {
         when(mapper.selectOwnerId(101L)).thenReturn(7L);
         when(mapper.selectActiveMemberIds(101L)).thenReturn(List.of(7L, 8L));
-        when(ml.payoutOrder(anyList())).thenReturn(Map.of(
+        when(ml.payoutOrder(anyList(), anyMap(), anyMap())).thenReturn(Map.of(
                 "rule", "r",
                 "order", List.of(
                         Map.of("order", 1, "member_id", 8, "risk", Map.of("default_probability", 0.41,

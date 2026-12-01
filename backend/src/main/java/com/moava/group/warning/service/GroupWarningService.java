@@ -1,11 +1,14 @@
 package com.moava.group.warning.service;
 
+import com.moava.group.search.event.GroupSearchSyncEvent;
 import com.moava.group.warning.dto.GroupWarningRequest;
 import com.moava.group.warning.dto.GroupWarningResponse;
 import com.moava.group.warning.dto.GroupWarningTarget;
 import com.moava.group.warning.mapper.GroupWarningMapper;
 import com.moava.notification.common.domain.NotifType;
 import com.moava.notification.common.service.NotificationService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,10 +35,18 @@ public class GroupWarningService {
 
     private final GroupWarningMapper mapper;
     private final NotificationService notifications;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public GroupWarningService(GroupWarningMapper mapper, NotificationService notifications) {
+    @Autowired
+    public GroupWarningService(GroupWarningMapper mapper, NotificationService notifications,
+                               ApplicationEventPublisher eventPublisher) {
         this.mapper = mapper;
         this.notifications = notifications;
+        this.eventPublisher = eventPublisher;
+    }
+
+    public GroupWarningService(GroupWarningMapper mapper, NotificationService notifications) {
+        this(mapper, notifications, null);
     }
 
     /** POST /groups/{groupId}/members/{memberId}/warnings */
@@ -81,11 +92,23 @@ public class GroupWarningService {
             throw notEnoughWarnings();
         }
 
+        mapper.rejectOpenPayoutRequestsByMember(groupId, targetId);
+        mapper.cancelPendingLeaderTransferForMember(groupId, targetId);
+        mapper.resolveOpenOverdueCasesByMember(groupId, targetId);
+        if (mapper.countActiveMembers(groupId) > 0
+                && mapper.countUnconfirmedActiveMembers(groupId) == 0) {
+            mapper.updateGroupOrderConfirmedYn(groupId, "Y");
+        }
+
         mapper.insertSanction("EXPEL", targetId, groupId, leaderId, reason);
         mapper.insertAuditLog(groupId, leaderId, targetId, "EXPEL", "강제 탈퇴: " + reason);
         notifications.notifyMember(targetId, NotifType.SANCTION, groupId, Map.of(
                 "scope", target.groupTitle(),
                 "action", "모임에서 강제 탈퇴 처리됐어요."));
+
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new GroupSearchSyncEvent(groupId));
+        }
 
         return new GroupWarningResponse(groupId, targetId, MAX_WARNINGS, "EXPELLED", false);
     }

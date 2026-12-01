@@ -41,4 +41,16 @@
          WHERE a.STATUS = 'ACTIVE'
     </insert>
 
+    <!-- SMS 대상 그룹 알림용 ACTIVE 회원 ID 조회 -->
+    <select id="findActiveGroupMemberIds" resultType="java.lang.Long">
+        SELECT gm.MEMBER_ID
+          FROM GYE_MEMBER gm
+         WHERE gm.GROUP_ID = #{groupId}
+           AND gm.STATUS = 'ACTIVE'
+        <if test="exclude != null and !exclude.isEmpty()">
+           AND gm.MEMBER_ID NOT IN
+            <foreach collection="exclude" item="id" open="(" separator="," close=")">#{id}</foreach>
+        </if>
+    </select>
+
 </mapper>

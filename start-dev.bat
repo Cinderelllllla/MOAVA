@@ -76,7 +76,7 @@ echo [안내] 백엔드 [:8080] 는 이미 실행 중입니다.
 :check_frontend
 netstat -ano | findstr /R /C:":3000 .*LISTENING" > nul 2>&1
 if not errorlevel 1 goto :frontend_running
-start "MOAVA-Frontend" /D "%ROOT%frontend" cmd /k "chcp 65001 > nul && call npm.cmd run dev"
+start "MOAVA-Frontend" /D "%ROOT%frontend" cmd /k "chcp 65001 > nul && call npm.cmd run dev -- --host 0.0.0.0"
 goto :wait_frontend
 
 :frontend_running
@@ -92,8 +92,12 @@ if errorlevel 1 (
     echo [확인] Frontend가 http://localhost:3000 에서 정상 기동되었습니다.
 )
 
+set "LAN_IP="
+for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "foreach($a in @(Get-NetIPAddress -AddressFamily IPv4)){ if($a.IPAddress -notlike '127.*' -and $a.IPAddress -notlike '169.254.*' -and $a.InterfaceAlias -notlike '*vEthernet*' -and $a.InterfaceAlias -notlike '*WSL*' -and $a.InterfaceAlias -notlike '*Docker*' -and $a.InterfaceAlias -notlike '*Loopback*'){ $a.IPAddress; break } }"`) do set "LAN_IP=%%i"
+
 echo.
 echo   - Frontend      : http://localhost:3000
+if defined LAN_IP echo   - 외부 접속용   : http://%LAN_IP%:3000
 echo   - Backend       : http://localhost:8080
 echo   - ML Health     : http://localhost:8000/health
 echo   - Elasticsearch : http://localhost:9200

@@ -7,10 +7,17 @@
 
     <!-- 모임 행 잠금: 승계 관련 쓰기 요청 직렬화 -->
     <select id="lockGroup" resultType="map">
-        SELECT GROUP_ID, OWNER_ID, STATUS
+        SELECT GROUP_ID, OWNER_ID, STATUS, TITLE
         FROM GYE_GROUP
         WHERE GROUP_ID = #{groupId}
         FOR UPDATE
+    </select>
+
+    <!-- 읽기 전용 모임 조회 (T-04: GET 승계 현황 무잠금) -->
+    <select id="findGroup" resultType="map">
+        SELECT GROUP_ID, OWNER_ID, STATUS, TITLE
+        FROM GYE_GROUP
+        WHERE GROUP_ID = #{groupId}
     </select>
 
     <!-- 진행 중인 승계 신청 -->
@@ -99,6 +106,13 @@
         WHERE GM.GROUP_ID = #{groupId}
           AND GM.STATUS = 'ACTIVE'
           AND GM.MEMBER_ID != #{ownerId}
+          AND NOT EXISTS (
+              SELECT 1
+              FROM WITHDRAWAL_REQUEST WR
+              WHERE WR.GROUP_ID = GM.GROUP_ID
+                AND WR.MEMBER_ID = GM.MEMBER_ID
+                AND WR.STATUS IN ('SETTLEMENT_PENDING', 'CONSENT_PENDING')
+          )
         ORDER BY GM.MEMBER_ID
     </select>
 
@@ -188,6 +202,23 @@
             VERIFIED_AT = NULL
         WHERE GROUP_ID = #{groupId}
           AND ACCOUNT_STATUS = 'CURRENT'
+    </update>
+
+    <select id="countActiveWithdrawal" resultType="int">
+        SELECT COUNT(*)
+        FROM WITHDRAWAL_REQUEST
+        WHERE GROUP_ID = #{groupId}
+          AND MEMBER_ID = #{memberId}
+          AND STATUS IN ('SETTLEMENT_PENDING', 'CONSENT_PENDING')
+    </select>
+
+    <update id="retirePendingAccountChange">
+        UPDATE GYE_ACCOUNT
+        SET ACCOUNT_STATUS = 'RETIRED'
+        WHERE GROUP_ID = #{groupId}
+          AND ACCOUNT_STATUS = 'PENDING'
+          AND REQUESTED_AT IS NOT NULL
+          AND CONFIRMED_AT IS NULL
     </update>
 
     <!-- 승계 확정 -->

@@ -342,7 +342,11 @@ public class MockBankQuickConnectService {
             res.setHolderName(securityGuard.sanitizeOutputText(session.holderName));
             res.setOauthScope(tokenRes != null ? tokenRes.getScope() : QUICK_OAUTH_SCOPE);
             res.setMockAccount(mockAccount);
-            res.setMessage(session.bank.getBankName() + " 본인 계좌 인증 및 오픈뱅킹 연결이 완료되었습니다.");
+            res.setMessage(
+                    session.bank.getBankName()
+                            + " 계좌의 1원 인증 및 오픈뱅킹 연결이 완료되었습니다. "
+                            + "모임 계좌 소유 인증은 모임 상세에서 별도로 진행해 주세요."
+            );
             return res;
         } catch (RuntimeException e) {
             synchronized (session) {

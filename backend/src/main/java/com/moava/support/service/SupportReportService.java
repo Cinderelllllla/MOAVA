@@ -119,6 +119,11 @@ public class SupportReportService {
             if (group == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "대상 모임을 찾을 수 없습니다.");
             }
+            boolean belongsToGroup = mapper.selectMemberGroups(memberId).stream()
+                    .anyMatch(row -> groupId.equals(row.getGroupId()));
+            if (!belongsToGroup) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "신고 대상 모임에 소속된 회원만 신고할 수 있습니다.");
+            }
             groupLabel = trimToNull(group.getTitle()) != null ? group.getTitle().trim() : "모임 #" + groupId;
         }
 

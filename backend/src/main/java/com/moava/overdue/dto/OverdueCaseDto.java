@@ -25,4 +25,6 @@ public class OverdueCaseDto {
     private LocalDateTime warnedAt;
     private LocalDateTime resolvedAt;
     private String chatRestrictedYn;    // 회원 채팅 제한 여부 Y/N — A06에서 '제한 해제' 버튼 표시용
+    private String groupStatus;         // 모임 상태 (DISSOLVED 등 조치 차단용)
+    private String memberStatus;        // 모임원 상태 (ACTIVE 외 조치 차단용)
 }

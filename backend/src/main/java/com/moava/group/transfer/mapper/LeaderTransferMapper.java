@@ -15,6 +15,10 @@ public interface LeaderTransferMapper {
             @Param("groupId") Long groupId
     );
 
+    Map<String, Object> findGroup(
+            @Param("groupId") Long groupId
+    );
+
     Map<String, Object> findPending(
             @Param("groupId") Long groupId
     );
@@ -87,6 +91,15 @@ public interface LeaderTransferMapper {
 
     int confirm(
             @Param("transferId") Long transferId,
+            @Param("groupId") Long groupId
+    );
+
+    int countActiveWithdrawal(
+            @Param("groupId") Long groupId,
+            @Param("memberId") Long memberId
+    );
+
+    int retirePendingAccountChange(
             @Param("groupId") Long groupId
     );
 

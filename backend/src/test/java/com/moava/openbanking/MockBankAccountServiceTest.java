@@ -222,10 +222,10 @@ class MockBankAccountServiceTest {
         assertEquals(380_000L, res.getMonthlySummary().get(0).getNetAmt());
         assertEquals(40, res.getMonthlySummary().get(0).getTxCount());
 
-        // 본인 모임장 계좌는 제외되고, 2개 모임을 가진 타 모임장 계좌는 1건으로 병합
+        // 본인 모임장 계좌는 제외되고, 참여 중인 VERIFIED 모임만 (groupId, fintechUseNum) 단위로 분리 노출
         assertEquals(1, res.getLeaderTargets().size());
         assertEquals(LEADER_FIN_NUM, res.getLeaderTargets().get(0).getFintechUseNum());
-        assertEquals("제주도 여행계 외 1개 모임", res.getLeaderTargets().get(0).getGroupTitle());
+        assertEquals("부산 먹방계", res.getLeaderTargets().get(0).getGroupTitle());
         assertTrue(res.getLeaderTargets().get(0).isAccountVerified());
     }
 
@@ -373,6 +373,7 @@ class MockBankAccountServiceTest {
         when(kftcOpenBankingService.withdrawTransfer(any(), any(), eq("127.0.0.1"))).thenReturn(kftcRes);
 
         MockBankDto.MemberTransferRequest req = new MockBankDto.MemberTransferRequest();
+        req.setBankTranId("M202600001U123456789");
         req.setFromFintechUseNum(MY_FIN_NUM);
         req.setToFintechUseNum(LEADER_FIN_NUM);
         req.setAmount(50_000L);
@@ -398,6 +399,7 @@ class MockBankAccountServiceTest {
         when(ledgerMapper.findMemberActiveGroups(10L)).thenReturn(List.of());
 
         MockBankDto.MemberTransferRequest req = new MockBankDto.MemberTransferRequest();
+        req.setBankTranId("M202600001U999999999");
         req.setFromFintechUseNum(MY_FIN_NUM);
         req.setToFintechUseNum(OTHER_LEADER_FIN_NUM);
         req.setAmount(50_000L);

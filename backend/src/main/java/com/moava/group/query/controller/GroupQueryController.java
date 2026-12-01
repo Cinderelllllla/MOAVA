@@ -121,6 +121,11 @@ public class GroupQueryController {
                 || authentication instanceof AnonymousAuthenticationToken) {
             return null;
         }
+        boolean member = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_MEMBER".equals(authority.getAuthority()));
+        if (!member) {
+            throw new AccessDeniedException("회원 전용 기능입니다.");
+        }
 
         try {
             return Long.valueOf(authentication.getName());

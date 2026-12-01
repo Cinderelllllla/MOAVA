@@ -200,7 +200,7 @@ public class GroupElasticsearchClient {
             return 0;
         }
         try {
-            restClient.post()
+            Map<String, Object> response = restClient.post()
                     .uri(uriBuilder -> uriBuilder
                             .path("/_bulk")
                             .queryParam("refresh", "true")
@@ -209,6 +209,13 @@ public class GroupElasticsearchClient {
                     .body(ndjson.toString())
                     .retrieve()
                     .body(JSON_OBJECT);
+            if (response != null
+                    && Boolean.TRUE.equals(response.get("errors"))) {
+                log.warn(
+                        "Elasticsearch 벌크 색인 부분 실패 count={} responseErrors=true",
+                        count
+                );
+            }
             return count;
         } catch (RestClientException e) {
             log.warn("Elasticsearch 벌크 색인 실패 count={} cause={}", count, e.getClass().getSimpleName());

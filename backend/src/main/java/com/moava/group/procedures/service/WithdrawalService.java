@@ -1,9 +1,11 @@
 package com.moava.group.procedures.service;
 
+import com.moava.common.util.NameMasker;
 import com.moava.group.procedures.dto.WithdrawalDTO;
 import com.moava.group.procedures.exception.ProcedureException;
 import com.moava.group.procedures.mapper.WithdrawalMapper;
 import com.moava.group.search.event.GroupSearchSyncEvent;
+import com.moava.notification.common.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -41,7 +43,13 @@ public class WithdrawalService {
         if (!isLeader(groupInfo, memberId)) {
             requireActiveMember(groupId, memberId);
         }
-        return withdrawalMapper.selectWithdrawalList(groupId);
+        List<WithdrawalDTO.StatusResponse> requests = withdrawalMapper.selectWithdrawalList(groupId);
+        for (WithdrawalDTO.StatusResponse request : requests) {
+            if (!memberId.equals(request.getMemberId())) {
+                request.setMemberName(NameMasker.mask(request.getMemberName()));
+            }
+        }
+        return requests;
     }
 
     /**
@@ -103,7 +111,7 @@ public class WithdrawalService {
         );
 
         // 모임장에게 탈퇴 신청 알림 발송
-        withdrawalMapper.insertNotification(
+        insertNotification(
                 ownerId,
                 "WITHDRAW_REQUEST",
                 "회원 중도 탈퇴 신청 접수",
@@ -194,7 +202,7 @@ public class WithdrawalService {
 
         String amountDesc = (settlementAmount >= 0 ? "+" : "") + settlementAmount + "원";
         for (WithdrawalDTO.ConsentTargetResponse target : targets) {
-            withdrawalMapper.insertNotification(
+            insertNotification(
                     target.getMemberId(),
                     "CONSENT_REQ",
                     "중도 탈퇴 정산안 동의 요청",
@@ -264,7 +272,7 @@ public class WithdrawalService {
                 throw ProcedureException.conflict("신청 상태가 변경되어 반대 처리를 완료할 수 없습니다.");
             }
             String linkPage = "/procedures?groupId=" + groupId;
-            withdrawalMapper.insertNotification(
+            insertNotification(
                     applicantId,
                     "CONSENT_RESULT",
                     "탈퇴 정산안 결과 안내",
@@ -274,7 +282,7 @@ public class WithdrawalService {
             );
             Long ownerId = getLong(groupInfo, "OWNER_ID");
             if (!ownerId.equals(memberId)) {
-                withdrawalMapper.insertNotification(
+                insertNotification(
                         ownerId,
                         "CONSENT_RESULT",
                         "탈퇴 정산안 반대 발생",
@@ -297,7 +305,14 @@ public class WithdrawalService {
             requireActiveMember(groupId, requesterId);
         }
         getWithdrawalRequest(groupId, withdrawalRequestId);
-        return withdrawalMapper.selectSettlementConsentTargets(groupId, withdrawalRequestId);
+        List<WithdrawalDTO.ConsentTargetResponse> targets =
+                withdrawalMapper.selectSettlementConsentTargets(groupId, withdrawalRequestId);
+        for (WithdrawalDTO.ConsentTargetResponse target : targets) {
+            if (!requesterId.equals(target.getMemberId())) {
+                target.setMemberName(NameMasker.mask(target.getMemberName()));
+            }
+        }
+        return targets;
     }
 
     @Transactional(readOnly = true)
@@ -307,6 +322,7 @@ public class WithdrawalService {
             throw ProcedureException.forbidden("활성 관리자만 동의 대상 목록을 조회할 수 있습니다.");
         }
         getWithdrawalRequest(groupId, withdrawalRequestId);
+        // 관리자 전용 검토 화면은 감사·조치 대상 식별을 위해 이름을 실명으로 반환한다.
         return withdrawalMapper.selectSettlementConsentTargets(groupId, withdrawalRequestId);
     }
 
@@ -316,8 +332,9 @@ public class WithdrawalService {
         if (adminId == null) {
             throw ProcedureException.forbidden("관리자 정보를 확인해 주세요.");
         }
-        if (reason == null || reason.trim().isEmpty() || reason.trim().length() > 200) {
-            throw ProcedureException.badRequest("면제 사유는 1~200자 이내로 입력해 주세요.");
+        if (reason == null || reason.trim().isEmpty()
+                || reason.trim().getBytes(StandardCharsets.UTF_8).length > 200) {
+            throw ProcedureException.badRequest("면제 사유는 1~200바이트 이내로 입력해 주세요.");
         }
         if (withdrawalMapper.isActiveAdmin(adminId) == 0) {
             throw ProcedureException.forbidden("활성 관리자만 동의 의무를 면제할 수 있습니다.");
@@ -367,7 +384,7 @@ public class WithdrawalService {
 
         Long ownerId = getLong(groupInfo, "OWNER_ID");
 
-        withdrawalMapper.insertNotification(
+        insertNotification(
                 ownerId,
                 "WITHDRAW_REQUEST",
                 "중도 탈퇴 재확인 요청",
@@ -411,6 +428,9 @@ public class WithdrawalService {
         }
 
         Long applicantId = getLong(req, "MEMBER_ID");
+        if (ownerId.equals(applicantId)) {
+            throw ProcedureException.conflict("모임장은 자신의 중도 탈퇴를 승인할 수 없습니다. 모임장 권한 승계 후 진행해 주세요.");
+        }
         Map<String, Object> applicantInfo = withdrawalMapper.selectGyeMemberInfoForUpdate(groupId, applicantId);
         if (applicantInfo == null || !"ACTIVE".equals(applicantInfo.get("STATUS"))) {
             throw ProcedureException.conflict("탈퇴 신청자가 현재 모임의 활성 회원이 아닙니다.");
@@ -440,11 +460,17 @@ public class WithdrawalService {
             throw ProcedureException.conflict("탈퇴 신청자의 회원 상태가 변경되어 승인할 수 없습니다.");
         }
 
-        // 2-1) 탈퇴 회원의 미확정 수령 순서 신청 정리
+        // 2-1) 탈퇴 회원의 미확정 수령 순서 신청·승계 요청 정리 및 잔여 전원 순서 확정 시 ORDER_CONFIRMED_YN 동기화
         withdrawalMapper.rejectOpenPayoutRequestsByMember(groupId, applicantId);
+        withdrawalMapper.cancelPendingLeaderTransferForMember(groupId, applicantId);
+        withdrawalMapper.resolveOpenOverdueCasesByMember(groupId, applicantId);
+        if (withdrawalMapper.countActiveMembers(groupId) > 0
+                && withdrawalMapper.countUnconfirmedActiveMembers(groupId) == 0) {
+            withdrawalMapper.updateGroupOrderConfirmedYn(groupId, "Y");
+        }
 
         // 3) 신청자에게 탈퇴 최종 승인 알림 발송
-        withdrawalMapper.insertNotification(
+        insertNotification(
                 applicantId,
                 "WITHDRAW_DONE",
                 "중도 탈퇴 최종 승인 안내",
@@ -527,6 +553,18 @@ public class WithdrawalService {
         if (!"ACTIVE".equals(groupInfo.get("STATUS"))) {
             throw ProcedureException.conflict("운영 중인 모임에서만 탈퇴 절차를 진행할 수 있습니다.");
         }
+    }
+
+    private void insertNotification(
+            Long memberId, String notifType, String title, String body, String linkPage, Long refId) {
+        withdrawalMapper.insertNotification(
+                memberId,
+                notifType,
+                NotificationService.cutBytes(title, 100),
+                NotificationService.cutBytes(body, 500),
+                NotificationService.cutBytes(linkPage, 100),
+                refId
+        );
     }
 
     private boolean isLeader(Map<String, Object> groupInfo, Long memberId) {

@@ -31,7 +31,7 @@ public class KftcOpenBankingController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @RequestBody(required = false) KftcAccountDto.RealNameRequest req) {
         String ip = resolveClientIp(request);
-        oauthService.validateBearerToken(authorization, "inquiry", ip);
+        oauthService.validateBearerToken(authorization, "real_name", ip);
         return secureOk(openBankingService.inquireRealName(req, ip));
     }
 

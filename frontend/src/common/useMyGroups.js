@@ -1,5 +1,39 @@
 import { useCallback, useEffect, useState } from 'react';
 import { groups } from '../api';
+import { getAccessToken } from '../api/auth';
+
+let myGroupsCache = null;
+
+function fetchMyGroups(force = false) {
+  const token = getAccessToken();
+  if (!token) {
+    myGroupsCache = null;
+    return groups.fetchMyGroups();
+  }
+
+  if (myGroupsCache?.token === token) {
+    if (myGroupsCache.promise) return myGroupsCache.promise;
+    if (!force && myGroupsCache.items !== null) {
+      return Promise.resolve(myGroupsCache.items);
+    }
+  }
+
+  const entry = { token, items: null, promise: null };
+  entry.promise = groups.fetchMyGroups()
+    .then(items => {
+      if (myGroupsCache === entry) {
+        entry.items = items;
+        entry.promise = null;
+      }
+      return items;
+    })
+    .catch(error => {
+      if (myGroupsCache === entry) myGroupsCache = null;
+      throw error;
+    });
+  myGroupsCache = entry;
+  return entry.promise;
+}
 
 /**
  * 내 계모임 목록(서버 GET /api/groups/my, 지금은 "내가 만든 모임"만 옴).
@@ -13,7 +47,7 @@ export default function useMyGroups() {
   useEffect(() => {
     let alive = true;
     setState(s => ({ ...s, status: 'loading', error: '' }));
-    groups.fetchMyGroups()
+    fetchMyGroups(key > 0)
       .then(items => { if (alive) setState({ status: 'ready', items, error: '' }); })
       .catch(e => { if (alive) setState({ status: 'error', items: [], error: e.message || '내 계모임을 불러오지 못했어요.' }); });
     return () => { alive = false; };

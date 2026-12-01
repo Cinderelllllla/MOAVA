@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { finishSocial } from '../api/auth';
 import { takeInviteReturnPath } from '../common/inviteReturn';
 import { encodeRegionForServer } from '../common/regions';
+import { Wordmark } from '../components/Icon';
 import RegionSelector from '../components/RegionSelector';
 import TermsAgreementModal from '../components/TermsAgreementModal';
 
@@ -19,6 +20,7 @@ export default function SocialCallback() {
 
     const type = params.get('type');
     const token = params.get('token');
+    const reason = params.get('reason');
 
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -43,6 +45,7 @@ export default function SocialCallback() {
             '/api/auth/social/' + path,
             {
                 method: 'POST',
+                credentials: 'include',
                 headers: {
                     'Content-Type': 'application/json'
                 },
@@ -55,6 +58,7 @@ export default function SocialCallback() {
 
         if (!response.ok) {
             throw new Error(
+                result?.error?.message ||
                 result?.message ||
                 '간편 로그인 처리에 실패했습니다.'
             );
@@ -76,7 +80,7 @@ export default function SocialCallback() {
         );
 
         if (!token || type === 'error') {
-            setError('간편 로그인을 다시 시도해주세요.');
+            setError(reason || '간편 로그인을 다시 시도해주세요.');
             return;
         }
 
@@ -184,8 +188,8 @@ export default function SocialCallback() {
             return;
         }
 
-        if (terms.length !== 6) {
-            setError('활성 약관 6종 등록이 필요합니다.');
+        if (terms.length === 0) {
+            setError('활성 약관을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.');
             return;
         }
 
@@ -246,7 +250,7 @@ export default function SocialCallback() {
             <div className="auth-card">
 
                 <div className="auth-brand">
-                    ☁ MOAVA
+                    <Wordmark size={46} />
                     <span>TOGETHER, BRIGHTER</span>
                 </div>
 
@@ -324,16 +328,16 @@ export default function SocialCallback() {
                             }
                         />
 
-                        {terms.length !== 6 && (
+                        {terms.length === 0 && (
                             <p className="terms-error-msg">
-                                활성 약관 6종 등록이 필요합니다.
+                                활성 약관을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.
                             </p>
                         )}
 
                         <button
                             type="submit"
                             className="btn primary"
-                            disabled={busy || terms.length !== 6}
+                            disabled={busy || terms.length === 0}
                         >
                             {busy
                                 ? '가입 중...'

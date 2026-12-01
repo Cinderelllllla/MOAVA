@@ -1,8 +1,10 @@
 package com.moava.group.procedures.service;
 
+import com.moava.common.util.NameMasker;
 import com.moava.group.procedures.dto.DissolutionDTO;
 import com.moava.group.procedures.mapper.DissolutionMapper;
 import com.moava.group.search.event.GroupSearchSyncEvent;
+import com.moava.notification.common.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -55,6 +57,9 @@ public class DissolutionService {
             return emptyStatusResponse(groupId, groupInfo);
         }
         populateRefundEstimate(status);
+        if (!memberId.equals(status.getRequestedBy())) {
+            status.setLeaderName(NameMasker.mask(status.getLeaderName()));
+        }
         return status;
     }
 
@@ -66,6 +71,7 @@ public class DissolutionService {
         requireActiveAdmin(adminId);
         String normalizedStatus = normalizeStatusFilter(statusFilter);
         List<DissolutionDTO.StatusResponse> list = dissolutionMapper.selectAdminDissolutionList(normalizedStatus);
+        // 관리자 전용 감사 화면은 요청자를 실명으로 표시한다.
         for (DissolutionDTO.StatusResponse item : list) {
             populateRefundEstimate(item);
         }
@@ -101,6 +107,12 @@ public class DissolutionService {
         }
         if (dissolutionMapper.countActivePayoutRequests(groupId) > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "진행 중인 수령 순서 신청을 먼저 처리해 주세요.");
+        }
+        if (dissolutionMapper.countActiveLeaderTransfers(groupId) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "진행 중인 모임장 승계 절차를 먼저 완료하거나 취소해 주세요.");
+        }
+        if (dissolutionMapper.countPendingAccountChanges(groupId) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "진행 중인 계좌 변경 절차를 먼저 완료하거나 취소해 주세요.");
         }
 
         if (form.getReason() == null || form.getReason().isBlank()) {
@@ -183,6 +195,12 @@ public class DissolutionService {
         if (dissolutionMapper.countActivePayoutRequests(groupId) > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "진행 중인 수령 순서 신청을 먼저 처리해 주세요.");
         }
+        if (dissolutionMapper.countActiveLeaderTransfers(groupId) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "진행 중인 모임장 승계 절차가 있어 승인할 수 없습니다.");
+        }
+        if (dissolutionMapper.countPendingAccountChanges(groupId) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "진행 중인 계좌 변경 절차가 있어 승인할 수 없습니다.");
+        }
 
         Long dissolutionRequestId = ((Number) pendingReq.get("DISSOLUTION_REQUEST_ID")).longValue();
         String groupTitle = (String) groupInfo.get("TITLE");
@@ -193,10 +211,12 @@ public class DissolutionService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "해산 신청이 이미 처리되었습니다.");
         }
 
-        // 2) GYE_GROUP: STATUS = 'DISSOLVED' 변경
+        // 2) GYE_GROUP: STATUS = 'DISSOLVED' 변경 및 활성/대기 계좌 RETIRED 전환
         if (dissolutionMapper.updateGroupStatus(groupId, "DISSOLVE_PENDING", "DISSOLVED") == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "모임 상태가 변경되어 해산을 승인할 수 없습니다.");
         }
+        dissolutionMapper.retireGroupAccounts(groupId);
+        dissolutionMapper.resolveOpenOverdueCasesByGroup(groupId);
 
         // 3) 전 회원 해산 완료 및 정산 안내 인앱 알림 발송
         //    (이미 지급된 곗돈과 중도 탈퇴 정산 내역이 반영되지 않은 단순 1/N 금액을 환급액처럼 노출하지 않는다.)
@@ -207,7 +227,7 @@ public class DissolutionService {
         String formattedTotal = NumberFormat.getNumberInstance(Locale.KOREA).format(safeTotal);
 
         for (Long memberId : activeMembers) {
-            dissolutionMapper.insertNotification(
+            insertNotification(
                     memberId,
                     "DISSOLVED",
                     "모임 해산 완료 · 정산 안내",
@@ -275,7 +295,7 @@ public class DissolutionService {
 
         // 3) 신청 모임장에게 해산 반려 알림 발송
         Long leaderId = ((Number) pendingReq.get("REQUESTED_BY")).longValue();
-        dissolutionMapper.insertNotification(
+        insertNotification(
                 leaderId,
                 "DISSOLVE_REJECTED",
                 "계모임 해산 신청 반려 안내",
@@ -303,6 +323,18 @@ public class DissolutionService {
         if (adminId == null || dissolutionMapper.countActiveAdmin(adminId) == 0) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "활성 관리자만 해산을 처리할 수 있습니다.");
         }
+    }
+
+    private void insertNotification(
+            Long memberId, String notifType, String title, String body, String linkPage, Long refId) {
+        dissolutionMapper.insertNotification(
+                memberId,
+                notifType,
+                NotificationService.cutBytes(title, 100),
+                NotificationService.cutBytes(body, 500),
+                NotificationService.cutBytes(linkPage, 100),
+                refId
+        );
     }
 
     private String normalizeStatusFilter(String statusFilter) {

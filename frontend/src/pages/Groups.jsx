@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../common/store';
 import { groups } from '../api';
 import { PageHead, Card, Select, Input } from '../components/ui';
-import { GroupCard, GroupInfo, InlineSimulator, LoadState } from '../components/shared';
+import { GroupInfo, InlineSimulator, LoadState } from '../components/shared';
 import KakaoGroupMap, { resolvePinMeta } from '../components/map/KakaoGroupMap';
 import RegionSelector from '../components/RegionSelector';
 import { buildServerRegionQuery, matchesRegionFilter } from '../common/regions';
@@ -12,7 +12,10 @@ const PURPOSE_OPTIONS = ['전체', '목돈 마련', '재테크', '친목', '창�
 
 export default function Groups() {
   const { ui, setUi } = useApp();
-  const [modal, setModal] = useState(null); // null | { region: string | null, pinKey: string | null }
+  const [activePin, setActivePin] = useState(null);
+  const [pinGroupIndex, setPinGroupIndex] = useState(0);
+  const [mapFocusRequest, setMapFocusRequest] = useState(0);
+  const [showDetails, setShowDetails] = useState(false);
   const [sim, setSim] = useState(null);
 
   const [allGroups, setAllGroups] = useState([]);
@@ -123,38 +126,19 @@ export default function Groups() {
     setReloadTick((n) => n + 1);
   }, []);
 
-  useEffect(() => {
-    if (!modal) return undefined;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setModal(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modal]);
-
   const list = hasActiveFilter ? filteredGroups : allGroups;
   const listStatus = hasActiveFilter
     ? (allStatus === 'error' && filterStatus !== 'ready' ? 'error' : filterStatus)
     : allStatus;
   const listError = hasActiveFilter ? (filterError || allError) : allError;
 
-  // 핀 배지 숫자와 모달 내 목록 건수가 항상 일치하도록 현재 필터링된 list 기준으로 모달 목록 구성
-  const modalList = useMemo(() => {
-    if (!modal?.region) return list;
-    return list.filter((g) => {
-      if (modal.pinKey) {
-        return resolvePinMeta(g).key === modal.pinKey;
-      }
-      return g.regionSigungu === modal.region || g.region.includes(modal.region);
-    });
-  }, [modal, list]);
+  const pinGroups = useMemo(
+    () => (activePin ? list.filter((g) => resolvePinMeta(g).key === activePin.pinKey) : []),
+    [activePin, list]
+  );
 
   const chosen = useMemo(() => {
-    const inFiltered = list.find((g) => g.id === ui.focus);
-    if (inFiltered) return inFiltered;
-    return list[0] || null;
+    return list.find((g) => g.id === ui.focus) || null;
   }, [list, ui.focus]);
 
   const resetFilters = () => {
@@ -168,9 +152,13 @@ export default function Groups() {
     });
   };
 
-  const select = (id) => {
-    setSim(null);
-    setModal(null);
+  const select = (id, keepPinPreview = false) => {
+    if (!keepPinPreview) {
+      setActivePin(null);
+    } else {
+      const selectedPinIndex = pinGroups.findIndex((g) => g.id === id);
+      if (selectedPinIndex >= 0) setPinGroupIndex(selectedPinIndex);
+    }
     const inCurrentList = list.some((g) => g.id === id);
     if (!inCurrentList) {
       setUi({
@@ -185,6 +173,48 @@ export default function Groups() {
     } else {
       setUi({ focus: id });
     }
+  };
+
+  const handleSelectPin = (region, regionGroups, pinKey) => {
+    setActivePin({ region, pinKey });
+    setPinGroupIndex(0);
+    setShowDetails(false);
+    setSim(null);
+    if (regionGroups[0]) select(regionGroups[0].id, true);
+  };
+
+  const selectFromList = (group) => {
+    if (chosen?.id === group.id) {
+      setUi({ focus: null });
+      setActivePin(null);
+      setShowDetails(false);
+      setSim(null);
+      return;
+    }
+
+    const meta = resolvePinMeta(group);
+    const groupsInPin = list.filter((item) => resolvePinMeta(item).key === meta.key);
+    setActivePin({ region: meta.title, pinKey: meta.key });
+    setPinGroupIndex(Math.max(0, groupsInPin.findIndex((item) => item.id === group.id)));
+    select(group.id, true);
+    setShowDetails(true);
+    setSim(null);
+    setMapFocusRequest((request) => request + 1);
+  };
+
+  const showGroupDetails = (id) => {
+    const group = list.find((item) => item.id === id);
+    if (!group) return;
+    if (chosen?.id !== id) select(id, true);
+    setShowDetails(true);
+    setSim(null);
+  };
+
+  const handlePinGroupChange = (index) => {
+    const nextGroup = pinGroups[index];
+    if (!nextGroup) return;
+    setPinGroupIndex(index);
+    setUi({ focus: nextGroup.id });
   };
 
   return (
@@ -239,10 +269,8 @@ export default function Groups() {
       <div className="matching-layout section matching-layout-two">
         <section className="matching-info">
           <Card>
-            <h2>{sim ? '간단 시뮬레이션' : '선택한 모임 정보'}</h2>
-            {sim ? (
-              <InlineSimulator g={sim} onClose={() => setSim(null)} />
-            ) : (
+            <h2>검색된 모임</h2>
+            <div className="group-browser-body">
               <LoadState
                 status={listStatus}
                 error={listError}
@@ -250,7 +278,51 @@ export default function Groups() {
                 loadingText="공개 모임 정보를 불러오는 중이에요."
               >
                 {list.length ? (
-                  <GroupInfo g={chosen} onSim={setSim} />
+                  <>
+                    <section className="filtered-group-panel" aria-label="검색된 모임">
+                      <div className="filtered-group-heading">
+                        <span>모임을 선택하면 지도에서 해당 지역으로 이동해요.</span>
+                        <span>{list.length}개</span>
+                      </div>
+                      <div className="filtered-group-list">
+                        {list.map((g) => (
+                          <button
+                            key={g.id}
+                            type="button"
+                            className={`filtered-group-option${chosen?.id === g.id ? ' selected' : ''}`}
+                            aria-pressed={chosen?.id === g.id}
+                            onClick={() => selectFromList(g)}
+                          >
+                            <span className="filtered-group-option-title">
+                              <strong>{g.title}</strong>
+                              <span className="pill">{g.status}</span>
+                            </span>
+                            <span className="muted mini">{g.region} · {g.purpose}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                    {showDetails && chosen && (
+                      <section className="selected-group-details" aria-label="선택한 모임 상세정보">
+                        <div className="selected-group-details-heading">
+                          <h3>모임 상세정보</h3>
+                          <button
+                            type="button"
+                            className="btn small soft"
+                            onClick={() => {
+                              setShowDetails(false);
+                              setSim(null);
+                            }}
+                          >
+                            닫기
+                          </button>
+                        </div>
+                        {sim
+                          ? <InlineSimulator g={sim} onClose={() => setSim(null)} />
+                          : <GroupInfo g={chosen} onSim={setSim} />}
+                      </section>
+                    )}
+                  </>
                 ) : (
                   <div className="group-info-empty">
                     <h3>조건에 맞는 공개 모임이 없어요</h3>
@@ -258,7 +330,7 @@ export default function Groups() {
                   </div>
                 )}
               </LoadState>
-            )}
+            </div>
           </Card>
         </section>
 
@@ -275,14 +347,6 @@ export default function Groups() {
                       : `공개 모임 총 ${list.length}건`}
                 </p>
               </div>
-              <button
-                type="button"
-                className="btn small soft"
-                disabled={listStatus === 'loading'}
-                onClick={() => setModal({ region: null, pinKey: null })}
-              >
-                {listStatus === 'loading' ? '조회 중…' : `목록 보기 (${list.length})`}
-              </button>
             </div>
             {listStatus === 'error' ? (
               <LoadState status="error" error={listError} onRetry={reload} />
@@ -290,8 +354,21 @@ export default function Groups() {
               <KakaoGroupMap
                 groups={list}
                 focusId={chosen?.id ?? null}
+                focusRequestId={mapFocusRequest}
                 regionFilter={{ sido: regionSido, sigungu: regionSigungu, dong: regionDong }}
-                onSelectRegion={(region, _regionGroups, pinKey) => setModal({ region, pinKey })}
+                onSelectRegion={handleSelectPin}
+                onSelectGroup={showGroupDetails}
+                pinPreview={
+                  activePin && pinGroups.length
+                    ? {
+                        region: activePin.region,
+                        groups: pinGroups,
+                        selectedIndex: Math.min(pinGroupIndex, pinGroups.length - 1),
+                      }
+                    : null
+                }
+                onPreviewIndexChange={handlePinGroupChange}
+                onClosePinPreview={() => setActivePin(null)}
               />
             )}
             <p className="muted mini">
@@ -303,48 +380,6 @@ export default function Groups() {
         </section>
       </div>
 
-      <div
-        className={`modal-backdrop ${modal ? 'show' : ''}`}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setModal(null);
-        }}
-      >
-        <section
-          className="modal-panel group-list-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-label="모임 목록"
-        >
-          <div className="modal-heading">
-            <div>
-              <h2>
-                {modal?.region ? `${modal.region} 모임` : '모임 목록'}{' '}
-                <small className="muted">{modalList.length}개</small>
-              </h2>
-              <p className="muted mini">
-                모임을 선택하면 왼쪽 상세 정보가 바뀝니다. 필터 안의 모임은 지도 필터를 그대로 유지해요.
-              </p>
-            </div>
-            <button type="button" className="btn soft" onClick={() => setModal(null)}>
-              닫기 ✕
-            </button>
-          </div>
-          <div className="group-list-scroll">
-            {modalList.length ? (
-              modalList.map((g) => (
-                <GroupCard
-                  key={g.id}
-                  g={g}
-                  selected={chosen?.id === g.id}
-                  onSelect={select}
-                />
-              ))
-            ) : (
-              <div className="empty">검색된 공개 모임이 없어요.</div>
-            )}
-          </div>
-        </section>
-      </div>
     </>
   );
 }

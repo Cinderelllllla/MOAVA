@@ -19,6 +19,11 @@ public interface GroupAccountMapper {
             @Param("groupId") Long groupId
     );
 
+    // 모임 상태 확인
+    String findGroupStatus(
+            @Param("groupId") Long groupId
+    );
+
     // F19 - 현재 모임장 여부 확인
     int countGroupOwner(
             @Param("groupId") Long groupId,

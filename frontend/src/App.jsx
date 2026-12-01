@@ -1,33 +1,44 @@
 /* 라우팅 — 기능명세서 화면목록(S00~S15, A01~A08) ↔ 경로 */
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Toast from './components/Toast';
 import Shell from './components/Shell';
-import Landing from './pages/Landing';
-import { Login, Signup } from './pages/Auth';
-import Invite from './pages/Invite';
-import Dashboard from './pages/Dashboard';
-import Journey from './pages/Journey';
-import { Finance, FinanceMonthly } from './pages/Finance';
-import Groups from './pages/Groups';
-import Simulator from './pages/Simulator';
-import MyGroups from './pages/MyGroups';
-import GroupNew from './pages/GroupNew';
-import Operations from './pages/Operations';
-import Procedures from './pages/Procedures';
-import Chat from './pages/Chat';
-import Evidence from './pages/Evidence';
-import Warnings from './pages/Warnings';
-import { Notifications, Account } from './pages/Misc';
-import SupportReportPage from './pages/SupportReportPage';
-import OpenBanking from './pages/OpenBanking';
-import OpenBankingBankAuth from './pages/OpenBankingBankAuth';
-import { AdminDashboard, AdminGroups, AdminSanctions, AdminDissolve, AdminRefs, AdminOverdue } from './pages/admin/AdminPages';
-import SocialCallback from './pages/SocialCallback';
-import AdminLoginPage from './pages/admin/AdminLoginPage';
-import AdminSupportReportsPage from './pages/admin/AdminSupportReportsPage';
+
+const Landing = lazy(() => import('./pages/Landing'));
+const Login = lazy(() => import('./pages/Auth').then((module) => ({ default: module.Login })));
+const Signup = lazy(() => import('./pages/Auth').then((module) => ({ default: module.Signup })));
+const Invite = lazy(() => import('./pages/Invite'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Journey = lazy(() => import('./pages/Journey'));
+const Finance = lazy(() => import('./pages/Finance').then((module) => ({ default: module.Finance })));
+const FinanceMonthly = lazy(() => import('./pages/Finance').then((module) => ({ default: module.FinanceMonthly })));
+const Groups = lazy(() => import('./pages/Groups'));
+const Simulator = lazy(() => import('./pages/Simulator'));
+const MyGroups = lazy(() => import('./pages/MyGroups'));
+const GroupNew = lazy(() => import('./pages/GroupNew'));
+const Operations = lazy(() => import('./pages/Operations'));
+const Procedures = lazy(() => import('./pages/Procedures'));
+const Chat = lazy(() => import('./pages/Chat'));
+const Evidence = lazy(() => import('./pages/Evidence'));
+const Warnings = lazy(() => import('./pages/Warnings'));
+const Notifications = lazy(() => import('./pages/Misc').then((module) => ({ default: module.Notifications })));
+const Account = lazy(() => import('./pages/Misc').then((module) => ({ default: module.Account })));
+const SupportReportPage = lazy(() => import('./pages/SupportReportPage'));
+const OpenBanking = lazy(() => import('./pages/OpenBanking'));
+const OpenBankingBankAuth = lazy(() => import('./pages/OpenBankingBankAuth'));
+const loadAdminPages = () => import('./pages/admin/AdminPages');
+const AdminDashboard = lazy(() => loadAdminPages().then((module) => ({ default: module.AdminDashboard })));
+const AdminGroups = lazy(() => loadAdminPages().then((module) => ({ default: module.AdminGroups })));
+const AdminSanctions = lazy(() => loadAdminPages().then((module) => ({ default: module.AdminSanctions })));
+const AdminDissolve = lazy(() => loadAdminPages().then((module) => ({ default: module.AdminDissolve })));
+const AdminRefs = lazy(() => loadAdminPages().then((module) => ({ default: module.AdminRefs })));
+const AdminOverdue = lazy(() => loadAdminPages().then((module) => ({ default: module.AdminOverdue })));
+const SocialCallback = lazy(() => import('./pages/SocialCallback'));
+const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
+const AdminSupportReportsPage = lazy(() => import('./pages/admin/AdminSupportReportsPage'));
 
 export default function App() {
-  return <BrowserRouter><Routes>
+  return <BrowserRouter><Suspense fallback={<div role="status">화면을 불러오는 중입니다...</div>}><Routes>
     {/* 공용 */}
     <Route path="/" element={<Landing />} />
     <Route path="/login" element={<Login />} />
@@ -77,7 +88,7 @@ export default function App() {
       <Route path="/admin/notifications" element={<Notifications />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes><Toast /></BrowserRouter>;
+  </Routes></Suspense><Toast /></BrowserRouter>;
 }
 
 /* 초대 화면: 비로그인은 환영 화면(쉘 없음), 회원은 쉘 안에서 표시 */

@@ -36,6 +36,13 @@ export async function fetchCurrentAccount(groupId) {
   });
 }
 
+export async function fetchCurrentAccountNumber(groupId) {
+  return apiFetch(`${accountPath(groupId)}/current/number`, {
+    method: 'GET',
+    cache: 'no-store'
+  });
+}
+
 // =========================================================
 // F19: 현재 모임 계좌 소유 인증
 // POST /api/v1/groups/{groupId}/accounts/verify

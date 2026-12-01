@@ -43,6 +43,7 @@
             </when>
             <otherwise>
                 WHERE p.REF_NO IS NULL
+                  AND p.STATUS = 'CONFIRMED'
                 ORDER BY p.CREATED_AT
             </otherwise>
         </choose>

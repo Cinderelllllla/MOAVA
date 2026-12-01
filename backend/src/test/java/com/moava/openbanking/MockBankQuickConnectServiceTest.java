@@ -122,6 +122,10 @@ class MockBankQuickConnectServiceTest {
         assertEquals("0088", verified.getOrganization());
         assertEquals("login inquiry transfer", verified.getOauthScope());
         assertEquals("199088000010000000000001", verified.getMockAccount().getFintechUseNum());
+        assertEquals(
+                "신한은행 계좌의 1원 인증 및 오픈뱅킹 연결이 완료되었습니다. 모임 계좌 소유 인증은 모임 상세에서 별도로 진행해 주세요.",
+                verified.getMessage()
+        );
         verify(codefAccountMapper).upsertConnection(any(CodefDto.ConnectionRecord.class));
         verify(codefAccountMapper).markAccountVerified(eq(10L), eq("0088"), eq("ENC_ACC"), eq("6789"), eq("홍길동"), eq(1), any());
 

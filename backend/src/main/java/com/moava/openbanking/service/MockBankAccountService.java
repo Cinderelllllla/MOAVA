@@ -392,19 +392,26 @@ public class MockBankAccountService {
         if (req == null) {
             throw CodefException.badRequest("MOCK_BANK_EMPTY_REQUEST", "이체 요청 본문이 비어 있습니다.");
         }
+        String bankTranId = req.getBankTranId() != null ? req.getBankTranId().trim() : "";
+        if (bankTranId.isEmpty()) {
+            throw CodefException.badRequest(
+                    "MOCK_BANK_TRAN_ID_REQUIRED",
+                    "중복 출금 방지를 위해 거래 고유번호(bankTranId)가 필요합니다."
+            );
+        }
 
         String toFinNum = req.getToFintechUseNum() != null ? req.getToFintechUseNum().trim() : "";
         boolean allowedTarget = !toFinNum.isEmpty() && getLeaderTargetsInternal(memberId).stream()
-                .anyMatch(t -> toFinNum.equals(t.getFintechUseNum()));
+                .anyMatch(t -> toFinNum.equals(t.getFintechUseNum()) && t.isAccountVerified());
         if (!allowedTarget) {
             throw CodefException.forbidden(
                     "MOCK_BANK_TARGET_NOT_ALLOWED",
-                    "참여 중인 모임의 현재 모임 계좌로만 회비를 이체할 수 있습니다."
+                    "진행 중(ACTIVE)이고 계좌 소유 인증이 완료된 모임의 현재 계좌로만 회비를 이체할 수 있습니다."
             );
         }
 
         KftcTransferDto.WithdrawRequest kftcReq = new KftcTransferDto.WithdrawRequest();
-        kftcReq.setBankTranId(req.getBankTranId());
+        kftcReq.setBankTranId(bankTranId);
         kftcReq.setFintechUseNum(req.getFromFintechUseNum());
         kftcReq.setRecvFintechUseNum(toFinNum);
         kftcReq.setTranAmt(req.getAmount());
@@ -453,11 +460,17 @@ public class MockBankAccountService {
         }
 
         Map<String, List<KftcRecordDto.AccountRecord>> candidateCache = new HashMap<>();
-        Map<String, MockBankDto.LeaderTargetView> byFinNum = new LinkedHashMap<>();
-        Map<String, Integer> extraGroupCounts = new HashMap<>();
+        Map<String, MockBankDto.LeaderTargetView> byGroupAndFinNum = new LinkedHashMap<>();
 
-        // 내가 참여 중인 모임의 CURRENT 모임 계좌만 은행코드+뒤4자리 후보 조회 후 HMAC 해시로 정확히 매칭
+        // 내가 참여 중인 ACTIVE 모임의 VERIFIED CURRENT 모임 계좌만 은행코드+뒤4자리 후보 조회 후 HMAC 해시로 정확히 매칭
         for (MockBankDto.MemberGroupInfo g : myGroups) {
+            if (g.getStatus() != null && !"ACTIVE".equalsIgnoreCase(g.getStatus())) {
+                continue;
+            }
+            String verifyStatus = g.getAccountVerifyStatus();
+            if (!"VERIFIED".equalsIgnoreCase(verifyStatus)) {
+                continue;
+            }
             if (g.getAccountBankName() == null || g.getAccountBankName().isBlank()
                     || g.getAccountLast4() == null || g.getAccountLast4().isBlank()
                     || g.getAccountNoHash() == null || g.getAccountNoHash().isBlank()) {
@@ -490,37 +503,20 @@ public class MockBankAccountService {
             }
 
             String safeTitle = securityGuard.sanitizeOutputText(g.getTitle());
-            String verifyStatus = g.getAccountVerifyStatus();
-            boolean verified = "VERIFIED".equalsIgnoreCase(verifyStatus);
-
-            MockBankDto.LeaderTargetView existing = byFinNum.get(matched.getFintechUseNum());
-            if (existing == null) {
+            String entryKey = g.getGroupId() + ":" + matched.getFintechUseNum();
+            if (!byGroupAndFinNum.containsKey(entryKey)) {
                 MockBankDto.LeaderTargetView target = toLeaderTargetView(matched);
                 target.setGroupId(g.getGroupId());
                 target.setGroupTitle(safeTitle);
                 target.setMonthlyDuesAmt(g.getAmount());
                 target.setMyGroup(true);
                 target.setAccountVerifyStatus(verifyStatus);
-                target.setAccountVerified(verified);
-                byFinNum.put(matched.getFintechUseNum(), target);
-            } else {
-                int extra = extraGroupCounts.merge(matched.getFintechUseNum(), 1, Integer::sum);
-                String baseTitle = existing.getGroupTitle();
-                int suffixIdx = baseTitle != null ? baseTitle.indexOf(" 외 ") : -1;
-                if (suffixIdx >= 0) {
-                    baseTitle = baseTitle.substring(0, suffixIdx);
-                }
-                if (baseTitle != null && !baseTitle.isBlank()) {
-                    existing.setGroupTitle(baseTitle + " 외 " + extra + "개 모임");
-                }
-                if (!existing.isAccountVerified() && verified) {
-                    existing.setAccountVerifyStatus(verifyStatus);
-                    existing.setAccountVerified(true);
-                }
+                target.setAccountVerified(true);
+                byGroupAndFinNum.put(entryKey, target);
             }
         }
 
-        return new ArrayList<>(byFinNum.values());
+        return new ArrayList<>(byGroupAndFinNum.values());
     }
 
     private KftcRecordDto.AccountRecord matchAccountByHash(

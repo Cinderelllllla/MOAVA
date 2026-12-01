@@ -41,11 +41,24 @@ public interface OverdueMapper {
     // 채팅 제한: DETECTED·WARNED → RESTRICTED (이미 RESTRICTED면 0건, 그대로 둠)
     int updateCaseRestricted(@Param("overdueCaseId") Long overdueCaseId);
 
+    // 채팅 제한 해제: RESTRICTED → WARNED(경고 이력 있음) 또는 DETECTED(없음). RESOLVED 등 타 상태는 유지
+    int updateCaseChatReleased(@Param("overdueCaseId") Long overdueCaseId);
+
+    // 다중 월 연체 시 해당 모임·회원의 나머지 미해소 RESTRICTED 건 일괄 복귀
+    int updateOtherCasesChatReleased(@Param("groupId") Long groupId,
+                                     @Param("memberId") Long memberId,
+                                     @Param("excludeCaseId") Long excludeCaseId);
+
     // 회원 채팅 제한 여부 변경 — 지금 값이 from일 때만 to로 (0건이면 이미 그 상태이거나 모임 회원이 아님)
     int updateChatRestricted(@Param("groupId") Long groupId,
                              @Param("memberId") Long memberId,
                              @Param("from") String from,
                              @Param("to") String to);
+
+    // 다중 월 연체 시 해당 건 외 잔여 미해소 채팅 제한(RESTRICTED) 건수 조회
+    int countOtherRestrictedCases(@Param("groupId") Long groupId,
+                                  @Param("memberId") Long memberId,
+                                  @Param("excludeCaseId") Long excludeCaseId);
 
     // 제재 이력 번호 미리 받기 (감사 로그에 'SANCTION #번호'로 남기려고)
     Long nextSanctionId();

@@ -20,4 +20,8 @@ public interface NotificationMapper {
 
     /** ACTIVE 관리자 전원. 저장 건수 반환. */
     int insertForAdmins(@Param("row") NotificationInsert row);
+
+    /** 모임 ACTIVE 회원 ID 목록 (exclude 제외). SMS 대상 그룹 알림 개별 발송용. */
+    List<Long> findActiveGroupMemberIds(@Param("groupId") long groupId,
+                                        @Param("exclude") List<Long> exclude);
 }

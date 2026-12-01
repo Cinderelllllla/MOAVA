@@ -339,6 +339,25 @@
           AND STATUS = 'RECRUITING'
     </update>
 
+    <select id="countVerifiedCurrentAccount" resultType="int">
+        SELECT COUNT(*)
+        FROM GYE_ACCOUNT
+        WHERE GROUP_ID = #{groupId}
+          AND ACCOUNT_STATUS = 'CURRENT'
+          AND VERIFY_STATUS = 'VERIFIED'
+    </select>
+
+    <update id="expirePendingRequestsOnClose">
+        UPDATE JOIN_REQUEST
+        SET
+            STATUS = 'EXPIRED',
+            DECIDED_BY = NULL,
+            DECIDED_AT = SYSDATE
+        WHERE GROUP_ID = #{groupId}
+          AND STATUS = 'PENDING'
+          AND CREATED_AT &lt;= SYSDATE - 7
+    </update>
+
     <select id="findPendingRequestsForClose" resultType="map">
         SELECT
             JOIN_REQUEST_ID,
@@ -346,6 +365,7 @@
         FROM JOIN_REQUEST
         WHERE GROUP_ID = #{groupId}
           AND STATUS = 'PENDING'
+          AND CREATED_AT > SYSDATE - 7
         ORDER BY CREATED_AT ASC, JOIN_REQUEST_ID ASC
     </select>
 
@@ -357,6 +377,7 @@
             DECIDED_AT = SYSDATE
         WHERE GROUP_ID = #{groupId}
           AND STATUS = 'PENDING'
+          AND CREATED_AT > SYSDATE - 7
     </update>
 
 </mapper>

@@ -1,7 +1,10 @@
 package com.moava.member.service;
 
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
@@ -37,8 +40,13 @@ public class MemberService {
         this.phoneCryptoService = phoneCryptoService;
     }
 
-    @Transactional 
+    @Transactional
     public AuthResponse signup(SignupRequest request) {
+        return signup(request, null);
+    }
+
+    @Transactional
+    public AuthResponse signup(SignupRequest request, String clientIp) {
         if(request == null) throw bad("회원가입 정보를 입력해주세요.");
 
         MemberProfile profile = prepareProfile(request.name(), request.email(), request.phone(), request.regionSido(), request.regionSigungu(), request.regionDong());
@@ -47,13 +55,34 @@ public class MemberService {
         if(memberMapper.existsByEmail(profile.email()) > 0){
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미 존재하는 이메일입니다.");
         }
-        if(request.termsAgreed() == null || !request.termsAgreed()) {
-            throw bad("이용약관에 동의해주세요.");
+
+        List<Long> requiredTermsIds = memberMapper.findRequiredTermsIds();
+        List<Long> activeTermsIds = memberMapper.findActiveTermsIds();
+        Set<Long> agreedToSave = new LinkedHashSet<>();
+
+        if (request.agreedTermsIds() != null && !request.agreedTermsIds().isEmpty()) {
+            Set<Long> requested = new LinkedHashSet<>(request.agreedTermsIds());
+            if (activeTermsIds != null && !activeTermsIds.isEmpty()) {
+                Set<Long> activeSet = new LinkedHashSet<>(activeTermsIds);
+                if (!activeSet.containsAll(requested)) {
+                    throw bad("최신 약관을 다시 확인해주세요.");
+                }
+            }
+            if (requiredTermsIds != null && !requiredTermsIds.isEmpty() && !requested.containsAll(requiredTermsIds)) {
+                throw bad("필수 약관에 모두 동의해주세요.");
+            }
+            agreedToSave.addAll(requested);
+        } else {
+            if(request.termsAgreed() == null || !request.termsAgreed()) {
+                throw bad("이용약관에 동의해주세요.");
+            }
+            if(request.privacyAgreed() == null || !request.privacyAgreed()) {
+                throw bad("개인정보 처리방침에 동의해주세요.");
+            }
+            if (requiredTermsIds != null && !requiredTermsIds.isEmpty()) {
+                agreedToSave.addAll(requiredTermsIds);
+            }
         }
-        if(request.privacyAgreed() == null || !request.privacyAgreed()) {
-            throw bad("개인정보 처리방침에 동의해주세요.");
-        }
-        
         
         String passwordHash = passwordEncoder.encode(request.password());
         int keyVer = phoneCryptoService.currentKeyVersion();
@@ -65,6 +94,18 @@ public class MemberService {
         }
         MemberResponse member = memberMapper.findByEmail(profile.email());
         if(member == null) throw new IllegalStateException("회원가입 후 회원 정보를 조회할 수 없습니다.");
+
+        assignUnusedSynId(member.id());
+
+        if (!agreedToSave.isEmpty()) {
+            String ipEnc = (clientIp != null && !clientIp.isBlank())
+                    ? phoneCryptoService.encrypt(clientIp.trim(), keyVer)
+                    : null;
+            for (Long termsId : agreedToSave) {
+                memberMapper.insertMemberConsent(member.id(), termsId, ipEnc, keyVer);
+            }
+        }
+
         ensureCanUse(member);
         return response(member);
     }
@@ -92,7 +133,15 @@ public class MemberService {
         if(member == null){
             throw new IllegalStateException("회원 정보 조회에 실패했습니다.");
         }
+        assignUnusedSynId(member.id());
         return member.id();
+    }
+
+    private void assignUnusedSynId(Long memberId) {
+        String synId = memberMapper.findUnusedSynId();
+        if (synId != null && !synId.isBlank()) {
+            memberMapper.updateSynId(memberId, synId);
+        }
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -100,7 +149,7 @@ public class MemberService {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         String hash = memberMapper.findPasswordHashByEmail(email);
         MemberResponse member = memberMapper.findByEmail(email);
-        if(hash == null || member == null || !passwordEncoder.matches(request.password(), hash) || !"ACTIVE".equals(member.status()) || !"N".equals(member.bannedYn())) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 일치하지 않습니다.");      
+        if(hash == null || member == null || !passwordEncoder.matches(request.password(), hash) || !"ACTIVE".equals(member.status())) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 일치하지 않습니다.");      
         return response(member);
     }
 
@@ -109,7 +158,7 @@ public class MemberService {
         memberMapper.lockMember(memberId);
 
         MemberResponse member = memberMapper.findById(memberId);
-        if(member == null || !"ACTIVE".equals(member.status()) || !"N".equals(member.bannedYn())){
+        if(member == null || !"ACTIVE".equals(member.status())){
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인할 수 없는 회원입니다.");
         }
         return response(member);
@@ -240,7 +289,8 @@ public class MemberService {
 
     private MemberView toView(MemberResponse member, String phone) {
         String signupType = (member.signupType() == null || member.signupType().isBlank()) ? "EMAIL" : member.signupType();
-        return new MemberView(member.name(), member.email(), phone, member.regionSido(), member.regionSigungu(), member.regionDong(), member.status(), signupType);
+        String bannedYn = "Y".equals(member.bannedYn()) ? "Y" : "N";
+        return new MemberView(member.name(), member.email(), phone, member.regionSido(), member.regionSigungu(), member.regionDong(), member.status(), signupType, bannedYn);
     }
 
     private ResponseStatusException bad(String message) {
@@ -253,8 +303,6 @@ public class MemberService {
     private void ensureCanUse(MemberResponse user) {
         if (!"ACTIVE".equals(user.status()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "탈퇴했거나 이용할 수 없는 회원입니다.");
-        if (!"N".equals(user.bannedYn()))
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "이용 정지된 회원입니다.");
     }
 
     private record MemberProfile(String name, String email, String phone, String regionSido, String regionSigungu, String regionDong) {
@@ -269,8 +317,8 @@ public class MemberService {
         String cleanedDong = clean(regionDong);
         regionDong = cleanedDong.isBlank() ? null : cleanedDong;
         
-        if (name.length() < 2 || name.length() > 50) {
-            throw bad("이름은 2~50자 사이여야 합니다.");
+        if (name.length() < 2 || name.getBytes(StandardCharsets.UTF_8).length > 50) {
+            throw bad("이름은 2자 이상, UTF-8 기준 50바이트 이하여야 합니다.");
         }
         if (!EMAIL.matcher(email).matches() || email.length() > 100 || email.isBlank()) {
             throw bad("올바른 이메일 주소를 입력해주세요.");
@@ -278,7 +326,8 @@ public class MemberService {
         if (!PHONE.matcher(phone).matches()) {
             throw bad("올바른 전화번호를 입력해주세요.");
         }
-        if (regionSido.isBlank() || regionSido.length() > 30 || regionSigungu.isBlank() || regionSigungu.length() > 30) {
+        if (regionSido.isBlank() || regionSido.getBytes(StandardCharsets.UTF_8).length > 30
+                || regionSigungu.isBlank() || regionSigungu.getBytes(StandardCharsets.UTF_8).length > 30) {
             throw bad("활동 지역을 올바르게 입력해주세요.");
         }
         if (regionDong != null && regionDong.getBytes(StandardCharsets.UTF_8).length > 40) {

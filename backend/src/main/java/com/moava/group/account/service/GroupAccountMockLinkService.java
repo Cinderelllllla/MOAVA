@@ -195,8 +195,7 @@ public class GroupAccountMockLinkService {
     ) {
 
         // 암호화 키 버전 확인
-        if (account.keyVer() == null
-                || account.keyVer() != crypto.keyVersion()) {
+        if (account.keyVer() == null || account.keyVer() < 1) {
 
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
@@ -208,7 +207,8 @@ public class GroupAccountMockLinkService {
 
         try {
             number = crypto.decrypt(
-                    account.accountNoEnc()
+                    account.accountNoEnc(),
+                    account.keyVer()
             );
 
         } catch (RuntimeException e) {

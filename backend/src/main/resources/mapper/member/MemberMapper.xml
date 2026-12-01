@@ -13,7 +13,6 @@
           FROM MEMBER
          WHERE LOWER(EMAIL) = LOWER(#{email})
          AND STATUS = 'ACTIVE'
-         AND BANNED_YN = 'N'
     </select>
 
     <select id="existsByEmail" resultType="int">
@@ -58,7 +57,6 @@
         FROM MEMBER
         WHERE MEMBER_ID = #{memberId}
             AND STATUS = 'ACTIVE'
-            AND BANNED_YN = 'N'
     </select>
 
     <select id="existsByEmailExceptMember" resultType="int">
@@ -81,7 +79,6 @@
             UPDATED_AT = SYSDATE
         WHERE MEMBER_ID = #{memberId}
             AND STATUS = 'ACTIVE'
-            AND BANNED_YN = 'N'
     </update>
 
     <update id="updatePassword">
@@ -91,7 +88,6 @@
             UPDATED_AT = SYSDATE
         WHERE MEMBER_ID = #{memberId}
             AND STATUS = 'ACTIVE'
-            AND BANNED_YN = 'N'
     </update>
 
     <update id="withdraw">
@@ -205,5 +201,72 @@
         FROM MEMBER
         WHERE MEMBER_ID = #{memberId}
         FOR UPDATE
+    </select>
+
+    <!-- 활성 약관 ID 목록 -->
+    <select id="findActiveTermsIds" resultType="java.lang.Long">
+        SELECT TERMS_ID
+        FROM TERMS_POLICY
+        WHERE ACTIVE_YN = 'Y'
+            AND EFFECTIVE_AT &lt;= SYSDATE
+        ORDER BY TERMS_ID
+    </select>
+
+    <!-- 필수 약관 ID 목록 -->
+    <select id="findRequiredTermsIds" resultType="java.lang.Long">
+        SELECT TERMS_ID
+        FROM TERMS_POLICY
+        WHERE ACTIVE_YN = 'Y'
+            AND REQUIRED_YN = 'Y'
+            AND EFFECTIVE_AT &lt;= SYSDATE
+        ORDER BY TERMS_ID
+    </select>
+
+    <!-- 약관 동의 이력 저장 -->
+    <insert id="insertMemberConsent">
+        INSERT INTO MEMBER_CONSENT (
+            MEMBER_CONSENT_ID,
+            MEMBER_ID,
+            TERMS_ID,
+            AGREED_YN,
+            CONSENT_CHANNEL,
+            IP_ADDR_ENC,
+            KEY_VER,
+            AGREED_AT
+        )
+        VALUES (
+            SEQ_MEMBER_CONSENT.NEXTVAL,
+            #{memberId},
+            #{termsId},
+            'Y',
+            'SIGNUP',
+            #{ipAddrEnc, jdbcType=VARCHAR},
+            #{keyVer},
+            SYSDATE
+        )
+    </insert>
+
+    <!-- 가입 회원 가상 신용 ID(SYN_ID) 매핑 -->
+    <update id="updateSynId">
+        UPDATE MEMBER
+        SET SYN_ID = #{synId}
+        WHERE MEMBER_ID = #{memberId}
+            AND SYN_ID IS NULL
+    </update>
+
+    <!-- CREDIT_SNAPSHOT에서 아직 회원에 매핑되지 않은 SYN_ID 1건 조회 -->
+    <select id="findUnusedSynId" resultType="string">
+        SELECT SYN_ID
+        FROM (
+            SELECT c.SYN_ID
+            FROM CREDIT_SNAPSHOT c
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM MEMBER m
+                WHERE m.SYN_ID = c.SYN_ID
+            )
+            ORDER BY DBMS_RANDOM.VALUE
+        )
+        WHERE ROWNUM = 1
     </select>
 </mapper>

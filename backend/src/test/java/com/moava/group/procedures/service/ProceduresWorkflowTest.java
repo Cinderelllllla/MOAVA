@@ -390,6 +390,29 @@ class ProceduresWorkflowTest {
         }
 
         @Test
+        void confirmAndRequestConsentRejectRoundExceedingCurrentActiveMembers() {
+            when(mapper.lockGroupForOrderUpdate(GROUP_ID)).thenReturn(GROUP_ID);
+            when(mapper.selectGroupInfo(GROUP_ID)).thenReturn(
+                    Map.of("OWNER_ID", OWNER_ID, "STATUS", "ACTIVE", "MAX_MEMBERS", 4, "ACTIVE_MEMBERS", 2));
+            Map<String, Object> round3Pending = Map.of("MEMBER_ID", MEMBER_ID, "ROUND_NO", 3, "STATUS", "CONSENT_PENDING");
+            when(mapper.selectPayoutRequestForUpdate(GROUP_ID, REQUEST_ID)).thenReturn(round3Pending);
+            when(mapper.countActiveMember(GROUP_ID, MEMBER_ID)).thenReturn(1);
+            when(mapper.countConfirmedPaymentProof(GROUP_ID, MEMBER_ID)).thenReturn(1);
+
+            ResponseStatusException confirmErr = assertThrows(ResponseStatusException.class,
+                    () -> service.confirmPayoutOrder(GROUP_ID, REQUEST_ID, OWNER_ID));
+            assertEquals(HttpStatus.CONFLICT, confirmErr.getStatusCode());
+
+            Map<String, Object> round3Requested = Map.of("MEMBER_ID", MEMBER_ID, "ROUND_NO", 3, "STATUS", "REQUESTED");
+            when(mapper.selectPayoutRequestById(GROUP_ID, REQUEST_ID)).thenReturn(round3Requested);
+
+            ResponseStatusException consentErr = assertThrows(ResponseStatusException.class,
+                    () -> service.requestConsentByLeader(GROUP_ID, REQUEST_ID, OWNER_ID));
+            assertEquals(HttpStatus.CONFLICT, consentErr.getStatusCode());
+            verify(mapper, never()).updatePayoutRequestStatus(any(), any(), any(), any());
+        }
+
+        @Test
         void submitConsentReturnsNotFoundWhenRequestDoesNotExist() {
             when(mapper.lockGroupForOrderUpdate(GROUP_ID)).thenReturn(GROUP_ID);
             when(mapper.selectGroupInfo(GROUP_ID)).thenReturn(groupInfo(OWNER_ID, "ACTIVE", 3));

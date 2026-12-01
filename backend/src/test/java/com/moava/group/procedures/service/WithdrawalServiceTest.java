@@ -20,6 +20,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class WithdrawalServiceTest {
@@ -29,6 +30,15 @@ class WithdrawalServiceTest {
     private static final Long REQUEST_ID = 100L;
     private static final Long ADMIN_ID = 7L;
     private static final Long TARGET_ID = 30L;
+
+    @Test
+    void 면제_사유가_UTF8_200바이트를_초과하면_거부한다() {
+        assertThrows(ProcedureException.class, () ->
+                withdrawalService.exemptSettlementConsentTarget(
+                        GROUP_ID, REQUEST_ID, TARGET_ID, ADMIN_ID, "가".repeat(67)));
+
+        verifyNoInteractions(withdrawalMapper);
+    }
 
     @Mock
     private WithdrawalMapper withdrawalMapper;
@@ -210,6 +220,7 @@ class WithdrawalServiceTest {
         withdrawalService.approveWithdrawal(GROUP_ID, REQUEST_ID, OWNER_ID);
 
         verify(withdrawalMapper).rejectOpenPayoutRequestsByMember(GROUP_ID, APPLICANT_ID);
+        verify(withdrawalMapper).cancelPendingLeaderTransferForMember(GROUP_ID, APPLICANT_ID);
         verify(withdrawalMapper).insertNotification(
                 APPLICANT_ID,
                 "WITHDRAW_DONE",
@@ -218,6 +229,43 @@ class WithdrawalServiceTest {
                 "/my-groups",
                 REQUEST_ID
         );
+    }
+
+    @Test
+    void approveRejectsWhenApplicantIsGroupOwner() {
+        Map<String, Object> ownerReq = consentPendingRequest();
+        ownerReq.put("MEMBER_ID", OWNER_ID);
+        when(withdrawalMapper.selectGroupInfoForUpdate(GROUP_ID)).thenReturn(groupInfo());
+        when(withdrawalMapper.selectWithdrawalByIdForUpdate(GROUP_ID, REQUEST_ID)).thenReturn(ownerReq);
+
+        ProcedureException error = assertThrows(ProcedureException.class,
+                () -> withdrawalService.approveWithdrawal(GROUP_ID, REQUEST_ID, OWNER_ID));
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                org.springframework.http.HttpStatus.CONFLICT, error.getStatus());
+        verify(withdrawalMapper, never()).updateWithdrawalStatus(
+                eq(GROUP_ID), eq(REQUEST_ID), eq("CONSENT_PENDING"), eq("APPROVED"));
+    }
+
+    @Test
+    void approveSyncsOrderConfirmedYnWhenAllRemainingMembersAreConfirmed() {
+        when(withdrawalMapper.selectGroupInfoForUpdate(GROUP_ID)).thenReturn(groupInfo());
+        when(withdrawalMapper.selectWithdrawalByIdForUpdate(GROUP_ID, REQUEST_ID))
+                .thenReturn(consentPendingRequest());
+        when(withdrawalMapper.selectGyeMemberInfoForUpdate(GROUP_ID, APPLICANT_ID))
+                .thenReturn(memberInfo("ACTIVE"));
+        when(withdrawalMapper.countUnconfirmedProofsByMember(GROUP_ID, APPLICANT_ID)).thenReturn(0);
+        when(withdrawalMapper.countSettlementConsentTargets(REQUEST_ID)).thenReturn(2);
+        when(withdrawalMapper.countUnresolvedActiveSettlementConsentTargets(GROUP_ID, REQUEST_ID)).thenReturn(0);
+        when(withdrawalMapper.updateWithdrawalStatus(GROUP_ID, REQUEST_ID, "CONSENT_PENDING", "APPROVED"))
+                .thenReturn(1);
+        when(withdrawalMapper.updateGyeMemberWithdrawn(GROUP_ID, APPLICANT_ID)).thenReturn(1);
+        when(withdrawalMapper.countActiveMembers(GROUP_ID)).thenReturn(2);
+        when(withdrawalMapper.countUnconfirmedActiveMembers(GROUP_ID)).thenReturn(0);
+
+        withdrawalService.approveWithdrawal(GROUP_ID, REQUEST_ID, OWNER_ID);
+
+        verify(withdrawalMapper).updateGroupOrderConfirmedYn(GROUP_ID, "Y");
     }
 
     @Test

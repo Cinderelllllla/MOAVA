@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../common/store';
 import useMyGroups from '../common/useMyGroups';
+import useAsyncAction from '../common/useAsyncAction';
 import { procedures as P, groups as G } from '../api';
 import { fetchPayoutReceipts } from '../api/groupOperations';
 import { PageHead, Card, Flow, Select, Input, Empty } from '../components/ui';
@@ -257,11 +258,12 @@ function ProcTabs({ tabs, currentTab, onSelect }) {
 
 function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChanged }) {
   const { run } = useApp();
+  const { busy, runAction } = useAsyncAction();
   const nav = useNavigate();
   const mine = payouts.find(r => Number(r.memberId) === myMemberId && ['REQUESTED', 'CONSENT_PENDING'].includes(r.status));
   const myConfirmed = payouts.find(r => Number(r.memberId) === myMemberId && r.status === 'CONFIRMED');
   const isRecruiting = selectedGroup?.status === 'RECRUITING';
-  const isActiveGroup = !selectedGroup || selectedGroup.status === 'ACTIVE';
+  const isActiveGroup = selectedGroup?.status === 'ACTIVE';
   const maxOrderRound = selectedGroup?.currentMembers || selectedGroup?.maxMembers || 0;
 
   const [roundNo, setRoundNo] = useState(() => String(mine?.roundNo || 1));
@@ -274,7 +276,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
     }
   }, [mine?.payoutRequestId, mine?.roundNo, mine?.reason]);
 
-  const submit = async () => {
+  const submit = () => runAction(async () => {
     if (mine && !await askConfirm('기존 수령 순서 신청을 새 내용으로 수정할까요?')) return;
     const r = await run(
       () => P.requestPayoutOrder(groupId, { roundNo: Number(roundNo), reason }),
@@ -284,7 +286,11 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
       if (!mine) setReason('');
       onChanged();
     }
-  };
+  });
+  const performAction = action => runAction(async () => {
+    const r = await action();
+    if (r.ok) onChanged();
+  });
 
   const confirmedList = payouts.filter(r => r.status === 'CONFIRMED').sort((a, b) => (a.roundNo || 0) - (b.roundNo || 0));
 
@@ -335,7 +341,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
                 options={Array.from({ length: maxOrderRound }, (_, i) => [String(i + 1), `${i + 1}회차`])}
                 value={roundNo}
                 onChange={e => setRoundNo(e.target.value)}
-                disabled={!isActiveGroup || mine?.status === 'CONSENT_PENDING'}
+                disabled={busy || !isActiveGroup || mine?.status === 'CONSENT_PENDING'}
               />
             ) : (
               <Input
@@ -345,7 +351,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
                 min={1}
                 value={roundNo}
                 onChange={e => setRoundNo(e.target.value)}
-                disabled={!isActiveGroup || mine?.status === 'CONSENT_PENDING'}
+                disabled={busy || !isActiveGroup || mine?.status === 'CONSENT_PENDING'}
               />
             )}
             <Input
@@ -354,13 +360,13 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
               placeholder="희망 회차 신청 사유를 입력해 주세요"
               value={reason}
               onChange={e => setReason(e.target.value)}
-              disabled={!isActiveGroup || mine?.status === 'CONSENT_PENDING'}
+              disabled={busy || !isActiveGroup || mine?.status === 'CONSENT_PENDING'}
             />
           </div>
           <div className="actions">
             <button
               className="btn primary"
-              disabled={!isActiveGroup || mine?.status === 'CONSENT_PENDING'}
+              disabled={busy || !isActiveGroup || mine?.status === 'CONSENT_PENDING'}
               onClick={submit}
             >
               {mine ? '신청 내용 수정' : '수령 순서 신청'}
@@ -400,10 +406,11 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
                 {isOwner && r.status === 'REQUESTED' && (
                   <button
                     className="btn small primary"
-                    onClick={() => run(
+                    disabled={busy}
+                    onClick={() => performAction(() => run(
                       () => P.requestPayoutConsent(groupId, rid),
                       res => res?.message || '전원에게 동의 요청을 보냈어요.'
-                    ).then(res => res.ok && onChanged())}
+                    ))}
                   >
                     동의 요청 보내기
                   </button>
@@ -411,10 +418,11 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
                 {isOwner && r.status === 'CONSENT_PENDING' && (
                   <button
                     className="btn small primary"
-                    onClick={() => run(
+                    disabled={busy}
+                    onClick={() => performAction(() => run(
                       () => P.confirmPayoutOrder(groupId, rid),
                       res => res?.message || '수령 순서를 확정했어요.'
-                    ).then(res => res.ok && onChanged())}
+                    ))}
                   >
                     동의 확인 후 확정
                   </button>
@@ -423,20 +431,25 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
                   <>
                     <button
                       className="btn small primary"
-                      onClick={() => run(
+                      disabled={busy}
+                      onClick={() => performAction(() => run(
                         () => P.submitPayoutConsent(groupId, rid, 'Y'),
                         res => res?.message || '변경 순서에 동의했어요.'
-                      ).then(res => res.ok && onChanged())}
+                      ))}
                     >
                       변경 순서 동의
                     </button>
                     <button
                       className="btn small danger"
-                      onClick={async () => await askConfirm('거부하면 이 신청이 반려(재조정) 상태로 전환됩니다. 거부하시겠습니까?')
-                        && run(
+                      disabled={busy}
+                      onClick={() => runAction(async () => {
+                        if (!await askConfirm('거부하면 이 신청이 반려(재조정) 상태로 전환됩니다. 거부하시겠습니까?')) return;
+                        const r = await run(
                           () => P.submitPayoutConsent(groupId, rid, 'N'),
                           res => res?.message || '거부 의사를 기록했어요.'
-                        ).then(res => res.ok && onChanged())}
+                        );
+                        if (r.ok) onChanged();
+                      })}
                     >
                       거부
                     </button>
@@ -459,7 +472,8 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
 }
 
 function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, withdrawals, onChanged }) {
-  const { run } = useApp();
+  const { run, toast } = useApp();
+  const { busy, runAction } = useAsyncAction();
   const [reasonType, setReasonType] = useState('PERSONAL');
   const [detail, setDetail] = useState('');
   const [specialYn, setSpecialYn] = useState(false);
@@ -491,7 +505,12 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
     }
   };
 
-  const applyWithdrawal = async () => {
+  const performAction = action => runAction(async () => {
+    const r = await action();
+    if (r.ok) onChanged();
+  });
+
+  const applyWithdrawal = () => runAction(async () => {
     if (!detail.trim() || normalWithdrawBlocked) return;
     if (!await askConfirm('탈퇴 신청 내용을 다시 확인해 주세요. 신청하시겠습니까?')) return;
     const r = await run(
@@ -507,9 +526,9 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
       setSpecialYn(false);
       onChanged();
     }
-  };
+  });
 
-  const openSettlementPrompt = async w => {
+  const openSettlementPrompt = w => runAction(async () => {
     const wid = w.withdrawalRequestId ?? w.id;
     const defaultAmt = w.settlementAmount != null ? String(w.settlementAmount) : '';
     const amtInput = await askText({
@@ -518,13 +537,20 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
       defaultValue: defaultAmt, placeholder: '예: 200000', required: true,
     });
     if (amtInput === null) return;
+    const normalizedAmount = String(amtInput).replace(/[,\s]/g, '');
+    const settlementAmount = Number(normalizedAmount);
+    if (!/^-?\d+$/.test(normalizedAmount) || !Number.isSafeInteger(settlementAmount)) {
+      toast('정산 금액은 정수로 입력해 주세요. 천 단위 콤마는 입력할 수 있어요.');
+      return;
+    }
     const memoInput = await askText({ title: '정산 산출 근거', message: '어떻게 계산했는지 회원들이 볼 수 있게 적어 주세요.', defaultValue: w.settlementMemo || '', multiline: true });
     if (memoInput === null) return;
-    run(
-      () => P.registerSettlement(groupId, wid, { settlementAmount: Number(amtInput), settlementMemo: memoInput }),
+    const r = await run(
+      () => P.registerSettlement(groupId, wid, { settlementAmount, settlementMemo: memoInput }),
       res => res?.message || '정산안을 등록하고 전원에게 동의 요청을 보냈어요.'
-    ).then(res => res.ok && onChanged());
-  };
+    );
+    if (r.ok) onChanged();
+  });
 
   return (
     <Card>
@@ -551,10 +577,11 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
               <div className="actions" style={{ marginTop: 8 }}>
                 <button
                   className="btn small soft"
-                  onClick={() => run(
+                  disabled={busy}
+                  onClick={() => performAction(() => run(
                     () => P.reconfirmWithdrawal(groupId, myActive.withdrawalRequestId ?? myActive.id),
                     res => res?.message || '재확인 요청을 보냈어요.'
-                  ).then(res => res.ok && onChanged())}
+                  ))}
                 >
                   재확인 요청 ({myActive.reconfirmCount ?? 0}회)
                 </button>
@@ -594,7 +621,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
               <div className="actions">
                 <button
                   className="btn primary"
-                  disabled={!detail.trim() || normalWithdrawBlocked}
+                  disabled={busy || !detail.trim() || normalWithdrawBlocked}
                   onClick={applyWithdrawal}
                 >
                   {normalWithdrawBlocked
@@ -656,7 +683,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
 
               <div className="actions">
                 {canRegisterSettlement && (
-                  <button className="btn small primary" onClick={() => openSettlementPrompt(w)}>
+                  <button className="btn small primary" disabled={busy} onClick={() => openSettlementPrompt(w)}>
                     {w.status === 'SETTLEMENT_PENDING' ? '정산안 작성' : '정산안 재작성'}
                   </button>
                 )}
@@ -664,20 +691,25 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
                   <>
                     <button
                       className="btn small primary"
-                      onClick={() => run(
+                      disabled={busy}
+                      onClick={() => performAction(() => run(
                         () => P.submitWithdrawalConsent(groupId, wid, 'Y'),
                         res => res?.message || '정산안에 동의했어요.'
-                      ).then(res => res.ok && onChanged())}
+                      ))}
                     >
                       정산안 동의
                     </button>
                     <button
                       className="btn small danger"
-                      onClick={async () => await askConfirm('정산안을 거부하면 재협의(반려) 상태로 전환됩니다. 거부하시겠습니까?')
-                        && run(
+                      disabled={busy}
+                      onClick={() => runAction(async () => {
+                        if (!await askConfirm('정산안을 거부하면 재협의(반려) 상태로 전환됩니다. 거부하시겠습니까?')) return;
+                        const r = await run(
                           () => P.submitWithdrawalConsent(groupId, wid, 'N'),
                           res => res?.message || '정산안 거부를 기록했어요.'
-                        ).then(res => res.ok && onChanged())}
+                        );
+                        if (r.ok) onChanged();
+                      })}
                     >
                       거부
                     </button>
@@ -687,11 +719,15 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
                 {isOwner && w.status === 'CONSENT_PENDING' && (
                   <button
                     className="btn small primary"
-                    onClick={async () => await askConfirm(`정산(${formatKrw(w.settlementAmount)}) 완료 및 전원 동의를 확인했나요? 실제 송금은 이루어지지 않습니다.`)
-                      && run(
+                    disabled={busy}
+                    onClick={() => runAction(async () => {
+                      if (!await askConfirm(`정산(${formatKrw(w.settlementAmount)}) 완료 및 전원 동의를 확인했나요? 실제 송금은 이루어지지 않습니다.`)) return;
+                      const r = await run(
                         () => P.approveWithdrawal(groupId, wid),
                         res => res?.message || '탈퇴를 최종 승인했어요.'
-                      ).then(res => res.ok && onChanged())}
+                      );
+                      if (r.ok) onChanged();
+                    })}
                   >
                     정산·동의 확인 후 승인
                   </button>
@@ -748,11 +784,12 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
 
 function DissolveTab({ groupId, isOwner, dissolution, onChanged }) {
   const { run } = useApp();
+  const { busy, runAction } = useAsyncAction();
   const [reason, setReason] = useState('');
 
   const canApply = isOwner && (!dissolution || dissolution.status === 'REJECTED');
 
-  const apply = async () => {
+  const apply = () => runAction(async () => {
     if (!reason.trim()) return;
     if (!await askConfirm('계모임 해산 신청을 접수할까요? 관리자 검토 및 승인 후 해산이 완료됩니다.')) return;
     const r = await run(
@@ -763,7 +800,7 @@ function DissolveTab({ groupId, isOwner, dissolution, onChanged }) {
       setReason('');
       onChanged();
     }
-  };
+  });
 
   return (
     <Card>
@@ -807,7 +844,7 @@ function DissolveTab({ groupId, isOwner, dissolution, onChanged }) {
             />
           </div>
           <div className="actions">
-            <button className="btn danger" disabled={!reason.trim()} onClick={apply}>
+            <button className="btn danger" disabled={busy || !reason.trim()} onClick={apply}>
               해산 신청
             </button>
           </div>
@@ -848,7 +885,7 @@ export function GroupRulesCard({ groupId }) {
   }, [state.status]);
 
   const rules = state.data;
-  const dissolved = rules?.groupStatus === 'DISSOLVED';
+  const dissolved = rules?.groupStatus === 'DISSOLVED' || rules?.groupStatus === 'DISSOLVE_PENDING';
   const canEdit = !!rules?.leader && !dissolved;
   const titleBytes = G.utf8Bytes(form.rulesTitle);
   const titleTooLong = titleBytes > G.RULES_TITLE_MAX_BYTES;
@@ -935,9 +972,9 @@ export function GroupRulesCard({ groupId }) {
               {empty && <p className="muted mini">제목과 내용을 모두 입력해야 저장할 수 있어요.</p>}
             </form>
           ) : rules.leader && dissolved ? (
-            <p className="muted mini" style={{ marginTop: 12 }}>해산된 모임이라 규칙을 수정할 수 없어요.</p>
+              <p className="muted mini" style={{ marginTop: 12 }}>해산 진행 중이거나 해산된 모임이라 규칙을 수정할 수 없어요.</p>
           ) : (
-            <p className="muted mini" style={{ marginTop: 12 }}>운영 규칙은 모임장만 수정할 수 있어요.</p>
+              <p className="muted mini" style={{ marginTop: 12 }}>운영 규칙은 모임장만 수정할 수 있어요.</p>
           )}
         </>}
       </LoadState>
@@ -958,7 +995,7 @@ export function WarningCard({ groupId, leader, dissolved }) {
   const [state, setState] = useState({ status: 'loading', data: [], error: '' });
   const [reloadKey, setReloadKey] = useState(0);
   const [form, setForm] = useState(null);   // { memberId, memberName, action: 'warn' | 'expel', reason }
-  const [busy, setBusy] = useState(false);
+  const { busy, runAction } = useAsyncAction();
   const [mine, setMine] = useState({ status: 'loading', data: null, error: '' });   // 일반 회원: 나의 누적 경고
 
   useEffect(() => {
@@ -983,7 +1020,7 @@ export function WarningCard({ groupId, leader, dissolved }) {
     return () => { alive = false; };
   }, [groupId, leader]);
 
-  const submit = async () => {
+  const submit = () => runAction(async () => {
     if (!form || !form.reason.trim()) return;
     const isWarn = form.action === 'warn';
     const message = isWarn
@@ -991,7 +1028,6 @@ export function WarningCard({ groupId, leader, dissolved }) {
         : `${form.memberName}님을 강제 탈퇴시킬까요?\n본인 소명과 정산 내용을 먼저 확인했는지 다시 확인해 주세요. 탈퇴 후에는 같은 모임에 다시 가입할 수 없어요.`;
     if (!await askConfirm(message)) return;
 
-    setBusy(true);
     const r = await run(
         () => isWarn
             ? G.warnMember(groupId, form.memberId, form.reason.trim())
@@ -1000,12 +1036,11 @@ export function WarningCard({ groupId, leader, dissolved }) {
             ? `경고를 등록했어요. (누적 ${res?.warningCount ?? '-'}/2회)`
             : '강제 탈퇴 처리했어요. 대상 회원에게 이의 신청 안내가 전송돼요.'
     );
-    setBusy(false);
     if (r.ok) {
       setForm(null);
       setReloadKey(k => k + 1);
     }
-  };
+  });
 
   if (!leader) {
     const count = mine.data?.warningCount ?? 0;
@@ -1031,7 +1066,7 @@ export function WarningCard({ groupId, leader, dissolved }) {
         <h2>회원 경고 · 강제 탈퇴</h2>
         <p className="muted mini">경고는 모임별 최대 2회예요. 2회가 되면 '강제 탈퇴 검토 대상'으로 표시되고, 자동으로 탈퇴되지는 않아요.</p>
         {dissolved ? (
-            <p className="muted mini">해산된 모임에서는 경고·강제 탈퇴를 할 수 없어요.</p>
+            <p className="muted mini">해산 검토 중이거나 해산된 모임에서는 경고·강제 탈퇴를 할 수 없어요.</p>
         ) : (
             <LoadState
                 status={state.status}

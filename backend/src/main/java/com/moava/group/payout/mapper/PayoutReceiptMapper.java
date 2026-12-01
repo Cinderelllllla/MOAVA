@@ -29,6 +29,10 @@ public interface PayoutReceiptMapper {
     int markPayoutReceived(@Param("groupId") long groupId,
                            @Param("targetMemberId") long targetMemberId);
 
+    /** 대상 회원의 진행 중 중도 탈퇴 신청 건수 (SETTLEMENT_PENDING, CONSENT_PENDING) */
+    int countActiveWithdrawal(@Param("groupId") long groupId,
+                              @Param("targetMemberId") long targetMemberId);
+
     /** AUDIT_LOG(PAYOUT_RECEIVED) 1건 기록 (CK_AUDIT_LOG_1: 회원 행위라 ACTOR_ADMIN_ID=NULL) */
     int insertAuditLog(@Param("groupId") long groupId,
                        @Param("actorMemberId") long actorMemberId,

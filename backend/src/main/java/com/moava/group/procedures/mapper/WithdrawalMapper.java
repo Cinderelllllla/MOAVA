@@ -92,6 +92,17 @@ public interface WithdrawalMapper {
     // 탈퇴 승인 시 신청자의 진행 중(REQUESTED/CONSENT_PENDING) 수령 순서 신청 정리
     int rejectOpenPayoutRequestsByMember(@Param("groupId") Long groupId, @Param("memberId") Long memberId);
 
+    // 탈퇴 승인 시 신청자가 대상인 진행 중(PENDING) 모임장 승계 요청 취소
+    int cancelPendingLeaderTransferForMember(@Param("groupId") Long groupId, @Param("memberId") Long memberId);
+
+    int countActiveMembers(@Param("groupId") Long groupId);
+
+    int countUnconfirmedActiveMembers(@Param("groupId") Long groupId);
+
+    void updateGroupOrderConfirmedYn(@Param("groupId") Long groupId, @Param("yn") String yn);
+
+    int resolveOpenOverdueCasesByMember(@Param("groupId") Long groupId, @Param("memberId") Long memberId);
+
     // 신청자 제외 ACTIVE 회원 ID 목록 조회 (알림 발송용)
     List<Long> selectOtherActiveMemberIds(@Param("groupId") Long groupId, @Param("excludeMemberId") Long excludeMemberId);
 

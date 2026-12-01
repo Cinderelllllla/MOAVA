@@ -118,6 +118,13 @@ public class PayoutReceiptService {
         if (target.payoutReceived()) {
             throw new PayoutReceiptException(HttpStatus.CONFLICT, "ALREADY_RECEIVED", "이미 곗돈 수령 완료로 표시된 회원이에요.");
         }
+        if (mapper.countActiveWithdrawal(groupId, targetMemberId) > 0) {
+            throw new PayoutReceiptException(
+                    HttpStatus.CONFLICT,
+                    "WITHDRAWAL_IN_PROGRESS",
+                    "중도 탈퇴가 진행 중인 회원은 곗돈 수령 완료를 표시할 수 없어요."
+            );
+        }
 
         if (mapper.markPayoutReceived(groupId, targetMemberId) == 0) {
             throw new PayoutReceiptException(HttpStatus.CONFLICT, "ALREADY_RECEIVED", "이미 곗돈 수령 완료로 표시된 회원이에요.");

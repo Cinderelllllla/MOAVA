@@ -66,7 +66,8 @@ function validateResponse(response, groupId, accountId) {
 
   if (
     String(response.groupId) !== String(groupId) ||
-    String(response.gyeAccountId) !== String(accountId)
+    (accountId != null && String(response.gyeAccountId) !== String(accountId)) ||
+    !validId(response.gyeAccountId)
   ) {
     throw new Error(
       '현재 모임에 해당하는 계좌 변경 신청이 아니에요.'
@@ -121,10 +122,8 @@ export default function GroupAccountConsentPanel({ g }) {
 // ================================================
 
 function GroupAccountConsentContent({ groupId }) {
-  const [accountId, setAccountId] = useState('');
-
   const [info, setInfo] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   const [error, setError] = useState('');
@@ -144,37 +143,14 @@ function GroupAccountConsentContent({ groupId }) {
   }, []);
 
   // ==============================================
-  // 신청 ID 변경
-  // ==============================================
-
-  const handleIdChange = event => {
-    if (loading || submittingRef.current) {
-      return;
-    }
-
-    const nextValue = event.target.value.trim();
-
-    requestRef.current += 1;
-
-    setAccountId(nextValue);
-    setInfo(null);
-    setError('');
-    setSuccessMessage('');
-  };
-
-  // ==============================================
   // 동의 현황 조회
   // ==============================================
 
   const loadStatus = useCallback(async () => {
-    const requestedAccountId = String(accountId);
-
-    if (
-      !validId(groupId) ||
-      !validId(requestedAccountId)
-    ) {
+    if (!validId(groupId)) {
       setInfo(null);
-      setError('올바른 계좌 변경 신청 ID를 입력해 주세요.');
+      setError('모임 정보를 확인해 주세요.');
+      setLoading(false);
       return;
     }
 
@@ -187,14 +163,12 @@ function GroupAccountConsentContent({ groupId }) {
 
     try {
       const response = await fetchAccountChangeConsents(
-        groupId,
-        requestedAccountId
+        groupId
       );
 
       const checked = validateResponse(
         response,
-        groupId,
-        requestedAccountId
+        groupId
       );
 
       if (
@@ -222,13 +196,18 @@ function GroupAccountConsentContent({ groupId }) {
         setLoading(false);
       }
     }
-  }, [groupId, accountId]);
+  }, [groupId]);
+
+  useEffect(() => {
+    loadStatus();
+  }, [loadStatus]);
 
   // ==============================================
   // 동의 / 거절
   // ==============================================
 
   const handleRespond = async agreedYn => {
+    const accountId = info?.gyeAccountId;
     if (
       !validId(groupId) ||
       !validId(accountId) ||
@@ -341,7 +320,7 @@ function GroupAccountConsentContent({ groupId }) {
     !loading &&
     !submitting &&
     validId(groupId) &&
-    validId(accountId) &&
+    validId(info?.gyeAccountId) &&
     info?.canRespond === true &&
     info?.myAgreedYn === null;
 
@@ -368,33 +347,6 @@ function GroupAccountConsentContent({ groupId }) {
         동의하거나 거절할 수 있습니다.
       </p>
 
-      {/* ========================================= */}
-      {/* 계좌 변경 신청 ID */}
-      {/* ========================================= */}
-
-      <div
-        className="field"
-        style={{
-          maxWidth: 400,
-          marginTop: 16
-        }}
-      >
-        <label htmlFor={`consent-account-id-${groupId}`}>
-          계좌 변경 신청 ID
-        </label>
-
-        <input
-          id={`consent-account-id-${groupId}`}
-          type="text"
-          inputMode="numeric"
-          value={accountId}
-          onChange={handleIdChange}
-          placeholder="예: 9"
-          autoComplete="off"
-          disabled={loading || submitting}
-        />
-      </div>
-
       <div
         className="actions"
         style={{ marginTop: 12 }}
@@ -405,14 +357,13 @@ function GroupAccountConsentContent({ groupId }) {
           onClick={loadStatus}
           disabled={
             !validId(groupId) ||
-            !validId(accountId) ||
             loading ||
             submitting
           }
         >
           {loading
             ? '동의 현황 조회 중...'
-            : '동의 현황 확인'}
+            : '동의 현황 새로고침'}
         </button>
       </div>
 

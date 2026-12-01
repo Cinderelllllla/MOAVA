@@ -39,6 +39,7 @@ async function requestAuth(path, body) {
   try {
     response = await fetch(`/api/auth/${path}`, {
       method: 'POST',
+      credentials: path.startsWith('social/') ? 'include' : 'same-origin',
       headers: {
         'Content-Type': 'application/json'
       },
@@ -112,7 +113,7 @@ function connectServerSession(result, expectedType = 'MEMBER') {
 
 /** 서버에서 최신 회원 정보(/api/auth/me)를 다시 받아 화면 이름 등을 갱신한다. */
 export async function refreshMe() {
-  if (!getToken()) return null;
+  if (!getToken() || tokenRole() !== 'MEMBER') return null;
   const user = await apiFetch('/api/auth/me');
   setServerMember({ ...user, role: 'MEMBER' });
   save();
@@ -132,7 +133,8 @@ onUnauthorized(() => {
 // ========================================
 
 export async function signupWithServer(f) {
-  if (!f.termsAgreed || !f.privacyAgreed) {
+  const hasTermsList = Array.isArray(f.agreedTermsIds) && f.agreedTermsIds.length > 0;
+  if (!hasTermsList && (!f.termsAgreed || !f.privacyAgreed)) {
     throw new Error('필수 약관에 동의해 주세요.');
   }
 
@@ -146,7 +148,7 @@ export async function signupWithServer(f) {
     throw new Error('활동 지역을 시/도, 시/군/구, 읍/면/동까지 선택해 주세요.');
   }
 
-  const result = await requestAuth('signup', {
+  const payload = {
     name: f.name.trim(),
     email: f.email.trim(),
     password: f.password,
@@ -154,9 +156,14 @@ export async function signupWithServer(f) {
     regionSido: encodedRegion.regionSido,
     regionSigungu: encodedRegion.regionSigungu,
     regionDong: encodedRegion.regionDong,
-    termsAgreed: f.termsAgreed,
-    privacyAgreed: f.privacyAgreed
-  });
+    termsAgreed: Boolean(f.termsAgreed || hasTermsList),
+    privacyAgreed: Boolean(f.privacyAgreed || hasTermsList)
+  };
+  if (hasTermsList) {
+    payload.agreedTermsIds = f.agreedTermsIds;
+  }
+
+  const result = await requestAuth('signup', payload);
 
   return connectServerSession(result, 'MEMBER');
 }

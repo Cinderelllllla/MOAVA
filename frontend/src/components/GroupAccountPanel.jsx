@@ -14,6 +14,7 @@ import Icon from './Icon';
 
 import {
   fetchCurrentAccount,
+  fetchCurrentAccountNumber,
   verifyCurrentAccount
 } from '../api/groupAccounts';
 import { askConfirm } from './PromptDialog';
@@ -86,7 +87,7 @@ function formatVerifiedAt(value) {
 }
 
 // HTTP 상태별 오류 문구
-function accountErrorMessage(error) {
+function accountErrorMessage(error, account) {
   switch (error?.status) {
     case 400:
       return '유효하지 않은 모임 정보입니다.';
@@ -104,7 +105,7 @@ function accountErrorMessage(error) {
       return '계좌 상태가 변경되었어요. 새로고침 후 확인해 주세요.';
 
     case 422:
-      return '계좌 소유 정보를 확인하지 못했어요. 오픈뱅킹에서 동일한 은행·계좌번호로 1원 인증을 먼저 완료해 주세요.';
+      return `모임 계좌(${account?.bankName || '등록 계좌'} ****${account?.accountLast4 || '****'})의 소유 인증을 확인하지 못했어요. 오픈뱅킹의 1원 인증은 별도 절차이며, 여기 등록된 계좌와 은행 및 전체 계좌번호가 같아야 해요. 끝 4자리만 같은 다른 계좌는 인증되지 않습니다.`;
 
     case 429:
       return '인증 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
@@ -151,6 +152,9 @@ function GroupAccount({ groupId }) {
   const [loadError, setLoadError] = useState('');
   const [verifyError, setVerifyError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [revealedAccountNumber, setRevealedAccountNumber] = useState('');
+  const [revealLoading, setRevealLoading] = useState(false);
+  const [revealError, setRevealError] = useState('');
 
   // 컴포넌트 해제 후 상태 갱신 방지
   const mountedRef = useRef(false);
@@ -160,6 +164,7 @@ function GroupAccount({ groupId }) {
 
   // 인증 요청 중복 실행 방지
   const verifyingRef = useRef(false);
+  const revealRequestRef = useRef(0);
 
   // =========================================================
   // F19: 현재 계좌 조회
@@ -167,6 +172,10 @@ function GroupAccount({ groupId }) {
 
   const loadAccount = useCallback(async () => {
     const requestId = ++requestIdRef.current;
+    revealRequestRef.current += 1;
+    setRevealedAccountNumber('');
+    setRevealError('');
+    setRevealLoading(false);
 
     if (!mountedRef.current) {
       return false;
@@ -328,7 +337,7 @@ function GroupAccount({ groupId }) {
 
       if (mountedRef.current) {
         setVerifyError(
-          accountErrorMessage(error)
+          accountErrorMessage(error, account)
         );
       }
 
@@ -337,6 +346,48 @@ function GroupAccount({ groupId }) {
 
       if (mountedRef.current) {
         setVerifying(false);
+      }
+    }
+  };
+
+  const handleToggleAccountNumber = async () => {
+    if (revealedAccountNumber) {
+      revealRequestRef.current += 1;
+      setRevealedAccountNumber('');
+      setRevealError('');
+      return;
+    }
+
+    if (revealLoading || !account) {
+      return;
+    }
+
+    const requestId = ++revealRequestRef.current;
+    setRevealLoading(true);
+    setRevealError('');
+
+    try {
+      const response = await fetchCurrentAccountNumber(groupId);
+      if (!mountedRef.current || requestId !== revealRequestRef.current) {
+        return;
+      }
+
+      if (
+        String(response?.groupId) !== String(groupId) ||
+        String(response?.gyeAccountId) !== String(account.gyeAccountId) ||
+        !/^\d{8,30}$/.test(String(response?.accountNumber ?? ''))
+      ) {
+        throw new Error('계좌번호 응답을 확인하지 못했어요.');
+      }
+
+      setRevealedAccountNumber(response.accountNumber);
+    } catch (error) {
+      if (mountedRef.current && requestId === revealRequestRef.current) {
+        setRevealError(error?.message || '계좌번호를 불러오지 못했어요.');
+      }
+    } finally {
+      if (mountedRef.current && requestId === revealRequestRef.current) {
+        setRevealLoading(false);
       }
     }
   };
@@ -407,7 +458,28 @@ function GroupAccount({ groupId }) {
               <span className="acct-card-icon" aria-hidden="true"><Icon name="wallet" size={20} /></span>
               <div>
                 <b className="acct-card-bank">{account.bankName}</b>
-                <span className="acct-card-num">{account.accountMasked}</span>
+                <span className="acct-card-num">
+                  {revealedAccountNumber || account.accountMasked}
+                </span>
+                <button
+                  type="button"
+                  className="btn soft"
+                  style={{ marginTop: 8 }}
+                  aria-expanded={Boolean(revealedAccountNumber)}
+                  disabled={revealLoading || loading || verifying}
+                  onClick={handleToggleAccountNumber}
+                >
+                  {revealLoading
+                    ? '불러오는 중...'
+                    : revealedAccountNumber
+                      ? '계좌번호 숨기기'
+                      : '계좌번호 보기'}
+                </button>
+                {revealError && (
+                  <p className="warning mini" role="alert">
+                    {revealError}
+                  </p>
+                )}
               </div>
             </div>
 

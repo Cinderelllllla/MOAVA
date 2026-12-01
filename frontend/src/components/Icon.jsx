@@ -1,7 +1,7 @@
 /* SVG 아이콘 모음 — 기존 특수문자 아이콘(◈ ✧ ⌖ ☁ …)을 그림 아이콘으로 바꿔 보여 준다.
    사용: <Icon name="home" />  또는  <Icon g="◈" />  (기존 특수문자를 그대로 넘겨도 됨)
    모르는 이름/문자면 넘긴 문자를 그대로 보여 주므로 기능에는 영향이 없다. */
-import { useLocation } from 'react-router-dom';
+import { useInRouterContext, useLocation } from 'react-router-dom';
 
 const P = {
   home: <><path d="M3.5 10.2 12 3.5l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z" /></>,
@@ -56,11 +56,23 @@ export default function Icon({ name, g, size = 20, stroke = 1.9, className = '',
 /** 모아바 워드마크 (MOA-105) — moava 의 o 자리가 동전. size = 글자 크기(px)
     새로고침할 때와 주소(화면)가 바뀔 때마다 동전이 아래에서 위로 한 번 차오른다.
     동전 칸에 주소를 key 로 주면 주소가 바뀔 때 그 칸만 새로 그려져 애니메이션이 처음부터 다시 돈다. */
-export function Wordmark({ size = 22, className = '' }) {
-  const { pathname } = useLocation();
+
+function WordmarkView({ coinKey, size, className }) {
   return (
-    <span className={`moa-wordmark is-intro ${className}`} style={{ fontSize: size }} role="img" aria-label="모아바">
-      <span aria-hidden="true">m<span key={pathname} className="moa-wordmark-coin" />ava</span>
+      <span className={`moa-wordmark is-intro ${className}`} style={{ fontSize: size }} role="img" aria-label="모아바">
+      <span aria-hidden="true">m<span key={coinKey} className="moa-wordmark-coin" />ava</span>
     </span>
   );
+}
+
+function RouterWordmark({ size, className }) {
+  const { pathname } = useLocation();
+  return <WordmarkView coinKey={pathname} size={size} className={className} />;
+}
+
+export function Wordmark({ size = 22, className = '' }) {
+  const inRouter = useInRouterContext();
+  return inRouter
+      ? <RouterWordmark size={size} className={className} />
+      : <WordmarkView coinKey="static" size={size} className={className} />;
 }

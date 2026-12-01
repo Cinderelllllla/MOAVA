@@ -8,4 +8,5 @@ import java.util.Map;
 @Mapper
 public interface AdminAuthMapper {
     Map<String, Object> findByEmail(@Param("email") String email);
+    int countActiveById(@Param("adminId") Long adminId);
 }

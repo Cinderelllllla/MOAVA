@@ -4,6 +4,8 @@ import com.moava.chat.config.ChatChannelInterceptor;
 import com.moava.chat.dto.ChatAccess;
 import com.moava.chat.service.ChatException;
 import com.moava.chat.service.ChatService;
+import com.moava.member.dto.MemberResponse;
+import com.moava.member.mapper.MemberMapper;
 import com.moava.member.service.JwtTokenProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +30,7 @@ class ChatChannelInterceptorTest {
 
     @Mock JwtTokenProvider jwt;
     @Mock ChatService chatService;
+    @Mock MemberMapper memberMapper;
     @InjectMocks ChatChannelInterceptor interceptor;
 
     private static final Principal ME = new UsernamePasswordAuthenticationToken("7", null);
@@ -39,6 +42,10 @@ class ChatChannelInterceptorTest {
         if (user != null) accessor.setUser(user);
         accessor.setLeaveMutable(true);
         return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
+    }
+
+    private MemberResponse member(long id, String status) {
+        return new MemberResponse(id, "회원", "member@test", null, null, null, null, status, "N", 1);
     }
 
     private void rejects(Message<?> message) {
@@ -70,6 +77,7 @@ class ChatChannelInterceptorTest {
         when(jwt.isValid("ok")).thenReturn(true);
         when(jwt.getRole("ok")).thenReturn("MEMBER");
         when(jwt.getId("ok")).thenReturn("7");
+        when(memberMapper.findById(7L)).thenReturn(member(7L, "ACTIVE"));
         Message<?> out = interceptor.preSend(frame(StompCommand.CONNECT, null, "Bearer ok", null), null);
         assertEquals("7", StompHeaderAccessor.wrap(out).getUser().getName());
     }
