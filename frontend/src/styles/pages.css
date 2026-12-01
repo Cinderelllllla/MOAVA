@@ -3,13 +3,18 @@
    원본: MOAVA_9안_최종1029.html (2026-10-29) · 분리: 2026-11-09
    ============================================================ */
 /* ---- 정책 패널(계좌·납입 현황) ---- */
-.policy-panel{margin-top:16px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--pale)}
+.policy-panel{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--pale)}
 .policy-panel h3{margin:0 0 10px}.policy-panel p{line-height:1.65}
 .policy-tag{display:inline-block;border-radius:9px;padding:5px 9px;background:#fff;border:1px solid var(--line);font-size:12px;font-weight:700}
-.policy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.policy-grid .field{min-width:0;display:grid!important;grid-template-rows:21px 50px;gap:8px;align-content:start}
-.policy-grid .field label{height:21px;margin:0!important;line-height:21px!important}
-.policy-grid .field input,.policy-grid .field select{height:50px!important;min-height:50px!important;box-sizing:border-box!important}
+.policy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.policy-grid .field{min-width:0;margin:0!important;display:grid!important;grid-template-rows:21px 50px;gap:8px;align-content:start}
+.policy-grid .field>label{height:21px;margin:0!important;line-height:21px!important}
+.policy-grid .field input:not([type="checkbox"]),.policy-grid .field select{height:50px!important;min-height:50px!important;box-sizing:border-box!important}
+.policy-visibility-field{min-width:0}
+.policy-visibility-field .field{grid-template-rows:21px 34px}
+.policy-grid .policy-visibility-toggle{height:34px;min-width:0;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start;gap:8px;padding:0;cursor:pointer;margin:0!important;white-space:nowrap}
+.policy-visibility-toggle input{margin:0!important;flex-shrink:0}
+.policy-visibility-toggle span{min-width:0;white-space:nowrap}
 .policy-table{width:100%;border-collapse:collapse;margin-top:12px}
 .policy-table th,.policy-table td{padding:11px 8px;text-align:left;border-bottom:1px solid var(--line)}
 .policy-lock{padding:13px;border-radius:12px;background:#fff6e8;color:#78571b}

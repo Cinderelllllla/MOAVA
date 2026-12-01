@@ -135,7 +135,25 @@ export default function GroupNew() {
         </div>
       </section>
       <div className="policy-panel"><h3>모임 계좌 등록 · 모임장 전용</h3><p className="muted mini">본인 명의 계좌를 등록합니다. 모임 생성 후 오픈뱅킹에서 1원 인증을 완료하고 모임 상세에서 '계좌 소유 인증하기'를 누르면 인증 완료 상태로 전환돼요.</p>
-        <div className="policy-grid"><Select label="은행명" name="bank" options={bankOptions} value={f.bank} onChange={on('bank')} /><Field label="예금주"><input value={user.name} readOnly /></Field><Field label="계좌번호"><input required inputMode="numeric" maxLength={20} placeholder="숫자 8~20자리 입력" value={f.accountNo} onChange={on('accountNo')} /></Field><Select label="모임 공개 설정" name="visibility" options={[['PUBLIC', '공개 모임 (지도·검색·추천 노출)'], ['PRIVATE', '비공개 모임 (초대 링크 + 인증코드)']]} value={f.visibility} onChange={on('visibility')} /><Select label="미납 대응 규칙" name="overduePolicy" options={['5일차 알림', '5일차 알림 + 채팅 제한·수령 후순위 검토']} value={f.overduePolicy} onChange={on('overduePolicy')} /></div></div>
+        <div className="policy-grid">
+          <Select label="은행명" name="bank" options={bankOptions} value={f.bank} onChange={on('bank')} />
+          <Field label="예금주"><input value={user.name} readOnly /></Field>
+          <Field label="계좌번호"><input required inputMode="numeric" maxLength={20} placeholder="숫자 8~20자리 입력" value={f.accountNo} onChange={on('accountNo')} /></Field>
+          <Select label="미납 대응 규칙" name="overduePolicy" options={['5일차 알림', '5일차 알림 + 채팅 제한·수령 후순위 검토']} value={f.overduePolicy} onChange={on('overduePolicy')} />
+          <div className="policy-visibility-field">
+            <Field label="모임 공개 설정">
+              <label className="policy-visibility-toggle">
+                <input
+                  type="checkbox"
+                  checked={f.visibility === 'PRIVATE'}
+                  onChange={(e) => setF(prev => ({ ...prev, visibility: e.target.checked ? 'PRIVATE' : 'PUBLIC' }))}
+                />
+                <span>비공개로 모임을 만드시나요?</span>
+              </label>
+            </Field>
+          </div>
+        </div>
+      </div>
       <div className="actions" style={{ marginTop: 18 }}>
         <button className="btn primary" disabled={isSubmitting}>
           {isSubmitting ? '만드는 중…' : '계모임 만들기'}
