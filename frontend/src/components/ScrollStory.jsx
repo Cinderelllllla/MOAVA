@@ -57,7 +57,7 @@ function Page({ page }) {
     <Head k="AI 금융 분석" t="이모아님의 분석 결과" />
     <div className="w-two">
       <div className="w-card w-big"><small>추천 월 납입액</small><b>15만 원</b><div className="w-gauge"><i style={{ width: '29%' }} /></div></div>
-      <div className="w-card">{[['연체 위험 등급', <Pill tone="green" key="p">안정</Pill>], ['연체 확률', '4.2%'], ['안전계수', '0.5'], ['월 가용 금액', '52만 원']].map(([l, v]) => <div className="w-kv" key={l}><small>{l}</small><b>{v}</b></div>)}</div>
+      <div className="w-card">{[['추천 상한', '월수입 12%'], ['안전계수', '0.5'], ['월 가용 금액', '52만 원']].map(([l, v]) => <div className="w-kv" key={l}><small>{l}</small><b>{v}</b></div>)}</div>
     </div>
     <div className="w-card"><b className="w-ct">월별 수입 · 지출</b><div className="w-chart short">{BARS.map(([a, b], i) => <span key={i}><i style={{ height: `${a}%` }} /><i style={{ height: `${b}%` }} /></span>)}</div></div>
   </>;

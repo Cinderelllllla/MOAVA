@@ -9,6 +9,7 @@ import Icon from '../../components/Icon';
 import { formatKrw } from '../../common/format';
 import { askText, askConfirm } from '../../components/PromptDialog';
 import { formatAuditEventLabel } from '../../api/groupOperations';
+import useAsyncAction from '../../common/useAsyncAction';
 
 const CONSENT_STATUS_LABELS = { PENDING: '응답 대기', AGREED: '동의 완료', REJECTED: '거부', EXEMPT: '동의 면제' };
 const formatDateTime = v => {
@@ -20,6 +21,7 @@ const formatDateTime = v => {
 /* ---- A01 대시보드 (F37 F41 · 서버 API 연동) ---- */
 export function AdminDashboard() {
   const { run } = useApp();
+  const { busy, runAction } = useAsyncAction();
   const nav = useNavigate();
   const [state, setState] = useState({ status: 'loading', data: null, error: '' });
   const [demoResult, setDemoResult] = useState(null);
@@ -48,7 +50,7 @@ export function AdminDashboard() {
     </button>
   );
 
-  const handleCreateTestMembers = async () => {
+  const handleCreateTestMembers = () => runAction(async () => {
     const r = await run(
       () => admin.createDemoTestMembers(),
       res => res?.message || '테스트 회원을 준비했습니다.'
@@ -57,9 +59,9 @@ export function AdminDashboard() {
       setDemoResult(r.value);
       reload();
     }
-  };
+  });
 
-  const handleResetDemo = async () => {
+  const handleResetDemo = () => runAction(async () => {
     if (!await askConfirm('시연용 데이터를 모두 초기화할까요?\n(테스트 계모임·증빙·절차 기록이 삭제됩니다)')) return;
     const r = await run(
       () => admin.resetDemoData(),
@@ -69,7 +71,7 @@ export function AdminDashboard() {
       setDemoResult(null);
       reload();
     }
-  };
+  });
 
   const stats = state.data?.stats || {};
   const recentLogs = state.data?.recentLogs || [];
@@ -141,10 +143,10 @@ export function AdminDashboard() {
           </p>
           {demoEnabled ? (
             <div className="actions">
-              <button className="btn small primary" onClick={handleCreateTestMembers}>
+              <button className="btn small primary" disabled={busy} onClick={handleCreateTestMembers}>
                 테스트 회원 5명 준비
               </button>
-              <button className="btn small danger" onClick={handleResetDemo}>
+              <button className="btn small danger" disabled={busy} onClick={handleResetDemo}>
                 시연 데이터 초기화
               </button>
             </div>
@@ -179,6 +181,7 @@ export { default as AdminSanctions } from './AdminSanctionsPage';
 /* ---- A04 해산 승인 · 탈퇴 동의 면제 (F32 · 서버 API 연동) ---- */
 export function AdminDissolve() {
   const { run } = useApp();
+  const { busy, runAction } = useAsyncAction();
   const [state, setState] = useState({ status: 'loading', items: [], error: '' });
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey(k => k + 1), []);
@@ -217,7 +220,7 @@ export function AdminDissolve() {
     }
   };
 
-  const handleExempt = async memberId => {
+  const handleExempt = memberId => runAction(async () => {
     if (!targetsState.queried) return;
     const reason = await askText({ title: '동의 의무 면제 사유', message: '이 회원의 정산안 동의 의무를 면제하는 이유를 적어 주세요.', required: true, multiline: true });
     if (!reason || !reason.trim()) return;
@@ -227,9 +230,9 @@ export function AdminDissolve() {
       res => res?.message || '동의 의무를 면제했어요.'
     );
     if (r.ok) {
-      loadConsentTargets(groupId, withdrawalId);
+      await loadConsentTargets(groupId, withdrawalId);
     }
-  };
+  });
 
   const pending = state.items.filter(x => x.status !== 'APPROVED');
   const done = state.items.filter(x => x.status === 'APPROVED');
@@ -267,25 +270,31 @@ export function AdminDissolve() {
                 <div className="actions">
                   <button
                     className="btn primary"
-                    onClick={async () => await askConfirm('정산 완료와 참여자 보호 조치를 확인했나요? 이 데모는 실제 송금을 검증하지 않습니다.')
-                      && run(
+                    disabled={busy}
+                    onClick={() => runAction(async () => {
+                      if (!await askConfirm('정산 완료와 참여자 보호 조치를 확인했나요? 이 데모는 실제 송금을 검증하지 않습니다.')) return;
+                      const r = await run(
                         () => admin.approveAdminDissolution(item.groupId),
                         res => res?.message || '해산을 승인했어요.'
-                      ).then(res => res.ok && reload())}
+                      );
+                      if (r.ok) reload();
+                    })}
                   >
                     정산 확인 후 최종 승인
                   </button>
                   <button
                     className="btn soft"
-                    onClick={async () => {
+                    disabled={busy}
+                    onClick={() => runAction(async () => {
                       const r = await askText({ title: '해산 신청 반려 사유', message: '모임장에게 전달돼요.', required: true, multiline: true });
                       if (r && r.trim()) {
-                        run(
+                        const result = await run(
                           () => admin.rejectAdminDissolution(item.groupId, r),
                           res => res?.message || '해산 신청을 반려했어요.'
-                        ).then(res => res.ok && reload());
+                        );
+                        if (result.ok) reload();
                       }
-                    }}
+                    })}
                   >
                     반려
                   </button>
@@ -343,7 +352,7 @@ export function AdminDissolve() {
             onChange={e => setExemptForm(prev => ({ ...prev, withdrawalId: e.target.value }))}
           />
           <div className="actions" style={{ alignSelf: 'end' }}>
-            <button type="submit" className="btn primary">동의 대상자 조회</button>
+            <button type="submit" className="btn primary" disabled={busy || targetsState.status === 'loading'}>동의 대상자 조회</button>
           </div>
         </form>
 
@@ -383,6 +392,7 @@ export function AdminDissolve() {
                               <button
                                 type="button"
                                 className="btn small danger"
+                                disabled={busy}
                                 onClick={() => handleExempt(t.memberId)}
                               >
                                 동의 면제
@@ -413,6 +423,7 @@ const monthLabel = ym => (ym && ym.length === 6 ? `${ym.slice(0, 4)}-${ym.slice(
 
 export function AdminRefs() {
   const { run } = useApp();
+  const { busy, runAction } = useAsyncAction();
   const [tab, setTab] = useState('UNASSIGNED');
   const [state, setState] = useState({ status: 'loading', items: [], error: '' });
   const [reloadKey, setReloadKey] = useState(0);
@@ -427,23 +438,23 @@ export function AdminRefs() {
     return () => { alive = false; };
   }, [tab, reloadKey]);
 
-  const assign = async p => {
+  const assign = p => runAction(async () => {
     let suggestion = '';
     try { suggestion = (await admin.fetchRefNoSuggestion()) || ''; } catch { /* 제안을 못 받아도 직접 입력하거나 비워서 자동 지정 가능 */ }
     const ref = await askText({ title: '거래 참조번호 지정', message: '비워 두면 다음 번호로 자동 지정돼요.', defaultValue: suggestion });
     if (ref === null) return; // 취소
     const r = await run(() => admin.assignAdminRefNo(p.paymentProofId, ref), res => `참조번호 ${res?.refNo ?? ''}를 지정했어요.`);
     if (r.ok) reload();
-  };
+  });
 
-  const correct = async p => {
+  const correct = p => runAction(async () => {
     const ref = await askText({ title: '참조번호 정정', message: '새 참조번호를 입력해 주세요.', defaultValue: p.refNo, required: true });
     if (ref === null || ref.trim() === p.refNo) return;
     const reason = await askText({ title: '정정 사유', required: true, multiline: true });
     if (reason === null) return;
     const r = await run(() => admin.correctAdminRefNo(p.paymentProofId, ref, reason), '참조번호를 정정했어요.');
     if (r.ok) reload();
-  };
+  });
 
   return <>
     <PageHead kicker="EVIDENCE REFERENCES" title="거래 참조번호 관리" sub="증빙은 회원이 등록하고 거래 참조번호는 ADMIN이 지정합니다. 정정은 사유와 함께 이력이 남습니다.">
@@ -468,9 +479,9 @@ export function AdminRefs() {
               </p>
               <div className="actions">
                 {p.refNo
-                    ? <button className="btn small soft" onClick={() => correct(p)}>참조번호 정정 (사유)</button>
+                    ? <button className="btn small soft" disabled={busy} onClick={() => correct(p)}>참조번호 정정 (사유)</button>
                     : p.status === 'CONFIRMED'
-                        ? <button className="btn small primary" onClick={() => assign(p)}>참조번호 지정</button>
+                        ? <button className="btn small primary" disabled={busy} onClick={() => assign(p)}>참조번호 지정</button>
                         : <span className="muted mini">납입 확인 후 지정 가능</span>}
               </div>
             </div>

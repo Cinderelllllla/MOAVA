@@ -196,7 +196,12 @@ export default function OpenBanking() {
       return;
     }
     setBusyKey(`tx:${finNum}`);
-    const r = await run(() => openbanking.fetchAccountTransactions(finNum, filter));
+    const normalizedFilter = {
+      ...filter,
+      fromDate: String(filter.fromDate ?? '').replace(/[^0-9]/g, ''),
+      toDate: String(filter.toDate ?? '').replace(/[^0-9]/g, ''),
+    };
+    const r = await run(() => openbanking.fetchAccountTransactions(finNum, normalizedFilter));
     setBusyKey('');
     if (r.ok) setAccountTxRes(r.value);
   }, [run, txFilter]);

@@ -9,6 +9,7 @@ import {
 } from '../../api/adminSanctions';
 import { PageHead, Card, Input, Empty } from '../../components/ui';
 import { LoadState } from '../../components/shared';
+import useAsyncAction from '../../common/useAsyncAction';
 import { askText } from '../../components/PromptDialog';
 
 const PAGE_SIZE = 8;
@@ -32,6 +33,7 @@ function buildPageNumbers(currentPage, totalPages) {
 
 export default function AdminSanctionsPage() {
   const { run } = useApp();
+  const { busy, runAction } = useAsyncAction();
 
   const [reloadKey, setReloadKey] = useState(0);
   const [form, setForm] = useState({ memberId: '', reason: '' });
@@ -113,19 +115,21 @@ export default function AdminSanctionsPage() {
     return () => { alive = false; };
   }, [filter.keyword, filter.type, filter.page, reloadKey]);
 
-  const handleBanSubmit = async e => {
+  const handleBanSubmit = e => {
     e.preventDefault();
-    const res = await run(
-      () => banMember(form.memberId, form.reason),
-      data => data?.message || '플랫폼 가입 제한을 설정했어요.'
-    );
-    if (res.ok) {
-      setForm({ memberId: '', reason: '' });
-      reloadAll();
-    }
+    return runAction(async () => {
+      const res = await run(
+        () => banMember(form.memberId, form.reason),
+        data => data?.message || '플랫폼 가입 제한을 설정했어요.'
+      );
+      if (res.ok) {
+        setForm({ memberId: '', reason: '' });
+        reloadAll();
+      }
+    });
   };
 
-  const handleRelease = async item => {
+  const handleRelease = item => runAction(async () => {
     const input = await askText({
       title: `${item.memberName} 회원 가입 제한 해제`,
       message: '이전 제재 기록은 감사 이력에 보존되고, 해제 후 모임 가입 신청이 다시 가능해요. 해제 사유를 적어 주세요. (비워 두면 기본 문구로 기록돼요)',
@@ -141,7 +145,7 @@ export default function AdminSanctionsPage() {
     if (res.ok) {
       reloadAll();
     }
-  };
+  });
 
   const handleSearchSubmit = e => {
     e.preventDefault();
@@ -210,7 +214,7 @@ export default function AdminSanctionsPage() {
               <button
                 type="submit"
                 className="btn danger"
-                disabled={!form.memberId || !form.reason.trim()}
+                disabled={busy || !form.memberId || !form.reason.trim()}
               >
                 플랫폼 가입 제한 설정
               </button>
@@ -236,6 +240,7 @@ export default function AdminSanctionsPage() {
                   <button
                     type="button"
                     className="btn small soft"
+                    disabled={busy}
                     onClick={() => handleRelease(item)}
                   >
                     가입 제한 해제

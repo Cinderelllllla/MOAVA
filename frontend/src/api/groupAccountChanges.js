@@ -34,7 +34,7 @@ function changePath(groupId, accountId) {
 // F20: 변경 신청 계좌의 회원 동의 현황
 export async function fetchAccountChangeConsents(
   groupId,
-  accountId
+  accountId = null
 ) {
   const response = await apiFetch(
     `${changePath(groupId)}/consents`,
@@ -44,12 +44,11 @@ export async function fetchAccountChangeConsents(
     }
   );
 
-  // 모임의 현재 PENDING 신청이
-  // 화면에서 조회하려는 신청과 같은지 검증
+  // accountId가 전달되면 해당 신청인지 확인하고, 생략되면 현재 신청을 반환한다.
   if (
     !response ||
     String(response.groupId) !== String(groupId) ||
-    String(response.gyeAccountId) !== String(accountId)
+    (accountId != null && String(response.gyeAccountId) !== String(accountId))
   ) {
     throw new Error(
       '해당 신청은 현재 진행 중인 계좌 변경 신청이 아닙니다.'

@@ -572,7 +572,7 @@ function GroupAccountChangeContent({ groupId, onReload }) {
       return;
     }
 
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       '진행 중인 계좌 변경 신청을 취소하시겠어요?\n기존 대표 계좌는 그대로 유지됩니다.'
     );
     if (!confirmed) return;
@@ -620,7 +620,7 @@ function GroupAccountChangeContent({ groupId, onReload }) {
       return;
     }
 
-    const confirmed = window.confirm(
+    const confirmed = await askConfirm(
       '모의 잔액을 신규 계좌로 이전하고 계좌 변경을 최종 확정하시겠어요?\n확정 후에는 되돌릴 수 없습니다.'
     );
     if (!confirmed) return;
