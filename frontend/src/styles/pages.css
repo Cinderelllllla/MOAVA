@@ -130,6 +130,21 @@ html[data-theme="v9meeting"] .ld-nav .btn:not(.primary){background:#1a3554!impor
 .field select:disabled{opacity:.6;cursor:not-allowed}
 @media(max-width:540px){.region-selector-grid,.region-selector-grid.region-selector-compact{grid-template-columns:1fr}}
 
+/* ---- 계모임 만들기 폼 섹션 ---- */
+.group-create-section{margin:0;padding:0 0 22px;border:0}
+.group-create-section+.group-create-section{margin-top:22px;padding-top:22px;border-top:1px solid var(--line)}
+.group-create-section h2{margin:0 0 16px;font-size:17px;line-height:1.4;color:var(--ink)}
+.group-create-grid-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.group-create-grid-three{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:18px}
+.group-create-region-grid{margin:18px 0}
+.group-create-full-field{width:100%;margin-top:18px}
+.group-create-full-field textarea{min-height:110px}
+@media(max-width:760px){
+  .group-create-grid-two,.group-create-grid-three,.group-create-region-grid{grid-template-columns:1fr!important}
+  .group-create-grid-three{margin-top:16px}
+  .group-create-region-grid{margin:16px 0}
+}
+
 /* ---- 토스·카카오 스타일 약관 동의 팝업 모달 ---- */
 .terms-modal-backdrop{z-index:1100}
 .terms-detail-backdrop{z-index:1200}
@@ -170,4 +185,3 @@ html[data-theme="v9meeting"] .ld-nav .btn:not(.primary){background:#1a3554!impor
   .terms-modal-panel{width:100%!important;max-height:88vh!important;border-radius:24px 24px 0 0!important;padding:22px 18px 20px!important}
   .terms-detail-panel{width:96vw!important;padding:20px 16px!important}
 }
-

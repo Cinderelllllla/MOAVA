@@ -88,13 +88,17 @@ export default function GroupNew() {
   };
   return <><PageHead kicker="CREATE A GROUP" title="계모임 만들기" sub="일반 회원도 모임을 만들 수 있고, 생성 즉시 해당 모임의 모임장이 됩니다." />
     <Card><form onSubmit={submit}>
-      <div className="form-grid">
-        <Input label="모임 이름" name="title" required value={f.title} onChange={on('title')} />
-        <Select label="모임 목적" name="purpose" options={['목돈 마련', '재테크', '친목', '창업', '여행']} value={f.purpose} onChange={on('purpose')} />
+      <section className="group-create-section" aria-labelledby="group-basic-info-heading">
+        <h2 id="group-basic-info-heading">1. 모임 기본 정보</h2>
+        <div className="form-grid group-create-grid-two">
+          <Input label="모임 이름" name="title" required value={f.title} onChange={on('title')} />
+          <Select label="모임 목적" name="purpose" options={['목돈 마련', '재테크', '친목', '창업', '여행']} value={f.purpose} onChange={on('purpose')} />
+        </div>
         <RegionSelector
           mode="required"
           namePrefix="groupRegion"
-          labels={{ sido: '모임 지역 · 시/도', sigungu: '모임 지역 · 시/군/구', dong: '모임 지역 · 읍/면/동' }}
+          className="region-selector-grid group-create-region-grid"
+          labels={{ sido: '시/도', sigungu: '시/군/구', dong: '읍/면/동' }}
           sido={f.regionSido}
           sigungu={f.regionSigungu}
           dong={f.regionDong}
@@ -103,15 +107,33 @@ export default function GroupNew() {
             setF(prev => ({ ...prev, regionSido: sido, regionSigungu: sigungu, regionDong: dong }))
           }
         />
-        <Input label="월 납입액 (만 원 · 5만 원 단위)" name="amount" type="number" min={5} step={5} required value={f.amount} onChange={on('amount')} />
-        <Input label="매월 납입일 (1~28일)" name="payDay" type="number" min={1} max={28} required value={f.payDay} onChange={on('payDay')} />
-        <Input label="최대 인원 (2~30명)" name="max" type="number" min={2} max={30} required value={f.max} onChange={on('max')} />
-        <Input label="운영 기간 (개월)" name="months" type="number" min={2} max={36} required value={f.months} onChange={on('months')} />
-        <Input label="가정 연이율 (%) · 시뮬레이터용" name="rate" type="number" min={0} max={20} step={0.5} value={f.rate} onChange={on('rate')} />
-        <Input label="운영 규칙 제목" name="rulesTitle" required value={f.rulesTitle} onChange={on('rulesTitle')} />
-        <Field label="모임 소개"><textarea required placeholder="모임 소개를 입력해 주세요." value={f.description} onChange={on('description')} /></Field>
-      </div>
-      <div className="field" style={{ marginTop: 16 }}><label>운영 규칙</label><textarea required placeholder="채팅에서 협의한 규칙을 정리해 주세요." value={f.rules} onChange={on('rules')} /></div>
+        <div className="group-create-full-field">
+          <Field label="모임 소개"><textarea required placeholder="모임 소개를 입력해 주세요." value={f.description} onChange={on('description')} /></Field>
+        </div>
+      </section>
+
+      <section className="group-create-section" aria-labelledby="group-payment-info-heading">
+        <h2 id="group-payment-info-heading">2. 납입 및 운영 조건</h2>
+        <div className="form-grid group-create-grid-two">
+          <Input label="월 납입액 (만 원 · 5만 원 단위)" name="amount" type="number" min={5} step={5} required value={f.amount} onChange={on('amount')} />
+          <Input label="매월 납입일 (1~28일)" name="payDay" type="number" min={1} max={28} required value={f.payDay} onChange={on('payDay')} />
+        </div>
+        <div className="form-grid group-create-grid-three">
+          <Input label="최대 인원 (2~30명)" name="max" type="number" min={2} max={30} required value={f.max} onChange={on('max')} />
+          <Input label="운영 기간 (개월)" name="months" type="number" min={2} max={36} required value={f.months} onChange={on('months')} />
+          <Input label="가정 연이율 (%) · 시뮬레이터용" name="rate" type="number" min={0} max={20} step={0.5} value={f.rate} onChange={on('rate')} />
+        </div>
+      </section>
+
+      <section className="group-create-section" aria-labelledby="group-rule-heading">
+        <h2 id="group-rule-heading">3. 운영 규칙</h2>
+        <div className="group-create-full-field">
+          <Input label="운영 규칙 제목" name="rulesTitle" required value={f.rulesTitle} onChange={on('rulesTitle')} />
+        </div>
+        <div className="group-create-full-field">
+          <Field label="운영 규칙"><textarea required placeholder="채팅에서 협의한 규칙을 정리해 주세요." value={f.rules} onChange={on('rules')} /></Field>
+        </div>
+      </section>
       <div className="policy-panel"><h3>모임 계좌 등록 · 모임장 전용</h3><p className="muted mini">본인 명의 계좌를 등록합니다. 모임 생성 후 오픈뱅킹에서 1원 인증을 완료하고 모임 상세에서 '계좌 소유 인증하기'를 누르면 인증 완료 상태로 전환돼요.</p>
         <div className="policy-grid"><Select label="은행명" name="bank" options={bankOptions} value={f.bank} onChange={on('bank')} /><Field label="예금주"><input value={user.name} readOnly /></Field><Field label="계좌번호"><input required inputMode="numeric" maxLength={20} placeholder="숫자 8~20자리 입력" value={f.accountNo} onChange={on('accountNo')} /></Field><Select label="모임 공개 설정" name="visibility" options={[['PUBLIC', '공개 모임 (지도·검색·추천 노출)'], ['PRIVATE', '비공개 모임 (초대 링크 + 인증코드)']]} value={f.visibility} onChange={on('visibility')} /><Select label="미납 대응 규칙" name="overduePolicy" options={['5일차 알림', '5일차 알림 + 채팅 제한·수령 후순위 검토']} value={f.overduePolicy} onChange={on('overduePolicy')} /></div></div>
       <div className="actions" style={{ marginTop: 18 }}>
