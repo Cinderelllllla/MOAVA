@@ -95,17 +95,19 @@ public class GroupAccountChangeVerificationService {
             );
         }
 
-        if (original.keyVer() == null
-                || original.keyVer() != crypto.keyVersion()) {
+        if (original.keyVer() == null || original.keyVer() < 1) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
-                    "계좌 암호화 키 버전이 일치하지 않습니다."
+                    "계좌 암호화 키 버전을 확인할 수 없습니다."
             );
         }
 
         String accountNumber;
         try {
-            accountNumber = crypto.decrypt(original.accountNoEnc());
+            accountNumber = crypto.decrypt(
+                    original.accountNoEnc(),
+                    original.keyVer()
+            );
         } catch (RuntimeException e) {
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR,

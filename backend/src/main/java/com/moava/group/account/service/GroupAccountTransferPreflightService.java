@@ -203,16 +203,18 @@ public class GroupAccountTransferPreflightService {
     }
 
     private String decrypt(GroupAccountVerificationTarget account) {
-        if (account.keyVer() == null
-                || account.keyVer() != crypto.keyVersion()) {
+        if (account.keyVer() == null || account.keyVer() < 1) {
             throw new IllegalStateException(
-                    "계좌 암호화 키 버전이 일치하지 않습니다."
+                    "계좌 암호화 키 버전을 확인할 수 없습니다."
             );
         }
 
         String number;
         try {
-            number = crypto.decrypt(account.accountNoEnc());
+            number = crypto.decrypt(
+                    account.accountNoEnc(),
+                    account.keyVer()
+            );
         } catch (RuntimeException e) {
             throw new IllegalStateException(
                     "계좌번호 복호화에 실패했습니다."

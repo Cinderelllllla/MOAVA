@@ -73,15 +73,46 @@ public class JoinCodeVerifyService {
      *
      * 단순 상태 조회는 감사 로그에 기록하지 않는다.
      */
-    @Transactional
+    @Transactional(readOnly = true)
     public JoinCodeVerifyResponse checkVerificationState(
             Long groupId,
             Long memberId
     ) {
+        if (groupId == null || groupId <= 0
+                || memberId == null || memberId <= 0) {
+            throw new IllegalArgumentException(
+                    "모임 또는 회원 정보가 올바르지 않습니다."
+            );
+        }
+
+        Integer codeVersion =
+                mapper.findCurrentCodeVersion(groupId);
+        if (codeVersion == null) {
+            throw new IllegalStateException(
+                    "인증코드가 발급된 비공개 모임이 아닙니다."
+            );
+        }
 
         Map<String, Object> attempt =
-                prepareVerification(groupId, memberId);
+                mapper.findAttemptReadOnly(groupId, memberId);
+        if (attempt == null) {
+            Map<String, Object> ready = new java.util.HashMap<>();
+            ready.put("VERIFIED_YN", "N");
+            ready.put("FAIL_COUNT", 0);
+            ready.put("CODE_VERSION", codeVersion);
+            return buildVerificationState(ready);
+        }
 
+        Number storedVersion =
+                (Number) attempt.get("CODE_VERSION");
+        if (storedVersion == null
+                || storedVersion.intValue() != codeVersion.intValue()) {
+            Map<String, Object> ready = new java.util.HashMap<>(attempt);
+            ready.put("VERIFIED_YN", "N");
+            ready.put("FAIL_COUNT", 0);
+            ready.put("CODE_VERSION", codeVersion);
+            attempt = ready;
+        }
         return buildVerificationState(attempt);
     }
 

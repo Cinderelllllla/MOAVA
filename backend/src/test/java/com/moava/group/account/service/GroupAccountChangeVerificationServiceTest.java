@@ -94,8 +94,7 @@ class GroupAccountChangeVerificationServiceTest {
 
     private void mockCryptoAndProvider() {
         when(providers.getIfAvailable()).thenReturn(provider);
-        when(crypto.keyVersion()).thenReturn(1);
-        when(crypto.decrypt("encrypted-account"))
+        when(crypto.decrypt("encrypted-account", 1))
                 .thenReturn("123456789012");
     }
 

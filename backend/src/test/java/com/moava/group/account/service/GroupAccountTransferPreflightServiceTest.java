@@ -169,12 +169,10 @@ class GroupAccountTransferPreflightServiceTest {
         mockValidGroup();
         mockValidAccounts();
 
-        when(crypto.keyVersion()).thenReturn(1);
-
-        when(crypto.decrypt("old-enc"))
+        when(crypto.decrypt("old-enc", 1))
                 .thenReturn(CURRENT_NUMBER);
 
-        when(crypto.decrypt("new-enc"))
+        when(crypto.decrypt("new-enc", 1))
                 .thenReturn(PENDING_NUMBER);
 
         // 은행명 -> 은행코드 변환

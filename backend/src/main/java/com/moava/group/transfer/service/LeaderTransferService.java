@@ -334,13 +334,15 @@ public class LeaderTransferService {
     // GET 승계 현황
     // =========================================
 
-    @Transactional
+    @Transactional(readOnly = true)
     public StatusResponse status(
             Long groupId,
             Long memberId
     ) {
+        validId(groupId);
         Map<String, Object> group =
-                group(groupId);
+                mapper.findGroup(groupId);
+        group = validateTransferableGroup(group);
 
         return statusUnderLock(
                 groupId,

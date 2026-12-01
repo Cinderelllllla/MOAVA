@@ -92,7 +92,10 @@ public class CodefAccountVerificationProvider implements AccountVerificationProv
 
         // 1) 이미 인증 완료된 동일 계좌 이력 일치 시 외부 호출 없이 즉시 통과
         CodefDto.ConnectionRecord conn = codefAccountMapper.findConnection(memberId, bank.getCodefOrgCode());
-        if (conn != null && "Y".equals(conn.getVerifiedYn()) && !isBlank(conn.getVerifiedAccountEnc())) {
+        if (conn != null
+                && conn.getKeyVer() != null
+                && "Y".equals(conn.getVerifiedYn())
+                && !isBlank(conn.getVerifiedAccountEnc())) {
             String verifiedDigits = normalizeDigits(
                     cryptoKeyService.decrypt(conn.getVerifiedAccountEnc(), conn.getKeyVer())
             );
