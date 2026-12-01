@@ -4,6 +4,7 @@ import com.moava.common.util.NameMasker;
 import com.moava.group.procedures.dto.DissolutionDTO;
 import com.moava.group.procedures.mapper.DissolutionMapper;
 import com.moava.group.search.event.GroupSearchSyncEvent;
+import com.moava.notification.common.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -226,7 +227,7 @@ public class DissolutionService {
         String formattedTotal = NumberFormat.getNumberInstance(Locale.KOREA).format(safeTotal);
 
         for (Long memberId : activeMembers) {
-            dissolutionMapper.insertNotification(
+            insertNotification(
                     memberId,
                     "DISSOLVED",
                     "모임 해산 완료 · 정산 안내",
@@ -294,7 +295,7 @@ public class DissolutionService {
 
         // 3) 신청 모임장에게 해산 반려 알림 발송
         Long leaderId = ((Number) pendingReq.get("REQUESTED_BY")).longValue();
-        dissolutionMapper.insertNotification(
+        insertNotification(
                 leaderId,
                 "DISSOLVE_REJECTED",
                 "계모임 해산 신청 반려 안내",
@@ -322,6 +323,18 @@ public class DissolutionService {
         if (adminId == null || dissolutionMapper.countActiveAdmin(adminId) == 0) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "활성 관리자만 해산을 처리할 수 있습니다.");
         }
+    }
+
+    private void insertNotification(
+            Long memberId, String notifType, String title, String body, String linkPage, Long refId) {
+        dissolutionMapper.insertNotification(
+                memberId,
+                notifType,
+                NotificationService.cutBytes(title, 100),
+                NotificationService.cutBytes(body, 500),
+                NotificationService.cutBytes(linkPage, 100),
+                refId
+        );
     }
 
     private String normalizeStatusFilter(String statusFilter) {

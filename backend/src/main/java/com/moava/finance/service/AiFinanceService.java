@@ -257,7 +257,7 @@ public class AiFinanceService {
     }
 
     private static long required(Long amount) {
-        if (amount == null || amount < 0) {
+        if (amount == null || amount < 0 || amount > FinanceProfileService.MAX_AMOUNT) {
             throw invalidAmount();
         }
         return amount;

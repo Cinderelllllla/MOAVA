@@ -317,8 +317,8 @@ public class MemberService {
         String cleanedDong = clean(regionDong);
         regionDong = cleanedDong.isBlank() ? null : cleanedDong;
         
-        if (name.length() < 2 || name.length() > 50) {
-            throw bad("이름은 2~50자 사이여야 합니다.");
+        if (name.length() < 2 || name.getBytes(StandardCharsets.UTF_8).length > 50) {
+            throw bad("이름은 2자 이상, UTF-8 기준 50바이트 이하여야 합니다.");
         }
         if (!EMAIL.matcher(email).matches() || email.length() > 100 || email.isBlank()) {
             throw bad("올바른 이메일 주소를 입력해주세요.");
@@ -326,7 +326,8 @@ public class MemberService {
         if (!PHONE.matcher(phone).matches()) {
             throw bad("올바른 전화번호를 입력해주세요.");
         }
-        if (regionSido.isBlank() || regionSido.length() > 30 || regionSigungu.isBlank() || regionSigungu.length() > 30) {
+        if (regionSido.isBlank() || regionSido.getBytes(StandardCharsets.UTF_8).length > 30
+                || regionSigungu.isBlank() || regionSigungu.getBytes(StandardCharsets.UTF_8).length > 30) {
             throw bad("활동 지역을 올바르게 입력해주세요.");
         }
         if (regionDong != null && regionDong.getBytes(StandardCharsets.UTF_8).length > 40) {

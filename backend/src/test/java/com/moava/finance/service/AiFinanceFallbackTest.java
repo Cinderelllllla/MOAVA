@@ -110,6 +110,18 @@ class AiFinanceFallbackTest {
     }
 
     @Test
+    void 금액_상한을_초과하면_ML_호출_전에_400() {
+        FinanceException error = assertThrows(FinanceException.class, () -> service.contribution(7L,
+                new AiContributionRequest(
+                        FinanceProfileService.MAX_AMOUNT + 1,
+                        300_000L, 300_000L, 300_000L, ANSWERS)));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        assertEquals("INVALID_AMOUNT", error.getCode());
+        verifyNoInteractions(ml);
+    }
+
+    @Test
     void ML_정상이면_fallback_false_이고_기존처럼_저장한다() {
         when(ml.contribution(anyMap())).thenReturn(Map.of(
                 "available_amount", 1_100_000, "recommended_amount", 200_000, "capped", true,

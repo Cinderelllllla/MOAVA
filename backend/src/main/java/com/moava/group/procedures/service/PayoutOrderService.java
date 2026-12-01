@@ -201,7 +201,7 @@ public class PayoutOrderService {
         String linkPage = "/procedures?groupId=" + groupId;
         for (Long targetMemberId : otherMembers) {
             payoutOrderMapper.insertInitialConsent(groupId, payoutRequestId, targetMemberId);
-            payoutOrderMapper.insertNotification(
+            insertNotification(
                     targetMemberId,
                     "CONSENT_REQ",
                     "수령 순서 변경 동의 요청",
@@ -262,7 +262,7 @@ public class PayoutOrderService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "신청 상태가 변경되어 반대 처리를 완료할 수 없습니다.");
             }
             Long applicantId = ((Number) req.get("MEMBER_ID")).longValue();
-            payoutOrderMapper.insertNotification(
+            insertNotification(
                     applicantId,
                     "CONSENT_RESULT",
                     "수령 순서 신청 반려(재조정)",
@@ -347,7 +347,7 @@ public class PayoutOrderService {
             for (Map<String, Object> competing : competingRequests) {
                 Long competingReqId = ((Number) competing.get("PAYOUT_REQUEST_ID")).longValue();
                 Long competingMemberId = ((Number) competing.get("MEMBER_ID")).longValue();
-                payoutOrderMapper.insertNotification(
+                insertNotification(
                         competingMemberId,
                         "CONSENT_RESULT",
                         "수령 순서 신청 반려(회차 확정)",
@@ -361,7 +361,7 @@ public class PayoutOrderService {
         // 전 회원 확정 안내 알림 발송
         List<Long> allMembers = payoutOrderMapper.selectOtherActiveMemberIds(groupId, -1L);
         for (Long memberId : allMembers) {
-            payoutOrderMapper.insertNotification(
+            insertNotification(
                     memberId,
                     "CONSENT_RESULT",
                     "수령 순서 확정 안내",
@@ -427,6 +427,18 @@ public class PayoutOrderService {
         }
         Object maxMembersObj = groupInfo.get("MAX_MEMBERS");
         return maxMembersObj instanceof Number ? ((Number) maxMembersObj).intValue() : 1;
+    }
+
+    private void insertNotification(
+            Long memberId, String notifType, String title, String body, String linkPage, Long refId) {
+        payoutOrderMapper.insertNotification(
+                memberId,
+                notifType,
+                NotificationService.cutBytes(title, 100),
+                NotificationService.cutBytes(body, 500),
+                NotificationService.cutBytes(linkPage, 100),
+                refId
+        );
     }
 
     private void requireLeader(Map<String, Object> groupInfo, Long memberId) {

@@ -117,7 +117,7 @@ public class NotificationService {
     }
 
     /** UTF-8 바이트 기준으로 자르고, 잘렸으면 끝에 '…'를 붙인다. */
-    static String cutBytes(String s, int maxBytes) {
+    public static String cutBytes(String s, int maxBytes) {
         if (s.getBytes(StandardCharsets.UTF_8).length <= maxBytes) return s;
         int limit = maxBytes - "…".getBytes(StandardCharsets.UTF_8).length;
         StringBuilder sb = new StringBuilder();

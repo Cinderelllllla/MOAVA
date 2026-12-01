@@ -210,8 +210,28 @@ public class ProofFileStorage {
     }
 
     private String originName(MultipartFile f) {
-        String name = f.getOriginalFilename() == null ? "unknown" : f.getOriginalFilename();
-        return name.length() > 255 ? name.substring(0, 255) : name;   // ORIGIN_NAME VARCHAR2(255)
+        return truncateOriginName(f.getOriginalFilename());
+    }
+
+    static String truncateOriginName(String originalName) {
+        String name = originalName == null ? "unknown" : originalName;
+        if (name.getBytes(StandardCharsets.UTF_8).length <= 255) {
+            return name;
+        }
+
+        StringBuilder truncated = new StringBuilder();
+        int bytes = 0;
+        for (int i = 0; i < name.length();) {
+            int codePoint = name.codePointAt(i);
+            int codePointBytes = new String(Character.toChars(codePoint)).getBytes(StandardCharsets.UTF_8).length;
+            if (bytes + codePointBytes > 255) {
+                break;
+            }
+            truncated.appendCodePoint(codePoint);
+            bytes += codePointBytes;
+            i += Character.charCount(codePoint);
+        }
+        return truncated.toString();
     }
 
     private void deleteQuietly(List<Path> paths) {

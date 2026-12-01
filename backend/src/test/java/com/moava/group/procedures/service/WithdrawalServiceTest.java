@@ -20,6 +20,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class WithdrawalServiceTest {
@@ -29,6 +30,15 @@ class WithdrawalServiceTest {
     private static final Long REQUEST_ID = 100L;
     private static final Long ADMIN_ID = 7L;
     private static final Long TARGET_ID = 30L;
+
+    @Test
+    void 면제_사유가_UTF8_200바이트를_초과하면_거부한다() {
+        assertThrows(ProcedureException.class, () ->
+                withdrawalService.exemptSettlementConsentTarget(
+                        GROUP_ID, REQUEST_ID, TARGET_ID, ADMIN_ID, "가".repeat(67)));
+
+        verifyNoInteractions(withdrawalMapper);
+    }
 
     @Mock
     private WithdrawalMapper withdrawalMapper;

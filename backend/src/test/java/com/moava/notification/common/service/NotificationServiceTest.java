@@ -7,10 +7,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -69,5 +71,14 @@ class NotificationServiceTest {
         ArgumentCaptor<NotificationInsert> row = ArgumentCaptor.forClass(NotificationInsert.class);
         verify(mapper).insertForGroup(eq(16L), anyList(), row.capture());
         assertEquals("/procedures?groupId=16", row.getValue().getLinkPage());
+    }
+
+    @Test
+    void cutBytes는_UTF8_코드포인트를_보존하며_바이트_상한을_지킨다() {
+        String result = NotificationService.cutBytes("가".repeat(40), 20);
+
+        assertTrue(result.endsWith("…"));
+        assertTrue(result.getBytes(StandardCharsets.UTF_8).length <= 20);
+        assertEquals(5, result.codePointCount(0, result.length()) - 1);
     }
 }
