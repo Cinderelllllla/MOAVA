@@ -7,7 +7,10 @@
 .policy-panel h3{margin:0 0 10px}.policy-panel p{line-height:1.65}
 .policy-tag{display:inline-block;border-radius:9px;padding:5px 9px;background:#fff;border:1px solid var(--line);font-size:12px;font-weight:700}
 .policy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.policy-grid .field{min-width:0}.policy-table{width:100%;border-collapse:collapse;margin-top:12px}
+.policy-grid .field{min-width:0;display:grid!important;grid-template-rows:21px 50px;gap:8px;align-content:start}
+.policy-grid .field label{height:21px;margin:0!important;line-height:21px!important}
+.policy-grid .field input,.policy-grid .field select{height:50px!important;min-height:50px!important;box-sizing:border-box!important}
+.policy-table{width:100%;border-collapse:collapse;margin-top:12px}
 .policy-table th,.policy-table td{padding:11px 8px;text-align:left;border-bottom:1px solid var(--line)}
 .policy-lock{padding:13px;border-radius:12px;background:#fff6e8;color:#78571b}
 @media(max-width:680px){.policy-grid{grid-template-columns:1fr}}

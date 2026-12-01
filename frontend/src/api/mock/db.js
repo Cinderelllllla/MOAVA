@@ -56,6 +56,9 @@ export const SEED = {
   journey: { step: 1 }, refs: 1000,
 };
 
+const listeners = new Set();
+let version = 0;
+
 export let db = load();
 
 /* 로그인은 서버(JWT)만 인정한다.
@@ -105,8 +108,6 @@ function load() {
 }
 
 /* ---- 변경 알림: React 스토어가 구독해서 화면을 다시 그립니다 ---- */
-const listeners = new Set();
-let version = 0;
 export const getVersion = () => version;   // useSyncExternalStore 스냅샷: 구독 전 변경도 놓치지 않음
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 export function save() {
