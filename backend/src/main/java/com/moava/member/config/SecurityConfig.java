@@ -28,7 +28,8 @@ public class SecurityConfig {
     private static final List<String> DEFAULT_ALLOWED_ORIGINS = List.of(
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "http://localhost:5173"
+        "http://localhost:5173",
+        "http://192.168.30.13:3000"
     );
 
     private final JwtAuthenticationFilter jwtFilter;
@@ -37,7 +38,7 @@ public class SecurityConfig {
     @Autowired
     public SecurityConfig(
             JwtAuthenticationFilter jwtFilter,
-            @Value("${moava.oauth.allowed-origins:http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173}") String allowedOriginsCsv
+            @Value("${moava.oauth.allowed-origins:http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://192.168.30.13:3000}") String allowedOriginsCsv
     ) {
         this.jwtFilter = jwtFilter;
         List<String> parsed = allowedOriginsCsv == null

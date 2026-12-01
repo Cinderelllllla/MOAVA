@@ -6,10 +6,12 @@
 ```bash
 cd frontend
 npm install
-npm run dev        # http://localhost:3000 (vite.config.js 포트)
+npm run dev        # http://localhost:3000
 ```
 체험 계정 — 회원 `moa@example.com` / 모임장 `leader@example.com` (demo1234) / 관리자 `admin@moava.test` (admin1234)
 데이터는 아직 브라우저 localStorage(mock)에 저장됩니다. 백엔드 연동 전까지 화면 개발·시연용.
+
+같은 네트워크의 다른 기기에서 접속하려면 개발 PC의 IP로 `http://<개발-PC-IP>:3000`을 엽니다. Vite는 모든 네트워크 인터페이스에서 수신하도록 설정되어 있으며, Windows 방화벽에서 TCP 3000 인바운드가 허용되어야 합니다. 로그인 API 호출이 CORS로 차단되면 백엔드를 실행할 때 `MOAVA_OAUTH_ALLOWED_ORIGINS`에 `http://<개발-PC-IP>:3000`을 추가하고 재시작하세요. 카카오 로그인을 쓴다면 해당 IP 주소도 카카오 Developers의 Web 도메인에 등록해야 합니다.
 
 ## 폴더 구조
 ```
