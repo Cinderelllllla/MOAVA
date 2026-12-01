@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
@@ -382,15 +381,19 @@ public class KftcOpenBankingService {
             KftcRecordDto.OAuthTokenRecord token,
             KftcRecordDto.AccountRecord account
     ) {
-        if (token != null && token.getUserSeqNo() != null && !token.getUserSeqNo().isBlank()) {
-            if (!token.getUserSeqNo().equals(account.getUserSeqNo())) {
-                log.warn("[KFTC-SECURITY] 타 사용자 계좌 접근 차단: tokenUser={}, accountUser={}",
-                        token.getUserSeqNo(), account.getUserSeqNo());
-                throw new KftcOpenBankingException(
-                        KftcResponseCode.INSUFFICIENT_SCOPE,
-                        "토큰 소유자의 계좌만 조회/출금할 수 있습니다."
-                );
-            }
+        if (token == null || token.getUserSeqNo() == null || token.getUserSeqNo().isBlank()) {
+            throw new KftcOpenBankingException(
+                    KftcResponseCode.INSUFFICIENT_SCOPE,
+                    "계좌 접근에는 사용자 인증 토큰이 필요합니다."
+            );
+        }
+        if (!token.getUserSeqNo().equals(account.getUserSeqNo())) {
+            log.warn("[KFTC-SECURITY] 타 사용자 계좌 접근 차단: tokenUser={}, accountUser={}",
+                    token.getUserSeqNo(), account.getUserSeqNo());
+            throw new KftcOpenBankingException(
+                    KftcResponseCode.INSUFFICIENT_SCOPE,
+                    "토큰 소유자의 계좌만 조회/출금할 수 있습니다."
+            );
         }
     }
 

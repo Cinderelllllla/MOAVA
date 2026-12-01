@@ -25,17 +25,17 @@
 
 -- ---------- 00. 사용자 생성 (SYSTEM 계정으로 1회만 실행) ----------
 -- 공용 서버 구성(11/16 확인): Oracle 21c XE, CDB 루트(SID xe)에 공용 유저 C##MOAVA. 로컬도 같은 방식으로 통일
--- 접속: 호스트 112.221.47.69 · 포트 10000 · SID xe · 유저 C##MOAVA   (로컬은 localhost · 1521 · SID xe)
+-- 접속: 호스트 <DB_HOST> · 포트 10000 · SID xe · 유저 C##MOAVA   (로컬은 localhost · 1521 · SID xe)
 -- SQL Developer: 접속 유형 기본, "SID" 선택 → xe  (서비스 이름 아님)
 /*
-CREATE USER C##MOAVA IDENTIFIED BY "moava1234"
+CREATE USER C##MOAVA IDENTIFIED BY "<DB_PASSWORD>"
     DEFAULT TABLESPACE USERS TEMPORARY TABLESPACE TEMP QUOTA UNLIMITED ON USERS;
 GRANT CONNECT, RESOURCE TO C##MOAVA;
 GRANT CREATE VIEW, CREATE SEQUENCE, CREATE PROCEDURE, CREATE JOB TO C##MOAVA;
 -- (선택) 비밀번호 만료 방지: ALTER PROFILE DEFAULT LIMIT PASSWORD_LIFE_TIME UNLIMITED;
 */
 -- 이후 C##MOAVA로 재접속해서 1번부터 실행
--- Spring Boot (공용): spring.datasource.url=jdbc:oracle:thin:@112.221.47.69:10000:xe   username=C##MOAVA
+-- Spring Boot (공용): spring.datasource.url=jdbc:oracle:thin:@<DB_HOST>:10000:xe   username=C##MOAVA
 --             (로컬): spring.datasource.url=jdbc:oracle:thin:@localhost:1521:xe        username=C##MOAVA
 -- ※ SID 방식이라 호스트:포트 뒤가 콜론(:xe). PDB(XEPDB1)·슬래시 표기는 쓰지 않음
 

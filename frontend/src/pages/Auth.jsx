@@ -21,6 +21,7 @@ import { Input } from '../components/ui';
 import { Wordmark } from '../components/Icon';
 import { rememberInviteToken } from '../common/inviteReturn';
 import RegionSelector from '../components/RegionSelector';
+import TermsAgreementModal from '../components/TermsAgreementModal';
 
 // ========================================
 // 공통 인증 화면
@@ -303,17 +304,34 @@ export function Signup() {
   const [termsList, setTermsList] = useState([]);
   const [agreedTermsIds, setAgreedTermsIds] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [termsError, setTermsError] = useState('');
 
   useEffect(() => {
     let alive = true;
     fetch('/api/auth/social/terms')
-      .then(res => (res.ok ? res.json() : []))
+      .then(res => {
+        if (!res.ok) {
+          throw new Error('약관 조회에 실패했습니다.');
+        }
+        return res.json();
+      })
       .then(data => {
-        if (alive && Array.isArray(data) && data.length > 0) {
+        if (!Array.isArray(data)) {
+          throw new Error('약관 응답 형식이 올바르지 않습니다.');
+        }
+        if (alive) {
           setTermsList(data);
+          if (data.length === 0) {
+            setTermsError('활성 약관을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.');
+          }
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (alive) {
+          setTermsError('활성 약관을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.');
+        }
+      });
     return () => { alive = false; };
   }, []);
 
@@ -335,25 +353,28 @@ export function Signup() {
   };
 
   const requiredTerms = termsList.filter(t => t.requiredYn === 'Y');
-  const allRequiredTermsChecked = termsList.length > 0
-    ? requiredTerms.every(t => agreedTermsIds.includes(t.termsId))
-    : (f.termsAgreed && f.privacyAgreed);
+  const allRequiredTermsChecked = termsList.length > 0 &&
+    requiredTerms.every(t => agreedTermsIds.includes(t.termsId));
 
-  const submit = async e => {
+  const openTermsModal = e => {
     e.preventDefault();
-
-    if (submitting) return;
-
-    if (!allRequiredTermsChecked) {
-      return;
+    if (termsList.length > 0) {
+      setTermsOpen(true);
     }
+  };
+
+  const submit = async () => {
+    if (submitting || !allRequiredTermsChecked) return;
 
     setSubmitting(true);
 
     try {
-      const payload = termsList.length > 0
-        ? { ...f, termsAgreed: true, privacyAgreed: true, agreedTermsIds }
-        : f;
+      const payload = {
+        ...f,
+        termsAgreed: true,
+        privacyAgreed: true,
+        agreedTermsIds
+      };
       const r = await run(() =>
         auth.signupWithServer(payload)
       );
@@ -383,6 +404,7 @@ export function Signup() {
   }
 
   return (
+    <>
     <AuthCard invite={hasInviteTarget}>
       <h1>함께 시작해 볼까요?</h1>
 
@@ -390,7 +412,7 @@ export function Signup() {
         회원가입 후 누구나 모임을 만들 수 있어요.
       </p>
 
-      <form onSubmit={submit}>
+      <form onSubmit={openTermsModal}>
         <Input
           label="이름"
           name="name"
@@ -448,79 +470,18 @@ export function Signup() {
           }
         />
 
-        {termsList.length > 0 ? (
-          <>
-            <label className="checkline">
-              <input
-                type="checkbox"
-                checked={termsList.every(t => agreedTermsIds.includes(t.termsId))}
-                onChange={e =>
-                  setAgreedTermsIds(e.target.checked ? termsList.map(t => t.termsId) : [])
-                }
-              />
-              <span>전체 약관에 동의합니다.</span>
-            </label>
-            {termsList.map(term => (
-              <label key={term.termsId} className="checkline">
-                <input
-                  type="checkbox"
-                  required={term.requiredYn === 'Y'}
-                  checked={agreedTermsIds.includes(term.termsId)}
-                  onChange={e => toggleTerm(term.termsId, e.target.checked)}
-                />
-                <span>
-                  {term.title} ({term.requiredYn === 'Y' ? '필수' : '선택'})
-                </span>
-              </label>
-            ))}
-          </>
-        ) : (
-          <>
-            <label className="checkline">
-              <input
-                type="checkbox"
-                required
-                checked={f.termsAgreed}
-                onChange={e =>
-                  setF(prev => ({
-                    ...prev,
-                    termsAgreed: e.target.checked
-                  }))
-                }
-              />
-
-              <span>
-                서비스 이용약관에 동의합니다. (필수)
-              </span>
-            </label>
-
-            <label className="checkline">
-              <input
-                type="checkbox"
-                required
-                checked={f.privacyAgreed}
-                onChange={e =>
-                  setF(prev => ({
-                    ...prev,
-                    privacyAgreed: e.target.checked
-                  }))
-                }
-              />
-
-              <span>
-                개인정보 수집·이용에 동의합니다.
-                (필수 · 연락처는 암호화 저장)
-              </span>
-            </label>
-          </>
+        {termsList.length === 0 && (
+          <p className="terms-error-msg" role="alert">
+            {termsError || '약관을 불러오는 중입니다.'}
+          </p>
         )}
 
         <button
           className="btn primary"
           type="submit"
-          disabled={submitting}
+          disabled={submitting || termsList.length === 0}
         >
-          {submitting ? '회원가입 중...' : '회원가입'}
+          {submitting ? '회원가입 중...' : '약관 동의하고 가입하기'}
         </button>
       </form>
 
@@ -534,5 +495,19 @@ export function Signup() {
         </Link>
       </div>
     </AuthCard>
+    <TermsAgreementModal
+      open={termsOpen}
+      terms={termsList}
+      agreedTermsIds={agreedTermsIds}
+      onToggleTerm={toggleTerm}
+      onToggleAll={checked =>
+        setAgreedTermsIds(checked ? termsList.map(term => term.termsId) : [])
+      }
+      onClose={() => setTermsOpen(false)}
+      onConfirm={submit}
+      busy={submitting}
+      confirmLabel="동의하고 가입하기"
+    />
+    </>
   );
 }

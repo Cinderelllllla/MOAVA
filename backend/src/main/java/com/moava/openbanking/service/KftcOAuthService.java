@@ -90,6 +90,9 @@ public class KftcOAuthService {
         if (req == null || req.getGrantType() == null || req.getGrantType().isBlank()) {
             throw new KftcOpenBankingException(KftcResponseCode.INVALID_PARAMETER, "grant_type은 필수입니다.");
         }
+        if (properties.getClientSecret() == null || properties.getClientSecret().isBlank()) {
+            throw new KftcOpenBankingException(KftcResponseCode.UNAUTHORIZED_TOKEN, "오픈뱅킹 client_secret이 설정되지 않았습니다.");
+        }
         boolean validClient = guard.constantTimeEquals(properties.getClientId(), req.getClientId())
                 && guard.constantTimeEquals(properties.getClientSecret(), req.getClientSecret());
         if (!validClient) {
@@ -187,7 +190,11 @@ public class KftcOAuthService {
         if (requiredScope != null && !requiredScope.isBlank()) {
             Set<String> granted = Arrays.stream(token.getScope().split("\\s+"))
                     .collect(Collectors.toSet());
-            boolean allowed = granted.contains(requiredScope) || granted.contains("oob");
+            boolean hasUser = token.getUserSeqNo() != null && !token.getUserSeqNo().isBlank();
+            boolean allowed = hasUser
+                    ? granted.contains(requiredScope)
+                    || ("real_name".equals(requiredScope) && granted.contains("inquiry"))
+                    : "real_name".equals(requiredScope) && granted.contains("oob");
             if (!allowed) {
                 throw new KftcOpenBankingException(
                         KftcResponseCode.INSUFFICIENT_SCOPE,
