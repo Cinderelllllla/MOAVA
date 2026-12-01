@@ -390,6 +390,25 @@ class GroupQueryServiceTest {
     }
 
     @Test
+    @DisplayName("모임장 전용 회원 목록에서 본인 외 이름을 마스킹한다")
+    void masksOtherMembersInGroupMemberList() {
+        when(mapper.countOwnedGroup(100L, 10L)).thenReturn(1);
+        when(mapper.findActiveGroupMembers(100L)).thenReturn(List.of(
+                new com.moava.group.query.dto.GroupMemberResponse(
+                        1L, 100L, 10L, "이모아", "OWNER", "ACTIVE", null, 0
+                ),
+                new com.moava.group.query.dto.GroupMemberResponse(
+                        2L, 100L, 20L, "김하늘", "MEMBER", "ACTIVE", null, 0
+                )
+        ));
+
+        var members = service.getGroupMembers(100L, 10L);
+
+        assertEquals("이모아", members.get(0).memberName());
+        assertEquals("김○늘", members.get(1).memberName());
+    }
+
+    @Test
     @DisplayName("F11: ES 장애 시 DB 폴백으로 추천 후보를 조회하고, 시/도 확대 후에도 0건이면 NONE을 반환한다")
     void fallsBackToDbWhenEsFailsForRecommendations() {
         com.moava.group.search.GroupElasticsearchClient esClient =

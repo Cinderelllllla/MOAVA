@@ -58,6 +58,7 @@ export default function SocialCallback() {
 
         if (!response.ok) {
             throw new Error(
+                result?.error?.message ||
                 result?.message ||
                 '간편 로그인 처리에 실패했습니다.'
             );

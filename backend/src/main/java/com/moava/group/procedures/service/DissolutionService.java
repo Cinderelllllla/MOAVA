@@ -1,5 +1,6 @@
 package com.moava.group.procedures.service;
 
+import com.moava.common.util.NameMasker;
 import com.moava.group.procedures.dto.DissolutionDTO;
 import com.moava.group.procedures.mapper.DissolutionMapper;
 import com.moava.group.search.event.GroupSearchSyncEvent;
@@ -55,6 +56,9 @@ public class DissolutionService {
             return emptyStatusResponse(groupId, groupInfo);
         }
         populateRefundEstimate(status);
+        if (!memberId.equals(status.getRequestedBy())) {
+            status.setLeaderName(NameMasker.mask(status.getLeaderName()));
+        }
         return status;
     }
 
@@ -66,6 +70,7 @@ public class DissolutionService {
         requireActiveAdmin(adminId);
         String normalizedStatus = normalizeStatusFilter(statusFilter);
         List<DissolutionDTO.StatusResponse> list = dissolutionMapper.selectAdminDissolutionList(normalizedStatus);
+        // 관리자 전용 감사 화면은 요청자를 실명으로 표시한다.
         for (DissolutionDTO.StatusResponse item : list) {
             populateRefundEstimate(item);
         }

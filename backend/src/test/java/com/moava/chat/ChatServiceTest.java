@@ -53,7 +53,7 @@ class ChatServiceTest {
         verify(mapper).insertMessage(eq(55L), eq(GROUP), eq(ME), eq("ENC"), eq(1), any(LocalDateTime.class));
         assertEquals(55L, res.messageId());
         assertEquals("안녕하세요", res.body());
-        assertEquals("이모아", res.senderName());
+        assertEquals("이○아", res.senderName());
     }
 
     @Test
@@ -273,6 +273,22 @@ class ChatServiceTest {
         var list = service.participants(ME, GROUP);
         assertEquals(2, list.size());
         assertTrue(list.get(0).leader());
+        assertEquals("김○늘", list.get(0).name());
+        assertEquals("이모아", list.get(1).name());
+    }
+
+    @Test
+    void 이전_대화에서_다른_회원의_이름을_마스킹한다() {
+        access("ACTIVE", "ACTIVE", "N", null);
+        LocalDateTime sentAt = LocalDateTime.now();
+        when(mapper.selectMessages(GROUP, null, 31)).thenReturn(List.of(
+                new ChatMessageRow(1, GROUP, 99L, "김하늘", "ENC", 1, sentAt)));
+        when(crypto.decrypt("ENC", 1)).thenReturn("안녕하세요");
+
+        var messages = service.history(ME, GROUP, null, null).items();
+
+        assertEquals("김○늘", messages.get(0).senderName());
+        assertEquals(99L, messages.get(0).memberId());
     }
 
     @Test

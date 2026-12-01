@@ -1,20 +1,20 @@
 package com.moava.group.transfer.service;
 
+import com.moava.common.util.NameMasker;
 import com.moava.group.search.event.GroupSearchSyncEvent;
 import com.moava.group.transfer.dto.LeaderTransferDtos.*;
 import com.moava.group.transfer.mapper.LeaderTransferMapper;
 import com.moava.notification.common.domain.NotifType;
 import com.moava.notification.common.service.NotificationService;
-
-import java.util.List;
-import java.util.Map;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class LeaderTransferService {
@@ -211,7 +211,14 @@ public class LeaderTransferService {
                         ? mapper.candidates(
                                 groupId,
                                 ownerId
-                        )
+                        ).stream()
+                                .map(candidate -> new MemberOption(
+                                        candidate.memberId(),
+                                        candidate.memberId().equals(memberId)
+                                                ? candidate.name()
+                                                : NameMasker.mask(candidate.name())
+                                ))
+                                .toList()
                         : List.of();
 
         if (request == null) {

@@ -1,10 +1,7 @@
 package com.moava.proofs.service;
 
-import com.moava.proofs.dto.PaymentStatusResponse;
-import java.time.YearMonth;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import com.moava.common.util.NameMasker;
+import com.moava.proofs.dto.PaymentStatusResponse;
 import com.moava.proofs.dto.PaymentProofDetailDto;
 import com.moava.proofs.dto.PaymentProofDto;
 import com.moava.proofs.dto.PaymentProofFileDto;
@@ -18,6 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
@@ -139,6 +139,9 @@ public class ProofQueryService {
         // 4. 본인 표시 · 경고 횟수는 모임장만
         for (PaymentStatusResponse.MemberStatus m : members) {
             m.setMe(memberId.equals(m.getMemberId()));
+            if (!m.isMe()) {
+                m.setMemberName(NameMasker.mask(m.getMemberName()));
+            }
 
             if (!isOwner) {
                 m.setWarningCount(null);

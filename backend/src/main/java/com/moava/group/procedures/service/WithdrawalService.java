@@ -1,5 +1,6 @@
 package com.moava.group.procedures.service;
 
+import com.moava.common.util.NameMasker;
 import com.moava.group.procedures.dto.WithdrawalDTO;
 import com.moava.group.procedures.exception.ProcedureException;
 import com.moava.group.procedures.mapper.WithdrawalMapper;
@@ -41,7 +42,13 @@ public class WithdrawalService {
         if (!isLeader(groupInfo, memberId)) {
             requireActiveMember(groupId, memberId);
         }
-        return withdrawalMapper.selectWithdrawalList(groupId);
+        List<WithdrawalDTO.StatusResponse> requests = withdrawalMapper.selectWithdrawalList(groupId);
+        for (WithdrawalDTO.StatusResponse request : requests) {
+            if (!memberId.equals(request.getMemberId())) {
+                request.setMemberName(NameMasker.mask(request.getMemberName()));
+            }
+        }
+        return requests;
     }
 
     /**
@@ -297,7 +304,14 @@ public class WithdrawalService {
             requireActiveMember(groupId, requesterId);
         }
         getWithdrawalRequest(groupId, withdrawalRequestId);
-        return withdrawalMapper.selectSettlementConsentTargets(groupId, withdrawalRequestId);
+        List<WithdrawalDTO.ConsentTargetResponse> targets =
+                withdrawalMapper.selectSettlementConsentTargets(groupId, withdrawalRequestId);
+        for (WithdrawalDTO.ConsentTargetResponse target : targets) {
+            if (!requesterId.equals(target.getMemberId())) {
+                target.setMemberName(NameMasker.mask(target.getMemberName()));
+            }
+        }
+        return targets;
     }
 
     @Transactional(readOnly = true)
@@ -307,6 +321,7 @@ public class WithdrawalService {
             throw ProcedureException.forbidden("활성 관리자만 동의 대상 목록을 조회할 수 있습니다.");
         }
         getWithdrawalRequest(groupId, withdrawalRequestId);
+        // 관리자 전용 검토 화면은 감사·조치 대상 식별을 위해 이름을 실명으로 반환한다.
         return withdrawalMapper.selectSettlementConsentTargets(groupId, withdrawalRequestId);
     }
 

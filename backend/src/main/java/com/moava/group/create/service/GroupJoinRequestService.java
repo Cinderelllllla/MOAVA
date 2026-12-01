@@ -1,18 +1,17 @@
 
 package com.moava.group.create.service;
 
+import com.moava.common.util.NameMasker;
 import com.moava.group.create.dto.GroupJoinRequestResponse;
 import com.moava.group.create.dto.GroupPendingJoinRequestResponse;
 import com.moava.group.create.mapper.GroupJoinRequestMapper;
 import com.moava.group.search.event.GroupSearchSyncEvent;
-
+import com.moava.notification.common.domain.NotifType;
+import com.moava.notification.common.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.moava.notification.common.domain.NotifType;
-import com.moava.notification.common.service.NotificationService;
 
 import java.util.List;
 import java.util.Map;
@@ -302,7 +301,19 @@ public class GroupJoinRequestService {
         }
 
         // 4. 7일이 경과하지 않은 승인 대기 신청만 조회
-        return mapper.findPendingRequests(groupId);
+        return mapper.findPendingRequests(groupId).stream()
+                .map(request -> new GroupPendingJoinRequestResponse(
+                        request.joinRequestId(),
+                        request.groupId(),
+                        request.memberId(),
+                        ownerId.equals(request.memberId())
+                                ? request.memberName()
+                                : NameMasker.mask(request.memberName()),
+                        request.via(),
+                        request.status(),
+                        request.createdAt()
+                ))
+                .toList();
     }
 
     // ==================================================

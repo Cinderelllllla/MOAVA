@@ -20,7 +20,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class GroupCreateService {
@@ -38,8 +39,25 @@ public class GroupCreateService {
     private final KakaoGeocodingClient kakaoGeocodingClient;
     private final NotificationService notificationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final TransactionTemplate transactionTemplate;
 
     @Autowired
+    public GroupCreateService(
+            GroupCreateMapper mapper,
+            GroupAccountCrypto crypto,
+            KakaoGeocodingClient kakaoGeocodingClient,
+            NotificationService notificationService,
+            ApplicationEventPublisher eventPublisher,
+            PlatformTransactionManager transactionManager
+    ) {
+        this.mapper = mapper;
+        this.crypto = crypto;
+        this.kakaoGeocodingClient = kakaoGeocodingClient;
+        this.notificationService = notificationService;
+        this.eventPublisher = eventPublisher;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
+    }
+
     public GroupCreateService(
             GroupCreateMapper mapper,
             GroupAccountCrypto crypto,
@@ -52,6 +70,7 @@ public class GroupCreateService {
         this.kakaoGeocodingClient = kakaoGeocodingClient;
         this.notificationService = notificationService;
         this.eventPublisher = eventPublisher;
+        this.transactionTemplate = null;
     }
 
     public GroupCreateService(
@@ -137,7 +156,6 @@ public class GroupCreateService {
         }
     }
 
-    @Transactional
     // 모임, 모임장, 계좌, 감사 로그, 알림 저장을
     // 하나의 트랜잭션으로 처리한다.
     // 오류 발생 시 전체 롤백
@@ -157,6 +175,35 @@ public class GroupCreateService {
             );
         }
 
+        String regionSido = request.regionSido().strip();
+        String regionSigungu = request.regionSigungu().strip();
+        String regionDong = (request.regionDong() == null || request.regionDong().isBlank())
+                ? null
+                : request.regionDong().strip();
+        Optional<GeoPoint> geoPoint = kakaoGeocodingClient.geocodeRegion(
+                regionSido,
+                regionSigungu,
+                regionDong
+        );
+
+        if (transactionTemplate == null) {
+            return createGroupInTransaction(
+                    request, authenticatedMemberId, regionSido, regionSigungu, regionDong, geoPoint
+            );
+        }
+        return transactionTemplate.execute(status -> createGroupInTransaction(
+                request, authenticatedMemberId, regionSido, regionSigungu, regionDong, geoPoint
+        ));
+    }
+
+    private GroupCreateResponse createGroupInTransaction(
+            GroupCreateRequest request,
+            Long authenticatedMemberId,
+            String regionSido,
+            String regionSigungu,
+            String regionDong,
+            Optional<GeoPoint> geoPoint
+    ) {
         String memberName =
                 mapper.findActiveMemberName(
                         authenticatedMemberId
@@ -209,21 +256,6 @@ public class GroupCreateService {
 
         String inviteCode =
                 GroupInviteCodeGenerator.generate();
-
-        // 카카오맵 지역 좌표 조회
-        // 최신 develop의 지오코딩 기능 유지 (읍/면/동 입력 시 동 단위까지 지오코딩)
-        String regionSido = request.regionSido().strip();
-        String regionSigungu = request.regionSigungu().strip();
-        String regionDong = (request.regionDong() == null || request.regionDong().isBlank())
-                ? null
-                : request.regionDong().strip();
-
-        Optional<GeoPoint> geoPoint =
-                kakaoGeocodingClient.geocodeRegion(
-                        regionSido,
-                        regionSigungu,
-                        regionDong
-                );
 
         BigDecimal lat =
                 geoPoint.map(GeoPoint::lat).orElse(null);

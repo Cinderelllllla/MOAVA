@@ -1,5 +1,6 @@
 package com.moava.group.procedures.service;
 
+import com.moava.common.util.NameMasker;
 import com.moava.group.procedures.dto.PayoutOrderDTO;
 import com.moava.group.procedures.mapper.PayoutOrderMapper;
 import com.moava.group.search.event.GroupSearchSyncEvent;
@@ -50,7 +51,13 @@ public class PayoutOrderService {
         if (!isLeader(groupInfo, memberId)) {
             requireActiveMember(groupId, memberId);
         }
-        return payoutOrderMapper.selectPayoutRequestList(groupId);
+        List<PayoutOrderDTO.StatusResponse> requests = payoutOrderMapper.selectPayoutRequestList(groupId);
+        for (PayoutOrderDTO.StatusResponse request : requests) {
+            if (!memberId.equals(request.getMemberId())) {
+                request.setMemberName(NameMasker.mask(request.getMemberName()));
+            }
+        }
+        return requests;
     }
 
     /**

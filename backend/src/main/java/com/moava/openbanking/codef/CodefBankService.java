@@ -7,7 +7,9 @@ import com.moava.openbanking.service.MockBankProvisionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDate;
@@ -20,6 +22,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
@@ -44,8 +47,27 @@ public class CodefBankService {
     private final CryptoKeyService cryptoKeyService;
     private final KftcSecurityGuard securityGuard;
     private final MockBankProvisionService mockBankProvisionService;
+    private final TransactionTemplate transactionTemplate;
 
     @Autowired
+    public CodefBankService(
+            CodefApiClient codefApiClient,
+            CodefProperties properties,
+            CodefAccountMapper mapper,
+            CryptoKeyService cryptoKeyService,
+            KftcSecurityGuard securityGuard,
+            MockBankProvisionService mockBankProvisionService,
+            PlatformTransactionManager transactionManager
+    ) {
+        this.codefApiClient = codefApiClient;
+        this.properties = properties;
+        this.mapper = mapper;
+        this.cryptoKeyService = cryptoKeyService;
+        this.securityGuard = securityGuard;
+        this.mockBankProvisionService = mockBankProvisionService;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
+    }
+
     public CodefBankService(
             CodefApiClient codefApiClient,
             CodefProperties properties,
@@ -60,6 +82,7 @@ public class CodefBankService {
         this.cryptoKeyService = cryptoKeyService;
         this.securityGuard = securityGuard;
         this.mockBankProvisionService = mockBankProvisionService;
+        this.transactionTemplate = null;
     }
 
     /** 기존 단위 테스트 호환용 생성자 */
@@ -105,7 +128,6 @@ public class CodefBankService {
     /**
      * 1단계: CODEF 계정 등록(/v1/account/create) → connectedId 발급 및 AES-256-GCM 암호화 저장
      */
-    @Transactional
     public CodefDto.ConnectResponse connectBankAccount(
             Long memberId,
             CodefDto.ConnectRequest req,
@@ -195,7 +217,7 @@ public class CodefBankService {
         record.setKeyVer(keyVer);
         record.setCreatedAt(now);
         record.setUpdatedAt(now);
-        mapper.upsertConnection(record);
+        inTransaction(() -> mapper.upsertConnection(record));
 
         log.info("[CODEF-AUDIT] 은행 계정 연결 완료: memberId={}, org={}, loginType={}",
                 memberId, bank.getCodefOrgCode(), loginType);
@@ -212,7 +234,6 @@ public class CodefBankService {
     /**
      * 2단계(선택): 연결된 은행의 보유 계좌 목록 조회 (/v1/kr/bank/p/account/account-list)
      */
-    @Transactional(readOnly = true)
     public CodefDto.AccountListResponse fetchAccountList(
             Long memberId,
             CodefDto.AccountListRequest req,
@@ -248,7 +269,6 @@ public class CodefBankService {
     /**
      * 3단계(핵심): 개인 수시입출 거래내역 API(inquiryType=1) 호출로 실계좌 존재·소유 및 예금주 실명 일치 인증
      */
-    @Transactional
     public CodefDto.VerifyAccountResponse verifyRealAccount(
             Long memberId,
             CodefDto.VerifyAccountRequest req,
@@ -260,14 +280,16 @@ public class CodefBankService {
             throw CodefException.badRequest("CODEF_EMPTY_REQUEST", "요청 본문이 비어 있습니다.");
         }
 
-        String memberName = mapper.findActiveMemberName(memberId);
+        String memberName = inTransaction(() -> mapper.findActiveMemberName(memberId));
         if (!isNotBlank(memberName)) {
             throw CodefException.forbidden("CODEF_MEMBER_NOT_FOUND", "활성 회원 정보를 찾을 수 없습니다.");
         }
 
         CodefBankCode bank = CodefBankCode.resolve(req.getOrganization());
         String accountDigits = normalizeAccountDigits(req.getAccount());
-        CodefDto.ConnectionRecord conn = mapper.findConnection(memberId, bank.getCodefOrgCode());
+        CodefDto.ConnectionRecord conn = inTransaction(
+                () -> mapper.findConnection(memberId, bank.getCodefOrgCode())
+        );
         if (conn == null || !isNotBlank(conn.getConnectedIdEnc())) {
             throw CodefException.notFound(
                     "CODEF_NOT_CONNECTED",
@@ -314,34 +336,38 @@ public class CodefBankService {
         String last4 = accountDigits.substring(accountDigits.length() - 4);
         LocalDateTime verifiedAt = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
 
-        if (conn.getKeyVer() != null && conn.getKeyVer() != keyVer) {
-            String reEncryptedConnectedId = cryptoKeyService.encrypt(connectedId, keyVer);
-            mapper.updateConnectedIdEncryption(memberId, bank.getCodefOrgCode(), reEncryptedConnectedId, keyVer, verifiedAt);
-        }
-        mapper.markAccountVerified(
-                memberId,
-                bank.getCodefOrgCode(),
-                accountEnc,
-                last4,
-                MockBankProvisionService.sanitizePlainText(holderName, 45, "회원"),
-                keyVer,
-                verifiedAt
-        );
-
-        MockBankDto.ProvisionResult mockAccount = null;
-        if (mockBankProvisionService != null && !Boolean.FALSE.equals(req.getSyncToMockBank())) {
-            mockAccount = mockBankProvisionService.provisionFromCodef(
+        MockBankDto.ProvisionResult mockAccount = inTransaction(() -> {
+            if (conn.getKeyVer() != null && conn.getKeyVer() != keyVer) {
+                String reEncryptedConnectedId = cryptoKeyService.encrypt(connectedId, keyVer);
+                mapper.updateConnectedIdEncryption(
+                        memberId, bank.getCodefOrgCode(), reEncryptedConnectedId, keyVer, verifiedAt
+                );
+            }
+            mapper.markAccountVerified(
                     memberId,
-                    bank,
-                    accountDigits,
-                    holderName,
-                    balanceAmt,
-                    rawTxList,
-                    req.getInitialMockBalance(),
-                    req.getLeaderAccount(),
-                    true
+                    bank.getCodefOrgCode(),
+                    accountEnc,
+                    last4,
+                    MockBankProvisionService.sanitizePlainText(holderName, 45, "회원"),
+                    keyVer,
+                    verifiedAt
             );
-        }
+
+            if (mockBankProvisionService != null && !Boolean.FALSE.equals(req.getSyncToMockBank())) {
+                return mockBankProvisionService.provisionFromCodef(
+                        memberId,
+                        bank,
+                        accountDigits,
+                        holderName,
+                        balanceAmt,
+                        rawTxList,
+                        req.getInitialMockBalance(),
+                        req.getLeaderAccount(),
+                        true
+                );
+            }
+            return null;
+        });
 
         log.info("[CODEF-AUDIT] 실계좌 인증 완료: memberId={}, org={}, account=****{}, mockSynced={}",
                 memberId, bank.getCodefOrgCode(), last4, mockAccount != null);
@@ -368,7 +394,6 @@ public class CodefBankService {
     /**
      * 이미 CODEF 실계좌인증이 완료된 계좌의 최신 잔액·거래내역을 CODEF에서 재조회해 모의 은행 원장에 적재한다.
      */
-    @Transactional
     public MockBankDto.ProvisionResult refreshVerifiedAccountToMockBank(
             Long memberId,
             CodefBankCode bank,
@@ -386,7 +411,9 @@ public class CodefBankService {
             throw CodefException.serviceUnavailable("MOCK_BANK_UNAVAILABLE", "모의 은행 적재 서비스가 초기화되지 않았습니다.");
         }
 
-        CodefDto.ConnectionRecord conn = mapper.findConnection(memberId, bank.getCodefOrgCode());
+        CodefDto.ConnectionRecord conn = inTransaction(
+                () -> mapper.findConnection(memberId, bank.getCodefOrgCode())
+        );
         if (conn == null || !isNotBlank(conn.getConnectedIdEnc())) {
             throw CodefException.notFound("CODEF_NOT_CONNECTED", "먼저 해당 은행 계정을 연결해 주세요.");
         }
@@ -418,24 +445,24 @@ public class CodefBankService {
         if (holderName.isBlank()) {
             holderName = isNotBlank(conn.getVerifiedHolderName()) ? conn.getVerifiedHolderName() : "회원";
         }
+        String resolvedHolderName = holderName;
 
-        return mockBankProvisionService.provisionFromCodef(
+        return inTransaction(() -> mockBankProvisionService.provisionFromCodef(
                 memberId,
                 bank,
                 accountDigits,
-                holderName,
+                resolvedHolderName,
                 balanceAmt,
                 rawTxList,
                 initialMockBalance,
                 leaderAccount,
                 true
-        );
+        ));
     }
 
     /**
      * 4단계: 인증된 본인 계좌의 실제 입출금 거래내역 조회 (/v1/kr/bank/p/account/transaction-list)
      */
-    @Transactional(readOnly = true)
     public CodefDto.TransactionListResponse fetchTransactions(
             Long memberId,
             CodefDto.TransactionRequest req,
@@ -448,7 +475,9 @@ public class CodefBankService {
         }
 
         CodefBankCode bank = CodefBankCode.resolve(req.getOrganization());
-        CodefDto.ConnectionRecord conn = mapper.findConnection(memberId, bank.getCodefOrgCode());
+        CodefDto.ConnectionRecord conn = inTransaction(
+                () -> mapper.findConnection(memberId, bank.getCodefOrgCode())
+        );
         if (conn == null) {
             throw CodefException.notFound("CODEF_NOT_CONNECTED", "먼저 해당 은행 계정을 연결해 주세요.");
         }
@@ -497,11 +526,12 @@ public class CodefBankService {
         return res;
     }
 
-    @Transactional
     public void disconnect(Long memberId, String rawOrganization) {
         requireMemberId(memberId);
         CodefBankCode bank = CodefBankCode.resolve(rawOrganization);
-        CodefDto.ConnectionRecord conn = mapper.findConnection(memberId, bank.getCodefOrgCode());
+        CodefDto.ConnectionRecord conn = inTransaction(
+                () -> mapper.findConnection(memberId, bank.getCodefOrgCode())
+        );
         if (conn == null) {
             throw CodefException.notFound("CODEF_NOT_CONNECTED", "연결된 은행 계정이 없습니다.");
         }
@@ -510,13 +540,16 @@ public class CodefBankService {
             deleteRemoteConnectedAccountBestEffort(memberId, bank.getCodefOrgCode(), conn);
         }
 
-        int deleted = mapper.deleteConnection(memberId, bank.getCodefOrgCode());
-        if (deleted == 0) {
-            throw CodefException.notFound("CODEF_NOT_CONNECTED", "연결된 은행 계정이 없습니다.");
-        }
-        if (mockBankProvisionService != null) {
-            mockBankProvisionService.deactivateBankAccountsForDisconnect(memberId, bank);
-        }
+        inTransaction(() -> {
+            int deleted = mapper.deleteConnection(memberId, bank.getCodefOrgCode());
+            if (deleted == 0) {
+                throw CodefException.notFound("CODEF_NOT_CONNECTED", "연결된 은행 계정이 없습니다.");
+            }
+            if (mockBankProvisionService != null) {
+                mockBankProvisionService.deactivateBankAccountsForDisconnect(memberId, bank);
+            }
+            return null;
+        });
         log.info("[CODEF-AUDIT] 은행 연결 해제: memberId={}, org={}", memberId, bank.getCodefOrgCode());
     }
 
@@ -594,7 +627,9 @@ public class CodefBankService {
     }
 
     private String resolveDecryptedConnectedId(Long memberId, CodefBankCode bank) {
-        CodefDto.ConnectionRecord conn = mapper.findConnection(memberId, bank.getCodefOrgCode());
+        CodefDto.ConnectionRecord conn = inTransaction(
+                () -> mapper.findConnection(memberId, bank.getCodefOrgCode())
+        );
         if (conn == null || !isNotBlank(conn.getConnectedIdEnc())) {
             throw CodefException.notFound(
                     "CODEF_NOT_CONNECTED",
@@ -603,6 +638,12 @@ public class CodefBankService {
         }
         String decrypted = cryptoKeyService.decrypt(conn.getConnectedIdEnc(), conn.getKeyVer());
         return requireExternalConnectedId(decrypted, bank);
+    }
+
+    private <T> T inTransaction(Supplier<T> operation) {
+        return transactionTemplate == null
+                ? operation.get()
+                : transactionTemplate.execute(status -> operation.get());
     }
 
     private String requireExternalConnectedId(String connectedId, CodefBankCode bank) {

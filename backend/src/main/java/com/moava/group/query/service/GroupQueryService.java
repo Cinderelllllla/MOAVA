@@ -14,7 +14,6 @@ import com.moava.group.query.dto.PublicGroupRow;
 import com.moava.group.query.dto.RecommendedGroupResponse;
 import com.moava.group.query.mapper.GroupQueryMapper;
 import com.moava.group.search.GroupElasticsearchClient;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -77,7 +76,6 @@ public class GroupQueryService {
         this(groupQueryMapper, null, null);
     }
 
-    @Transactional(readOnly = true)
     public List<PublicGroupResponse> getPublicGroups(
             Long memberId,
             String region,
@@ -144,7 +142,6 @@ public class GroupQueryService {
      *   <li>정렬: 추천액 차이(|amount - 추천액|) 작은 순 → 모임 건강도(RISK_SCORE) 높은 순 → 최신순, 최대 3건</li>
      * </ol>
      */
-    @Transactional(readOnly = true)
     public GroupRecommendationResponse getRecommendedGroups(
             Long memberId,
             Long amount,
@@ -351,7 +348,20 @@ public class GroupQueryService {
             );
         }
 
-        return groupQueryMapper.findActiveGroupMembers(groupId);
+        return groupQueryMapper.findActiveGroupMembers(groupId).stream()
+                .map(member -> new GroupMemberResponse(
+                        member.gyeMemberId(),
+                        member.groupId(),
+                        member.memberId(),
+                        Objects.equals(memberId, member.memberId())
+                                ? member.memberName()
+                                : NameMasker.mask(member.memberName()),
+                        member.role(),
+                        member.status(),
+                        member.joinedAt(),
+                        member.warningCount()
+                ))
+                .toList();
     }
 
     private PublicGroupResponse toPublicGroupResponse(PublicGroupRow row, Long viewerMemberId) {
