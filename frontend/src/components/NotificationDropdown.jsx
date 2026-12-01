@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
 import { fetchNotifications, markNotificationRead, markAllNotificationsRead } from '../api';
-import { notifyNotificationsChanged, isInternalLink } from '../common/notificationEvents';
+import { notifyNotificationsChanged, resolveNotificationLink } from '../common/notificationEvents';
 import Icon from './Icon';
 
 const LIMIT = 6;
@@ -53,8 +53,8 @@ export default function NotificationDropdown({ open, onToggle, unread, isAdmin }
         notifyNotificationsChanged();
         setState(s => ({ ...s, items: s.items.map(x => (x.id === n.id ? { ...x, read: true } : x)) }));
       }
-      if (!isInternalLink(n.linkPage)) return;
-      let target = n.linkPage;
+      let target = resolveNotificationLink(n);
+      if (!target) return;
       const gid = Number(new URLSearchParams(target.split('?')[1] || '').get('groupId'));
       if (Number.isSafeInteger(gid) && gid > 0) {
         setUi({ selected: gid, focus: gid });

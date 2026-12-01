@@ -73,6 +73,8 @@ notificationService.notifyAdmins(NotifType.OVERDUE_5D, overdueCaseId,
         Map.of("group", groupName, "member", NameMasker.mask(memberName), "month", "11월", "days", 5));
 ```
 
+알림 유형의 기본 이동 경로 대신 특정 처리 화면으로 보내야 하면 `params`에 `linkPage`를 지정합니다. 예를 들어 계좌 변경 동의 요청은 모임 상세의 계좌 변경 동의 영역으로 이동합니다.
+
 ### 알림 코드 22개 (`NotifType`, 코드표 v3.1)
 
 `params`에 아래 **필요한 값**을 모두 넣어야 합니다. 빠지면 `IllegalArgumentException`이 납니다 (개발 중 바로 발견용).

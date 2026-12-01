@@ -5,7 +5,7 @@ import { useApp } from '../common/store';
 import { auth, fetchNotifications, fetchUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, hideNotifications } from '../api';
 import { PageHead, Card, Input, Empty } from '../components/ui';
 import { ThemeSwitcher } from '../components/Shell';
-import { notifyNotificationsChanged, isInternalLink } from '../common/notificationEvents';
+import { notifyNotificationsChanged, isInternalLink, resolveNotificationLink } from '../common/notificationEvents';
 import RegionSelector from '../components/RegionSelector';
 import { parseRegionFromServer } from '../common/regions';
 import { askConfirm } from '../components/PromptDialog';
@@ -125,9 +125,10 @@ export function Notifications() {
 
   /** 링크 알림 클릭: 읽음 처리 → 앱 내부 경로로만 이동. ?groupId= 가 있으면 그 모임을 선택해 둔다 */
   const open = async n => {
-    if (!isInternalLink(n.linkPage)) return;
+    const resolvedLink = resolveNotificationLink(n);
+    if (!resolvedLink) return;
     if (!(await markRead(n))) return;
-    let targetPath = n.linkPage;
+    let targetPath = resolvedLink;
     const params = new URLSearchParams(
       targetPath.split('?')[1] || ''
     );

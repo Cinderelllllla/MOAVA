@@ -1,6 +1,7 @@
 package com.moava.group.account.service;
 
 import com.moava.group.account.dto.GroupAccountResponse;
+import com.moava.group.account.dto.GroupAccountNumberResponse;
 import com.moava.group.account.dto.GroupAccountVerificationTarget;
 import com.moava.group.account.dto.GroupAccountVerifyResponse;
 import com.moava.group.account.mapper.GroupAccountMapper;
@@ -166,6 +167,43 @@ public class GroupAccountService {
 
         // 6. 마스킹된 계좌 정보 반환
         return account;
+    }
+
+    // F19 - 모임장이 요청한 경우에만 현재 계좌번호를 복호화해 반환
+    @Transactional(readOnly = true)
+    public GroupAccountNumberResponse getCurrentAccountNumber(
+            Long groupId,
+            Long authenticatedMemberId
+    ) {
+        validateGroupId(groupId);
+        validateActiveMember(authenticatedMemberId);
+        validateGroupExists(groupId);
+        validateGroupOwner(groupId, authenticatedMemberId);
+
+        GroupAccountVerificationTarget target =
+                mapper.findVerificationTarget(groupId, authenticatedMemberId);
+        if (target == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "등록된 현재 모임 계좌가 없습니다."
+            );
+        }
+
+        if (target.keyVer() == null || target.keyVer() < 1
+                || target.accountNoEnc() == null || target.accountNoEnc().isBlank()) {
+            throw new IllegalStateException("계좌번호를 확인할 수 없습니다.");
+        }
+
+        String accountNumber = crypto.decrypt(target.accountNoEnc(), target.keyVer());
+        if (accountNumber == null || !accountNumber.matches("\\d{8,30}")) {
+            throw new IllegalStateException("계좌번호를 확인할 수 없습니다.");
+        }
+
+        return new GroupAccountNumberResponse(
+                target.groupId(),
+                target.gyeAccountId(),
+                accountNumber
+        );
     }
 
     // F19 - 모임 계좌 소유 인증

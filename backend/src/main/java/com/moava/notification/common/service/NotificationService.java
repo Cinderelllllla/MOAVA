@@ -90,7 +90,12 @@ public class NotificationService {
         row.setNotifType(type.name());
         row.setTitle(cutBytes(render(type.titleTemplate(), params, type), TITLE_MAX_BYTES));
         row.setBody(cutBytes(render(type.bodyTemplate(), params, type), BODY_MAX_BYTES));
-        row.setLinkPage(cutBytes(render(type.linkTemplate(), params, type), LINK_MAX_BYTES));
+        // Flow-specific destinations can override the type's default link.
+        Object linkOverride = params == null ? null : params.get("linkPage");
+        String linkPage = linkOverride == null
+                ? render(type.linkTemplate(), params, type)
+                : String.valueOf(linkOverride);
+        row.setLinkPage(cutBytes(linkPage, LINK_MAX_BYTES));
         row.setRefId(refId);
         return row;
     }

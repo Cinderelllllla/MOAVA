@@ -14,6 +14,7 @@ import Icon from './Icon';
 
 import {
   fetchCurrentAccount,
+  fetchCurrentAccountNumber,
   verifyCurrentAccount
 } from '../api/groupAccounts';
 import { askConfirm } from './PromptDialog';
@@ -151,6 +152,9 @@ function GroupAccount({ groupId }) {
   const [loadError, setLoadError] = useState('');
   const [verifyError, setVerifyError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [revealedAccountNumber, setRevealedAccountNumber] = useState('');
+  const [revealLoading, setRevealLoading] = useState(false);
+  const [revealError, setRevealError] = useState('');
 
   // 컴포넌트 해제 후 상태 갱신 방지
   const mountedRef = useRef(false);
@@ -160,6 +164,7 @@ function GroupAccount({ groupId }) {
 
   // 인증 요청 중복 실행 방지
   const verifyingRef = useRef(false);
+  const revealRequestRef = useRef(0);
 
   // =========================================================
   // F19: 현재 계좌 조회
@@ -167,6 +172,10 @@ function GroupAccount({ groupId }) {
 
   const loadAccount = useCallback(async () => {
     const requestId = ++requestIdRef.current;
+    revealRequestRef.current += 1;
+    setRevealedAccountNumber('');
+    setRevealError('');
+    setRevealLoading(false);
 
     if (!mountedRef.current) {
       return false;
@@ -341,6 +350,48 @@ function GroupAccount({ groupId }) {
     }
   };
 
+  const handleToggleAccountNumber = async () => {
+    if (revealedAccountNumber) {
+      revealRequestRef.current += 1;
+      setRevealedAccountNumber('');
+      setRevealError('');
+      return;
+    }
+
+    if (revealLoading || !account) {
+      return;
+    }
+
+    const requestId = ++revealRequestRef.current;
+    setRevealLoading(true);
+    setRevealError('');
+
+    try {
+      const response = await fetchCurrentAccountNumber(groupId);
+      if (!mountedRef.current || requestId !== revealRequestRef.current) {
+        return;
+      }
+
+      if (
+        String(response?.groupId) !== String(groupId) ||
+        String(response?.gyeAccountId) !== String(account.gyeAccountId) ||
+        !/^\d{8,30}$/.test(String(response?.accountNumber ?? ''))
+      ) {
+        throw new Error('계좌번호 응답을 확인하지 못했어요.');
+      }
+
+      setRevealedAccountNumber(response.accountNumber);
+    } catch (error) {
+      if (mountedRef.current && requestId === revealRequestRef.current) {
+        setRevealError(error?.message || '계좌번호를 불러오지 못했어요.');
+      }
+    } finally {
+      if (mountedRef.current && requestId === revealRequestRef.current) {
+        setRevealLoading(false);
+      }
+    }
+  };
+
   // =========================================================
   // 계좌 정보 새로고침
   // =========================================================
@@ -407,7 +458,28 @@ function GroupAccount({ groupId }) {
               <span className="acct-card-icon" aria-hidden="true"><Icon name="wallet" size={20} /></span>
               <div>
                 <b className="acct-card-bank">{account.bankName}</b>
-                <span className="acct-card-num">{account.accountMasked}</span>
+                <span className="acct-card-num">
+                  {revealedAccountNumber || account.accountMasked}
+                </span>
+                <button
+                  type="button"
+                  className="btn soft"
+                  style={{ marginTop: 8 }}
+                  aria-expanded={Boolean(revealedAccountNumber)}
+                  disabled={revealLoading || loading || verifying}
+                  onClick={handleToggleAccountNumber}
+                >
+                  {revealLoading
+                    ? '불러오는 중...'
+                    : revealedAccountNumber
+                      ? '계좌번호 숨기기'
+                      : '계좌번호 보기'}
+                </button>
+                {revealError && (
+                  <p className="warning mini" role="alert">
+                    {revealError}
+                  </p>
+                )}
               </div>
             </div>
 

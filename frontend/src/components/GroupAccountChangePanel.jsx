@@ -13,6 +13,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { openbanking } from '../api';
 import {
   createAccountChange,
   fetchAccountChangeConsents,
@@ -26,6 +27,7 @@ import {
 import GroupAccountOwnerConsent
   from './GroupAccountOwnerConsent';
 import { askConfirm } from './PromptDialog';
+import { FALLBACK_BANKS } from '../common/banks';
 
 // =========================================================
 // 1. 입력값 검증
@@ -222,6 +224,8 @@ export default function GroupAccountChangePanel({ g, onReload }) {
 
 function GroupAccountChangeContent({ groupId, onReload }) {
 
+  const [bankOptions, setBankOptions] = useState(FALLBACK_BANKS);
+  const [bankOptionsNotice, setBankOptionsNotice] = useState('');
   const [bankName, setBankName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
 
@@ -241,6 +245,30 @@ function GroupAccountChangeContent({ groupId, onReload }) {
   const submittingRef = useRef(false);
   const actingRef = useRef(false);
   const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    let alive = true;
+    openbanking.fetchSupportedBanks()
+      .then(list => {
+        if (!alive || !Array.isArray(list) || list.length === 0) {
+          return;
+        }
+
+        const names = list.map(bank => bank?.bankName).filter(Boolean);
+        if (names.length > 0) {
+          setBankOptions(names);
+        }
+      })
+      .catch(() => {
+        if (alive) {
+          setBankOptionsNotice('은행 목록을 불러오지 못해 기본 목록을 표시합니다.');
+        }
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -685,20 +713,28 @@ function GroupAccountChangeContent({ groupId, onReload }) {
             변경할 은행명
           </label>
 
-          <input
+          <select
             id={`change-bank-${groupId}`}
-            type="text"
             value={bankName}
             onChange={event => {
               setBankName(event.target.value);
               setError('');
             }}
-            placeholder="예: 국민은행"
-            autoComplete="off"
             disabled={submitting}
-            maxLength={50}
             required
-          />
+          >
+            <option value="">은행을 선택해 주세요</option>
+            {bankOptions.map(bank => (
+              <option key={bank} value={bank}>
+                {bank}
+              </option>
+            ))}
+          </select>
+          {bankOptionsNotice && (
+            <p className="muted mini" role="status">
+              {bankOptionsNotice}
+            </p>
+          )}
         </div>
 
         <div

@@ -6,13 +6,7 @@ import { groups, openbanking } from '../api';
 import { PageHead, Card, Input, Select, Field } from '../components/ui';
 import RegionSelector from '../components/RegionSelector';
 import { parseRegionFromServer } from '../common/regions';
-
-const FALLBACK_BANKS = [
-  '국민은행', '신한은행', '우리은행', '하나은행', '농협은행', '기업은행',
-  '카카오뱅크', '토스뱅크', '케이뱅크', 'SC제일은행', '씨티은행', '산업은행',
-  '수협은행', 'iM뱅크(대구)', '부산은행', '광주은행', '제주은행', '전북은행',
-  '경남은행', '새마을금고', '신협', '우체국',
-];
+import { FALLBACK_BANKS } from '../common/banks';
 
 export default function GroupNew() {
   const { user, run } = useApp();

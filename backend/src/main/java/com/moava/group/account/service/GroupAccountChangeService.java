@@ -202,7 +202,8 @@ public class GroupAccountChangeService {
                             "group", "모임 #" + groupId,
                             "item", "계좌 변경",
                             "deadline", "기한 내",
-                            "groupId", groupId
+                            "groupId", groupId,
+                            "linkPage", "/operations?groupId=" + groupId + "&section=account-consent"
                     ),
                     List.of(memberId)
             );
