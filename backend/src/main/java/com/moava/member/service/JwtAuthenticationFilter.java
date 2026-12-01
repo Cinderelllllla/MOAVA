@@ -16,15 +16,18 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import com.moava.member.mapper.MemberMapper;
 import com.moava.member.dto.MemberResponse;
+import com.moava.admin.mapper.AdminAuthMapper;
 
 @Component 
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     // This class is currently empty, but it can be used to implement JWT authentication logic in the future.
     private final JwtTokenProvider jwtTokenProvider;
     private final MemberMapper memberMapper;
-    public JwtAuthenticationFilter(JwtTokenProvider jwtTokenProvider, MemberMapper memberMapper) {
+    private final AdminAuthMapper adminAuthMapper;
+    public JwtAuthenticationFilter(JwtTokenProvider jwtTokenProvider, MemberMapper memberMapper, AdminAuthMapper adminAuthMapper) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.memberMapper = memberMapper;
+        this.adminAuthMapper = adminAuthMapper;
     }
 
     @Override
@@ -57,6 +60,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if("MEMBER".equals(role)){
                 MemberResponse member = memberMapper.findById(Long.valueOf(id));
                 if(member == null || !"ACTIVE".equals(member.status())){
+                    SecurityContextHolder.clearContext();
+                    unauthorized(response);
+                    return;
+                }
+            }
+            if ("ADMIN".equals(role)) {
+                Long adminId;
+                try {
+                    adminId = Long.valueOf(id);
+                } catch (NumberFormatException e) {
+                    unauthorized(response);
+                    return;
+                }
+                if (adminAuthMapper.countActiveById(adminId) != 1) {
                     SecurityContextHolder.clearContext();
                     unauthorized(response);
                     return;

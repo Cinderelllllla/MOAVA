@@ -5,6 +5,8 @@
 import { tokenMemberId, tokenRole, getServerMember } from '../client';
 
 const KEY = 'moava-react-v1';
+const SESSION_KEY = 'moava-db-session';
+const FINANCE_KEY = 'moava-db-finance';
 
 export function groupDefaults(o) {
   return Object.assign({
@@ -26,10 +28,10 @@ export function emptyFinance() {
 
 export const SEED = {
   members: [
-    { id: 1, name: '이모아', email: 'moa@example.com', password: 'demo1234', phone: '010-1234-5678', regionSido: '서울', regionSigungu: '마포구', status: 'ACTIVE', privacyAgreedAt: '2026-10-01' },
-    { id: 2, name: '김하늘', email: 'leader@example.com', password: 'demo1234', phone: '010-2222-3333', regionSido: '서울', regionSigungu: '마포구', status: 'ACTIVE', privacyAgreedAt: '2026-10-01' },
+    { id: 1, name: '이모아', email: 'moa@example.com', phone: '010-1234-5678', regionSido: '서울', regionSigungu: '마포구', status: 'ACTIVE', privacyAgreedAt: '2026-10-01' },
+    { id: 2, name: '김하늘', email: 'leader@example.com', phone: '010-2222-3333', regionSido: '서울', regionSigungu: '마포구', status: 'ACTIVE', privacyAgreedAt: '2026-10-01' },
   ],
-  admins: [{ id: 1, name: '관리자', email: 'admin@moava.test', password: 'admin1234' }],
+  admins: [{ id: 1, name: '관리자', email: 'admin@moava.test' }],
   session: null,
   // 금융 프로필(F05)은 서버 API가 없어 사용자가 입력한 값을 로그인해 있는 동안만 이 브라우저에 보관한다.
   // 처음엔 비어 있고, 로그아웃·토큰 만료·비로그인 상태가 되면 clearFinance() 로 지운다.
@@ -78,7 +80,7 @@ export let db = load();
   else if (!hasValidToken) clearFinance();        // 비로그인 상태면 금융 프로필을 남기지 않는다
   if (!hasValidToken || legacyMembers || ownerBefore !== db.financeOwner) {
     db.members = (db.members || []).filter(m => !String(m.id).startsWith('server:'));
-    localStorage.setItem(KEY, JSON.stringify(db));
+    save();
   }
 }
 
@@ -86,6 +88,19 @@ function load() {
   let d; try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
   d = d || structuredClone(SEED);
   d.groups = (d.groups || []).map(groupDefaults); d.overdueCases ||= []; d.reports ||= []; d.admins ||= structuredClone(SEED.admins);
+  try { d.session = JSON.parse(sessionStorage.getItem(SESSION_KEY))?.session || null; } catch { d.session = null; }
+  try {
+    const tabFinance = JSON.parse(sessionStorage.getItem(FINANCE_KEY));
+    d.finance = tabFinance?.finance || emptyFinance();
+    d.financeMonthly = tabFinance?.financeMonthly || [];
+    d.financeOwner = tabFinance?.financeOwner || null;
+    d.journey = tabFinance?.journey || { step: 1 };
+  } catch {
+    d.finance = emptyFinance();
+    d.financeMonthly = [];
+    d.financeOwner = null;
+    d.journey = { step: 1 };
+  }
   return d;
 }
 
@@ -94,8 +109,33 @@ const listeners = new Set();
 let version = 0;
 export const getVersion = () => version;   // useSyncExternalStore 스냅샷: 구독 전 변경도 놓치지 않음
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
-export function save() { localStorage.setItem(KEY, JSON.stringify(db)); version++; listeners.forEach(fn => fn()); }
-export function reset() { db = structuredClone(SEED); save(); }
+export function save() {
+  const persistent = structuredClone(db);
+  delete persistent.session;
+  delete persistent.finance;
+  delete persistent.financeMonthly;
+  delete persistent.financeOwner;
+  delete persistent.journey;
+  localStorage.setItem(KEY, JSON.stringify(persistent));
+  if (db.session) sessionStorage.setItem(SESSION_KEY, JSON.stringify({ session: db.session }));
+  else sessionStorage.removeItem(SESSION_KEY);
+  sessionStorage.setItem(FINANCE_KEY, JSON.stringify({
+    finance: db.finance,
+    financeMonthly: db.financeMonthly,
+    financeOwner: db.financeOwner,
+    journey: db.journey,
+  }));
+  version++; listeners.forEach(fn => fn());
+}
+export function reset() {
+  db = structuredClone(SEED);
+  db.session = null;
+  db.finance = emptyFinance();
+  db.financeMonthly = [];
+  db.financeOwner = null;
+  db.journey = { step: 1 };
+  save();
+}
 /** 금융 프로필(소득·지출 등)과 AI 분석 결과를 비운다. 로그아웃·토큰 만료·비로그인 상태에서 호출 → 브라우저에 남기지 않음 */
 export function clearFinance() {
   db.finance = emptyFinance();

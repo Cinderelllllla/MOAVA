@@ -1,5 +1,6 @@
 package com.moava.openbanking;
 
+import com.moava.admin.mapper.AdminAuthMapper;
 import com.moava.member.mapper.MemberMapper;
 import com.moava.member.service.JwtAuthenticationFilter;
 import com.moava.member.service.JwtTokenProvider;
@@ -432,7 +433,8 @@ class KftcOpenBankingServiceTest {
     void jwtFilter는_오픈뱅킹_경로만_우회하고_기존_API는_유지한다() throws Exception {
         JwtTokenProvider provider = mock(JwtTokenProvider.class);
         MemberMapper memberMapper = mock(MemberMapper.class);
-        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(provider, memberMapper);
+        AdminAuthMapper adminAuthMapper = mock(AdminAuthMapper.class);
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(provider, memberMapper, adminAuthMapper);
         Method shouldNotFilter = JwtAuthenticationFilter.class.getDeclaredMethod("shouldNotFilter", jakarta.servlet.http.HttpServletRequest.class);
         shouldNotFilter.setAccessible(true);
 

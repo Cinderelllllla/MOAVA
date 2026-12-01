@@ -6,4 +6,11 @@
         FROM ADMIN
         WHERE LOWER(EMAIL) = LOWER(#{email})
     </select>
+
+    <select id="countActiveById" resultType="int">
+        SELECT COUNT(*)
+        FROM ADMIN
+        WHERE ADMIN_ID = #{adminId}
+          AND STATUS = 'ACTIVE'
+    </select>
 </mapper>

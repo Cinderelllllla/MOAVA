@@ -2,6 +2,8 @@ package com.moava.chat.config;
 
 import com.moava.chat.service.ChatException;
 import com.moava.chat.service.ChatService;
+import com.moava.member.dto.MemberResponse;
+import com.moava.member.mapper.MemberMapper;
 import com.moava.member.service.JwtTokenProvider;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -37,10 +39,12 @@ public class ChatChannelInterceptor implements ChannelInterceptor {
 
     private final JwtTokenProvider jwt;
     private final ChatService chatService;
+    private final MemberMapper memberMapper;
 
-    public ChatChannelInterceptor(JwtTokenProvider jwt, ChatService chatService) {
+    public ChatChannelInterceptor(JwtTokenProvider jwt, ChatService chatService, MemberMapper memberMapper) {
         this.jwt = jwt;
         this.chatService = chatService;
+        this.memberMapper = memberMapper;
     }
 
     @Override
@@ -71,6 +75,16 @@ public class ChatChannelInterceptor implements ChannelInterceptor {
         String token = authorization.substring(7);
         if (!jwt.isValid(token) || !"MEMBER".equals(jwt.getRole(token))) {
             throw new MessageDeliveryException("로그인 정보가 만료되었거나 유효하지 않아요. 다시 로그인해 주세요.");
+        }
+        long memberId;
+        try {
+            memberId = Long.parseLong(jwt.getId(token));
+        } catch (NumberFormatException e) {
+            throw new MessageDeliveryException("로그인 정보가 올바르지 않아요.");
+        }
+        MemberResponse member = memberMapper.findById(memberId);
+        if (member == null || !"ACTIVE".equals(member.status())) {
+            throw new MessageDeliveryException("탈퇴하거나 비활성화된 회원은 채팅에 연결할 수 없어요.");
         }
         return new UsernamePasswordAuthenticationToken(jwt.getId(token), null,
                 List.of(new SimpleGrantedAuthority("ROLE_MEMBER")));
