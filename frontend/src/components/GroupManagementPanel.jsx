@@ -73,6 +73,31 @@ function GroupManagement({ g, onReload }) {
   const minCloseMembers = Math.max(2, Math.ceil((maxMembersCount || 2) / 2));
   const canCloseRecruitment = isRecruiting && currentMembersCount >= minCloseMembers;
 
+  // 모집 중 정원 수정 (MOA-105): '정원 수정'을 누르면 숫자 칸이 열린다
+  const [editingMax, setEditingMax] = useState(false);
+  const [maxDraft, setMaxDraft] = useState('');
+  const [savingMax, setSavingMax] = useState(false);
+  const minMaxMembers = Math.max(2, currentMembersCount);   // 지금 참여 인원보다 적게는 못 줄임
+  const maxDraftNum = Number(maxDraft);
+  const maxDraftValid = Number.isInteger(maxDraftNum) && maxDraftNum >= minMaxMembers && maxDraftNum <= 30;
+
+  const handleSaveMax = async e => {
+    e.preventDefault();
+    if (savingMax || !maxDraftValid) return;
+    if (maxDraftNum === maxMembersCount) { setEditingMax(false); return; }
+    setSavingMax(true);
+    try {
+      await groups.updateMaxMembers(g.groupId, maxDraftNum);
+      toast(`정원을 ${maxDraftNum}명으로 바꿨어요.`);
+      setEditingMax(false);
+      if (typeof onReload === 'function') await onReload();
+    } catch (err) {
+      toast(err?.message || '정원을 바꾸지 못했어요.');
+    } finally {
+      setSavingMax(false);
+    }
+  };
+
   // =========================================================
   // F18: 인증코드 발급 및 재발급
   // =========================================================
@@ -429,15 +454,8 @@ function GroupManagement({ g, onReload }) {
   // =========================================================
 
   const handleCloseRecruitment = async () => {
-    if (!isOwner || !isRecruiting || closing) return;
-
-    if (!canCloseRecruitment) {
-      setCloseError(
-        `모집 마감은 정원의 절반 이상(최소 ${minCloseMembers}명)이 모여야 가능합니다. ` +
-        `(현재 ${currentMembersCount}/${maxMembersCount}명)`
-      );
-      return;
-    }
+    // 인원이 부족하면 버튼이 막혀 있어 여기 오지 않는다 (안내 문구 대신 버튼 비활성화, MOA-105)
+    if (!isOwner || !isRecruiting || closing || !canCloseRecruitment) return;
 
     const confirmed = await askConfirm(
       `현재 ${currentMembersCount}/${maxMembersCount}명으로 모집을 마감하고 모임 운영을 시작할까요?\n\n` +
@@ -568,14 +586,52 @@ function GroupManagement({ g, onReload }) {
             : '가입 신청 관리'}
         </button>
 
+        {/* 정원 수정 — 모집 중일 때만 */}
+        {isRecruiting && !editingMax && (
+          <button
+            type="button"
+            className="btn soft"
+            onClick={() => { setMaxDraft(String(maxMembersCount || '')); setEditingMax(true); }}
+          >
+            정원 수정
+          </button>
+        )}
+
       </div>
+
+      {/* 정원 수정 칸 (MOA-105) */}
+      {isRecruiting && editingMax && (
+        <form className="capacity-edit" onSubmit={handleSaveMax}>
+          <label htmlFor={`max-members-${g.groupId}`}>정원</label>
+          <span className="input-unit has-unit capacity-input">
+            <input
+              id={`max-members-${g.groupId}`}
+              type="number"
+              min={minMaxMembers}
+              max={30}
+              autoFocus
+              value={maxDraft}
+              onChange={e => setMaxDraft(e.target.value)}
+              aria-describedby={`max-members-hint-${g.groupId}`}
+            />
+            <span className="input-unit-text" aria-hidden="true">명</span>
+          </span>
+          <button type="submit" className="btn primary" disabled={savingMax || !maxDraftValid}>
+            {savingMax ? '저장 중…' : '저장'}
+          </button>
+          <button type="button" className="btn soft" disabled={savingMax} onClick={() => setEditingMax(false)}>취소</button>
+          <small id={`max-members-hint-${g.groupId}`} className="capacity-hint">
+            {minMaxMembers}~30명 · 지금 참여 인원({currentMembersCount}명)보다 적게는 줄일 수 없어요.
+          </small>
+        </form>
+      )}
 
       {/* 모집 마감 안내 */}
       {isRecruiting && (
         <p className="muted" style={{ marginTop: 10 }}>
           {canCloseRecruitment
-            ? `현재 ${currentMembersCount}/${maxMembersCount}명 참여 중이에요. 최소 인원(${minCloseMembers}명)을 충족해 모집을 마감하고 운영을 시작할 수 있어요. (정원이 모두 차면 자동 마감)`
-            : `현재 ${currentMembersCount}/${maxMembersCount}명 참여 중이에요. 정원의 절반 이상(최소 ${minCloseMembers}명)이 모이면 모집을 마감할 수 있어요. (정원이 모두 차면 자동 마감)`}
+            ? `현재 ${currentMembersCount}/${maxMembersCount}명 참여 중이에요. 모집을 마감하고 운영을 시작할 수 있어요. (정원이 모두 차면 자동 마감)`
+            : `현재 ${currentMembersCount}/${maxMembersCount}명 참여 중이에요. 정원의 절반 이상이 모이면 모집을 마감할 수 있어요. (정원이 모두 차면 자동 마감)`}
         </p>
       )}
 
