@@ -20,6 +20,7 @@ import LeaderTransferPanel from '../components/LeaderTransferPanel';
 import { askText, askConfirm } from '../components/PromptDialog';
 import SelectBox from '../components/SelectBox';
 import { LimitedInput, LimitedTextarea, GROUP_TEXT_LIMIT } from '../components/LimitedField';
+import ManageTabs from '../components/ManageTabs';
 
 const REASON_LABELS = {
   ECONOMIC: '경제적 사정',
@@ -124,7 +125,7 @@ export default function Procedures() {
         if (!alive) return;
         setDataState({
           status: 'error',
-          error: e?.message || '모임 절차 정보를 불러오지 못했어요.',
+          error: e?.message || '모임 관리 정보를 불러오지 못했어요.',
           payouts: [],
           withdrawals: [],
           dissolution: null,
@@ -162,54 +163,44 @@ export default function Procedures() {
     ['leader', '모임장 승계', 0],
   ];
   const currentTab = tabs.some(([k]) => k === ui.procTab) ? ui.procTab : 'order';
+  // 모임 관리 탭 줄 (납입 증빙·경고 화면과 같이 쓰는 줄, MOA-105)
+  const tabBar = <ManageTabs current={currentTab} counts={Object.fromEntries(tabs.map(([k, , n]) => [k, n]))} onSelect={k => setUi({ procTab: k })} />;
 
 
   return <>
     <PageHead
-      kicker="GROUP PROCEDURES"
-      title="모임 절차"
-      sub="수령 순서 · 중도 탈퇴 정산 · 해산 · 모임장 승계를 처리해요."
+      kicker="GROUP MANAGEMENT"
+      title="모임 관리"
+      sub="수령 순서 · 탈퇴 정산 · 해산 · 모임장 승계 · 납입 증빙 · 경고를 한곳에서 관리해요."
     />
 
     {/* 모임 선택은 상단 모임 탭(GroupTabs)에서 한다 (MOA-105) */}
 
     {!activeGroupId ? (
       <Card>
-        <Empty>위쪽에서 절차를 진행할 모임을 골라 주세요.</Empty>
+        <Empty>위쪽에서 관리할 모임을 골라 주세요.</Empty>
       </Card>
     ) : currentTab === 'leader' ? (
       // 모임장 승계 탭은 수령 순서·탈퇴·해산 데이터와 따로 불러온다
       <>
-        <ProcTabs tabs={tabs} currentTab={currentTab} onSelect={k => setUi({ procTab: k })} />
+        {tabBar}
         <LeaderTransferPanel key={activeGroupId} groupId={Number(activeGroupId)} />
       </>
     ) : dataState.status !== 'ready' ? (
       <>
-        <ProcTabs tabs={tabs} currentTab={currentTab} onSelect={k => setUi({ procTab: k })} />
+        {tabBar}
         <Card>
           <LoadState
             status={dataState.status === 'idle' ? 'loading' : dataState.status}
             error={dataState.error}
             onRetry={reload}
-            loadingText="모임 절차 정보를 불러오는 중이에요."
+            loadingText="모임 관리 정보를 불러오는 중이에요."
           />
         </Card>
       </>
     ) : (
       <>
-        <div className="proc-tabs">
-          {tabs.map(([k, tt, n]) => (
-            <button
-              type="button"
-              key={k}
-              className={`tab ${currentTab === k ? 'active' : ''}`}
-              onClick={() => setUi({ procTab: k })}
-            >
-              {tt}
-              {n > 0 && <span className="cnt">{n}</span>}
-            </button>
-          ))}
-        </div>
+        {tabBar}
 
         {currentTab === 'order' && (
           <OrderTab
@@ -242,20 +233,6 @@ export default function Procedures() {
       </>
     )}
   </>;
-}
-
-/** 탭 버튼 줄 (데이터를 불러오는 중이거나 규칙 탭일 때 사용) */
-function ProcTabs({ tabs, currentTab, onSelect }) {
-  return (
-    <div className="proc-tabs">
-      {tabs.map(([k, tt, n]) => (
-        <button type="button" key={k} className={`tab ${currentTab === k ? 'active' : ''}`} onClick={() => onSelect(k)}>
-          {tt}
-          {n > 0 && <span className="cnt">{n}</span>}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChanged }) {

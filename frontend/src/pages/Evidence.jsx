@@ -6,6 +6,7 @@ import { useInitialGroupId } from '../common/useInitialGroupId';
 import { groups, proofs } from '../api';
 import { getAccessTokenMemberId } from '../api/auth';
 import { PageHead, Card, Empty, Field, Input } from '../components/ui';
+import ManageTabs from '../components/ManageTabs';
 import { ProofAttachment } from '../components/shared';
 import DatePicker from '../components/DatePicker';
 import { krw, todayStr, won } from '../common/format';
@@ -286,6 +287,8 @@ export default function Evidence() {
       title="납입 증빙"
       sub="회원은 납입 증빙을 올리고, 모임장은 올라온 증빙을 확인·심사해요."
     />
+    {/* 모임 관리 탭 줄 (MOA-105) */}
+    <ManageTabs current="evidence" />
     <Card>
       {groupsLoading ? <p className="muted">모임 목록을 불러오는 중입니다.</p>
         : groupsError ? <div className="warning" role="alert">

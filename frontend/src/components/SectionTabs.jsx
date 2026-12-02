@@ -1,4 +1,4 @@
-/* 금융 · 계모임 하위 탭 줄 (MOA-105) — 모임 홈의 탭 줄(GroupTabs)과 같은 모양으로,
+/* 금융 하위 탭 줄 (MOA-105, 계모임 찾기·만들기는 모임 홈 탭 줄(GroupTabs)로 옮김) — 모임 홈의 탭 줄(GroupTabs)과 같은 모양으로,
    상단 메뉴 바로 아래에서 같은 묶음의 화면끼리 오간다. 상단 드롭다운(Shell 의 GROUPS)과 같은 순서를 쓴다. */
 import { NavLink, useLocation } from 'react-router-dom';
 import Icon from './Icon';
@@ -10,10 +10,6 @@ export const SECTION_TABS = {
     ['/finance/monthly', '월별 금융 데이터', 'chart'],
     ['/openbanking', '오픈뱅킹 · 계좌', 'wallet'],
     ['/simulator', '계모임 시뮬레이터', 'calc'],
-  ],
-  gye: [
-    ['/groups', '계모임 찾기', 'pin'],
-    ['/groups/new', '계모임 만들기', 'plus'],
   ],
 };
 

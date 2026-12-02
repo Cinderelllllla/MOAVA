@@ -27,7 +27,7 @@ const SCENES = [
 
 /* 브라우저 창 안 왼쪽 메뉴: [아이콘, 이름, 페이지 키, 주소] */
 const MENU = [['home', '마이 홈', 'home', 'dashboard'], ['sparkles', '맞춤 추천', 'journey', 'journey'], ['pie', 'AI 금융 분석', 'finance', 'finance'],
-  ['pin', '계모임 찾기', 'groups', 'groups'], ['list', '모임 절차', 'procedures', 'procedures'], ['sliders', '모임 상세', 'operations', 'operations']];
+  ['pin', '계모임 찾기', 'groups', 'groups'], ['list', '모임 관리', 'procedures', 'procedures'], ['sliders', '모임 상세', 'operations', 'operations']];
 
 const Head = ({ k, t }) => <div className="w-head"><small>{k}</small><b>{t}</b></div>;
 const Pill = ({ tone = '', children }) => <span className={`w-pill ${tone}`}>{children}</span>;
@@ -70,7 +70,7 @@ function Page({ page }) {
     </div>
   </>;
   if (page === 'procedures') return <>
-    <Head k="모임 절차" t="수령 순서 변경 요청" />
+    <Head k="모임 관리" t="수령 순서 변경 요청" />
     <div className="w-tabs">{['수령 순서', '탈퇴 정산', '규칙 변경', '해산'].map((s, i) => <span key={s} className={i === 0 ? 'on' : ''}>{s}</span>)}</div>
     <div className="w-card">
       <div className="w-row"><span><b>김하늘 → 2회차로 변경</b><small>마포 직장인 목돈 모으기 · 11월 20일 신청</small></span><Pill tone="orange">동의 진행 중</Pill></div>

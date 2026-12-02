@@ -8,25 +8,33 @@ import useMyGroups from '../common/useMyGroups';
 import { useApp } from '../common/store';
 import { chat } from '../api';
 import Icon from './Icon';
+import { MANAGE_PATHS } from './ManageTabs';
 
 const CHAT_READ_STATE_CHANGED = 'moava:chat-read-state-changed';
 
-/* 첫 탭 '모임 상세'(/operations): 모임 하나의 정보·납입·운영 관리. 모임 홈(상단 메뉴)은 내 계모임 목록 (MOA-105) */
+/* 탭 줄 (MOA-105): 모임 홈 · 모임 상세 · 모임 관리 · 채팅 | 계모임 찾기 · 계모임 만들기
+   - '모임 관리'(/procedures) 안에 수령 순서·탈퇴·해산·승계와 납입 증빙(/evidence)·경고(/warnings)가 들어 있다 (ManageTabs)
+   - 계모임 찾기·만들기는 상단 '계모임' 메뉴를 없애면서 모임 홈 탭 줄로 옮겼다 (특정 모임과 상관없는 화면) */
 export const GROUP_TABS = [
   ['/operations', '모임 상세', 'file'],
-  ['/procedures', '모임 절차', 'list'],
+  ['/procedures', '모임 관리', 'list'],
   ['/chat', '채팅', 'chat'],
-  ['/evidence', '납입 증빙', 'receipt'],
-  ['/warnings', '경고', 'flag'],
 ];
-export const GROUP_TAB_PATHS = GROUP_TABS.map(([p]) => p);
-
-/** 모임 홈(내 계모임 목록)에서도 같은 탭 줄을 보여 준다 */
+/** 모임 하나를 골라서 보는 화면 전부 (탭에 직접 안 보이는 납입 증빙·경고 포함) */
+export const GROUP_TAB_PATHS = ['/operations', ...MANAGE_PATHS, '/chat'];
+/** 모임과 상관없는 화면: 계모임 찾기 · 계모임 만들기 (모임 홈 = 내 계모임 목록과 함께 묶음) */
+export const GROUP_LIST_TABS = [
+  ['/groups', '계모임 찾기', 'pin'],
+  ['/groups/new', '계모임 만들기', 'plus'],
+];
 const LIST_PATH = '/my-groups';
+const LIST_PATHS = [LIST_PATH, ...GROUP_LIST_TABS.map(([p]) => p)];
+/** 탭이 켜져 있는지: 모임 관리는 납입 증빙·경고 화면에서도 켠다 */
+const isTabOn = (p, pathname) => pathname === p || (p === '/procedures' && MANAGE_PATHS.includes(pathname));
 
 export default function GroupTabs() {
   const { pathname } = useLocation();
-  if (!GROUP_TAB_PATHS.includes(pathname) && pathname !== LIST_PATH) return null;
+  if (!GROUP_TAB_PATHS.includes(pathname) && !LIST_PATHS.includes(pathname)) return null;
   return <GroupTabsBar pathname={pathname} />;
 }
 
@@ -36,7 +44,7 @@ function GroupTabsBar({ pathname }) {
   const my = useMyGroups();
   const { ui, setUi } = useApp();
   const [hasUnreadChat, setHasUnreadChat] = useState(false);
-  const onList = pathname === LIST_PATH;
+  const onList = LIST_PATHS.includes(pathname);
   // 목록 화면에서는 주소에 모임이 없으니 최근 본 모임을 쓴다
   const gid = onList ? String(ui.lastGroupId || '') : (params.get('groupId') || '');
   const valid = my.items.some(g => String(g.groupId) === gid);
@@ -79,12 +87,20 @@ function GroupTabsBar({ pathname }) {
     <div className="group-tabs-inner">
       <div className="group-tabs-list" role="tablist">
         {/* 모임 홈(내 계모임 목록)으로 돌아가기 — 모임 상세 바로 옆 */}
-        <NavLink to={LIST_PATH} className={() => `group-tab ${onList ? 'active' : ''}`}><Icon name="home" size={17} /><span>모임 홈</span></NavLink>
+        <NavLink to={LIST_PATH} className={() => `group-tab ${pathname === LIST_PATH ? 'active' : ''}`}><Icon name="home" size={17} /><span>모임 홈</span></NavLink>
         {GROUP_TABS.map(([p, title, icon]) => (
-          <NavLink key={p} to={`${p}${query}`} role="tab" aria-selected={pathname === p}
-            className={() => `group-tab ${pathname === p ? 'active' : ''}`}>
+          <NavLink key={p} to={`${p}${query}`} role="tab" aria-selected={isTabOn(p, pathname)}
+            className={() => `group-tab ${isTabOn(p, pathname) ? 'active' : ''}`}>
             <Icon name={icon} size={17} /><span>{title}</span>
             {p === '/chat' && hasUnreadChat && <span className="chat-tab-unread-dot" aria-label="안 읽은 채팅 메시지가 있어요" />}
+          </NavLink>
+        ))}
+        {/* 모임과 상관없는 화면은 구분선 뒤에 */}
+        <span className="group-tabs-sep" aria-hidden="true" />
+        {GROUP_LIST_TABS.map(([p, title, icon]) => (
+          <NavLink key={p} to={p} end role="tab" aria-selected={pathname === p}
+            className={() => `group-tab ${pathname === p ? 'active' : ''}`}>
+            <Icon name={icon} size={17} /><span>{title}</span>
           </NavLink>
         ))}
       </div>

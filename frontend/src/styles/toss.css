@@ -1175,3 +1175,5 @@ html{scrollbar-gutter:stable}
 /* 모임 상세 머리 (MOA-105): 모임 소개를 크고 진하게, 지역·목적·공개 여부는 그 아래 작게 */
 :root[data-theme] .head p .ops-desc{display:block;margin:2px 0 6px;font-size:17px;font-weight:700;line-height:1.55;color:var(--t-text);word-break:keep-all;overflow-wrap:anywhere}
 :root[data-theme] .head p .ops-sub-meta{display:block;font-size:14px;color:var(--t-text4)}
+/* 모임 탭 줄: 모임 기능(상세·관리·채팅)과 계모임 찾기·만들기 사이 구분선 (MOA-105) */
+:root[data-theme] .group-tabs-sep{flex:0 0 1px;align-self:center;height:18px;margin:0 10px;background:var(--t-line)}
