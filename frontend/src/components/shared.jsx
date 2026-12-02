@@ -6,6 +6,7 @@ import { finance, groups, joined, leader } from '../api';
 import { won, krw } from '../common/format';
 import { Empty, Input } from './ui';
 import Icon from './Icon';
+import { askConfirm } from './PromptDialog';
 
 /** 차트 아래 라벨: 위에 "12월", 해가 바뀌는 칸(첫 칸·1월)에만 아래 작은 글씨로 "2025년" (MOA-102·105) */
 const chartLabel = (x, i) => {
@@ -75,7 +76,7 @@ export function GroupCard({ g, selected, onSelect, onSim }) {
 }
 
 export function GroupInfo({ g, onSim }) {
-  const nav = useNavigate(); const { setUi, run } = useApp();
+  const nav = useNavigate(); const { ui, setUi, run, toast } = useApp();
   const [joining, setJoining] = useState(false);
   if (!g) return <div className="group-info-empty"><h3>모임을 선택해 주세요</h3><p>목록 카드 또는 지도 핀을 누르면 이곳에 모임 정보가 나타나요.</p></div>;
   const { isJoined, isLeader } = groupParticipation(g);
@@ -87,14 +88,31 @@ export function GroupInfo({ g, onSim }) {
     ? g.statusCode === 'RECRUITING' && (max <= 0 || current < max)
     : true;
 
+  // 가입 신청을 보낸 모임 번호 (이 브라우저 탭 동안 기억, 서버에 '내 신청 목록' API 가 없어서 화면이 기억한다)
+  const pending = (ui.pendingJoins || []).map(String).includes(String(targetId));
+  const markPending = () => setUi(prev => ({ pendingJoins: [...new Set([...(prev.pendingJoins || []).map(String), String(targetId)])] }));
+
   const handleJoin = async () => {
-    if (joining) return;
+    if (joining || pending) return;
+    // 바로 보내지 않고 한 번 확인 (MOA-105)
+    const ok = await askConfirm(`'${g.title}' 모임에 가입 신청할까요?
+
+모임장이 승인하면 모임에 참여하게 돼요. 월 ${won(g.amount)} · 매월 ${g.payDay}일 납입이에요.`);
+    if (!ok) return;
     setJoining(true);
     try {
-      await run(
-        () => (isServerGroup ? groups.requestJoinGroup(targetId, 'SEARCH') : groups.joinRequest(targetId)),
-        '모임장에게 가입 신청을 전송했어요.'
-      );
+      if (!isServerGroup) {
+        await run(() => groups.joinRequest(targetId), '모임장에게 가입 신청을 전송했어요.');
+        return;
+      }
+      // 신청이 끝났거나 이미 신청해 둔 모임이면 알림 대신 버튼을 '승인 대기 중'으로 바꾼다 (MOA-105)
+      try {
+        await groups.requestJoinGroup(targetId, 'SEARCH');
+        markPending();
+      } catch (err) {
+        if (String(err?.message || '').includes('승인 대기')) markPending();
+        else toast(err?.message || '가입 신청을 보내지 못했어요.');
+      }
     } finally {
       setJoining(false);
     }
@@ -112,9 +130,9 @@ export function GroupInfo({ g, onSim }) {
   return <div className="group-info-full"><span className={`pill ${isJoined ? 'mine' : ''}`}>{isJoined ? (isLeader ? '내 모임 · 모임장' : '참여 중 · ' + g.status) : g.status}</span><h2>{g.title}</h2><p>{g.description || '모임 소개가 등록되지 않았습니다.'}</p>
     <div className="group-info-rows">{rows.map(([k, v]) => <div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>
     <div className="info" style={{ marginTop: 14 }}><b>운영 규칙 · {g.rulesTitle || '운영 규칙'}</b><p>{rulesText || '등록된 규칙이 없습니다.'}</p></div>
-    <div className="actions" style={{ marginTop: 16 }}>{isJoined
+    <div className="actions group-info-actions">{isJoined
       ? <button type="button" className="btn primary" onClick={() => { setUi({ selected: targetId }); nav(`/operations?groupId=${encodeURIComponent(targetId)}`); }}>모임 상세</button>
-      : <button type="button" className="btn primary" disabled={joining || !canJoin} onClick={handleJoin}>{!canJoin ? '모집 마감' : joining ? '신청 중…' : '가입 신청'}</button>
+      : <button type="button" className="btn primary" disabled={joining || !canJoin || pending} onClick={handleJoin}>{!canJoin ? '모집 마감' : pending ? '승인 대기 중' : joining ? '신청 중…' : '가입 신청'}</button>
     }<button type="button" className="btn soft" onClick={() => onSim(g)}>시뮬레이션</button></div></div>;
 }
 
