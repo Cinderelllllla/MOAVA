@@ -42,7 +42,7 @@ export default function PaymentStatusPanel({ groupId }) {
     <div className="policy-panel">
       <div className="item-head" style={{ alignItems: 'center', marginBottom: 14 }}>
         <h3 style={{ margin: 0 }}>납입 현황 · {payMonth.slice(0, 4)}년 {Number(payMonth.slice(4))}월분</h3>
-        <button type="button" className="btn small soft" onClick={toEvidence}>납입 증빙 보기 →</button>
+        <button type="button" className="btn small soft" onClick={toEvidence}>납입 증빙하기 →</button>
       </div>
       {!locked && members.length > 0 && <div className="actions" style={{ margin: '10px 0 4px', gap: 6 }}>
         {SUMMARY_ORDER.filter(st => counts[st]).map(st => <span key={st} className={`pill ${STATUS_PILL[st]}`}>{STATUS_LABEL[st]} {counts[st]}명</span>)}
