@@ -1105,3 +1105,9 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .rec-empty-chips li{padding:5px 12px;border-radius:99px;background:var(--t-surface);border:1px solid var(--t-line);color:var(--t-text3);font-size:13px;font-weight:600}
 :root[data-theme] .rec-empty-desc{margin:0;color:var(--t-text4);font-size:14px}
 :root[data-theme] .rec-empty-actions{justify-content:center;gap:10px;margin:8px 0 0!important}
+
+/* 계모임 찾기 2단(목록 | 지도) 높이 맞춤 (MOA-105)
+   예전 3단 배치용 규칙(themes.css: 1350px 이하에서 지도가 grid-row 1/span 2)이 남아 지도 상자만 길어지던 것 → 2단에서는 둘 다 같은 한 줄 */
+:root[data-theme] .matching-layout-two>.matching-info,:root[data-theme] .matching-layout-two>.matching-map{grid-row:auto!important;grid-column:auto!important;align-self:stretch}
+:root[data-theme] .matching-layout-two .matching-info .card{position:static!important}
+@media(max-width:950px){:root[data-theme] .matching-layout-two>.matching-info,:root[data-theme] .matching-layout-two>.matching-map{grid-column:1!important}}
