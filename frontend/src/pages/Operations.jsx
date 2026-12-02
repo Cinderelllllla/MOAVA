@@ -75,7 +75,13 @@ function ServerOperations() {
       <PageHead
         kicker="GROUP DETAIL"
         title="모임 상세"
-        sub={g ? `${formatRegionFromServer(g, '지역 미등록')} · ${groups.purposeLabel(g.purpose)}` : '내 계모임의 상태와 납입, 운영 기록을 확인해요.'}
+        sub={g
+          // 모임 소개를 지역 위에 크게, 지역·목적·공개 여부는 그 아래 작게 (MOA-105)
+          ? <>
+              {g.description && <span className="ops-desc">{g.description}</span>}
+              <span className="ops-sub-meta">{formatRegionFromServer(g, '지역 미등록')} · {groups.purposeLabel(g.purpose)} · {g.visibility === 'PRIVATE' ? '비공개 모임' : '공개 모임'}</span>
+            </>
+          : '내 계모임의 상태와 납입, 운영 기록을 확인해요.'}
       >
         {g && <span className="ops-badges">
           <span className="pill">{groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}</span>
@@ -116,15 +122,11 @@ function ServerOperations() {
           */}
           <div key={`operations-${selectedId}`}>
 
-            {/* 1. 모임 정보: 핵심 숫자 4칸 + 공개 여부 한 줄 + 소개 (MOA-105, 가정 이율은 표시 안 함) */}
+            {/* 1. 모임 정보: 핵심 숫자 4칸 (소개·공개 여부는 제목 밑으로 옮김, MOA-105, 가정 이율은 표시 안 함) */}
             <div className="fin-stats ops-facts">
               {[['월 납입액', wonFromKrw(g.amount)], ['납입일', `매월 ${g.payDay}일`], ['참여 인원', `${g.currentMembers ?? '-'} / ${g.maxMembers}명`], ['운영 기간', `${g.months}개월`]].map(([label, value]) =>
                 <div key={label} className="fin-stat"><small>{label}</small><b>{value}</b></div>)}
             </div>
-            <p className="ops-meta">
-              {g.visibility === 'PRIVATE' ? '비공개 모임' : '공개 모임'}
-              {g.description && <><span className="ops-meta-sep" aria-hidden="true">|</span>{g.description}</>}
-            </p>
 
             {/* F31 운영 규칙 (모임 절차에서 옮김, MOA-105). 알림 링크 #rules 로 바로 온다 */}
             <div className="section">

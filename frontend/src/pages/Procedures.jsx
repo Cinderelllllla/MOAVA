@@ -19,6 +19,7 @@ import { formatKrw } from '../common/format';
 import LeaderTransferPanel from '../components/LeaderTransferPanel';
 import { askText, askConfirm } from '../components/PromptDialog';
 import SelectBox from '../components/SelectBox';
+import { LimitedInput, LimitedTextarea, GROUP_TEXT_LIMIT } from '../components/LimitedField';
 
 const REASON_LABELS = {
   ECONOMIC: '경제적 사정',
@@ -935,30 +936,25 @@ export function GroupRulesCard({ groupId }) {
           {canEdit ? (
             <form onSubmit={save} style={{ marginTop: 20 }}>
               <h3>규칙 수정 (모임장)</h3>
-              <p className="muted mini">저장하면 모임 회원에게 알림이 가고, 채팅방에 변경 안내가 남아요. 수정 이력은 감사 로그에 기록돼요.</p>
-              <div className="field">
-                <label htmlFor="rules-title">규칙 제목</label>
-                <input
-                  id="rules-title"
-                  value={form.rulesTitle}
-                  onChange={e => setForm(f => ({ ...f, rulesTitle: e.target.value }))}
-                  placeholder="예: 매월 5일 납입, 지연 시 채팅으로 먼저 알리기"
-                  aria-describedby="rules-title-bytes"
-                />
-                <small id="rules-title-bytes" className={titleTooLong ? 'warning' : 'muted'}>
-                  {titleBytes} / {G.RULES_TITLE_MAX_BYTES}바이트 · 한글은 1자에 3바이트라 약 33자까지 쓸 수 있어요.
-                </small>
-              </div>
-              <div className="field">
-                <label htmlFor="rules-body">규칙 내용</label>
-                <textarea
-                  id="rules-body"
-                  rows={8}
-                  value={form.rulesBody}
-                  onChange={e => setForm(f => ({ ...f, rulesBody: e.target.value }))}
-                  placeholder="납입일, 지연 시 안내 방법, 수령 순서 정하는 방법 등을 적어 주세요."
-                />
-              </div>
+              <p className="muted mini">저장하면 모임 회원에게 알림이 가고, 채팅방에 변경 안내가 남아요. 수정 이력은 모임 운영 기록에 남아요.</p>
+              {/* 계모임 만들기와 같은 길이 제한 칸: 글자 수 표시 · 한도 넘으면 입력 안 됨 · 내용 칸은 높이 자동 (MOA-105) */}
+              <LimitedInput
+                label="규칙 제목"
+                name="rules-title"
+                maxChars={GROUP_TEXT_LIMIT.rulesTitle.chars}
+                maxBytes={GROUP_TEXT_LIMIT.rulesTitle.bytes}
+                value={form.rulesTitle}
+                onChange={e => setForm(f => ({ ...f, rulesTitle: e.target.value }))}
+                placeholder="예: 매월 5일 납입, 지연 시 채팅으로 먼저 알리기"
+              />
+              <LimitedTextarea
+                label="규칙 내용"
+                name="rules-body"
+                maxChars={GROUP_TEXT_LIMIT.rules.chars}
+                value={form.rulesBody}
+                onChange={e => setForm(f => ({ ...f, rulesBody: e.target.value }))}
+                placeholder="납입일, 지연 시 안내 방법, 수령 순서 정하는 방법 등을 적어 주세요."
+              />
               {saveError && <p className="warning mini" role="alert">{saveError}</p>}
               <div className="actions">
                 <button type="submit" className="btn primary" disabled={saving || empty || titleTooLong || unchanged}>

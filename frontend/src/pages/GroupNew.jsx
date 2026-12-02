@@ -8,16 +8,9 @@ import RegionSelector from '../components/RegionSelector';
 import { parseRegionFromServer } from '../common/regions';
 import { FALLBACK_BANKS } from '../common/banks';
 import { invalidateMyGroups } from '../common/useMyGroups';
-import { LimitedInput, LimitedTextarea } from '../components/LimitedField';
+import { LimitedInput, LimitedTextarea, GROUP_TEXT_LIMIT as LIMIT } from '../components/LimitedField';
 
-// 글자 수 한도 (MOA-105): DB 컬럼 크기(GYE_GROUP, 바이트) ÷ 3(한글 1자) 을 10 단위로 내림. bytes 는 DB 크기 그대로(안전장치)
-// 운영 규칙 본문은 CLOB 이라 DB 한도가 없어 화면에서만 1000자로 막는다
-const LIMIT = {
-  title: { chars: 30, bytes: 100 },
-  description: { chars: 330, bytes: 1000 },
-  rulesTitle: { chars: 30, bytes: 100 },
-  rules: { chars: 1000 },
-};
+// 글자 수 한도는 LimitedField 의 GROUP_TEXT_LIMIT (운영 규칙 수정 화면과 같은 값, MOA-105)
 
 export default function GroupNew() {
   const { user, run } = useApp();

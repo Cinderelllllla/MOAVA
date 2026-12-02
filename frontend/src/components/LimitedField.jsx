@@ -5,6 +5,15 @@
    - 여러 줄 칸(LimitedTextarea)은 크기 조절 손잡이를 없애고, 글 길이에 따라 높이가 저절로 늘고 준다. */
 import { useLayoutEffect, useRef } from 'react';
 
+/** 계모임 글자 수 한도 (모임 만들기 · 운영 규칙 수정이 같이 쓴다). chars = 화면 한도, bytes = DB 컬럼 크기(GYE_GROUP)
+ *  chars 는 bytes ÷ 3(한글 1자) 을 10 단위로 내린 값. 운영 규칙 본문은 CLOB 이라 DB 한도가 없어 화면에서만 1000자 */
+export const GROUP_TEXT_LIMIT = {
+  title: { chars: 30, bytes: 100 },
+  description: { chars: 330, bytes: 1000 },
+  rulesTitle: { chars: 30, bytes: 100 },
+  rules: { chars: 1000 },
+};
+
 const encoder = new TextEncoder();
 export const utf8Bytes = (s) => encoder.encode(String(s ?? '')).length;
 
