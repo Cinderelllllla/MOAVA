@@ -11,6 +11,11 @@ export const SECTION_TABS = {
     ['/openbanking', '오픈뱅킹 · 계좌', 'wallet'],
     ['/simulator', '계모임 시뮬레이터', 'calc'],
   ],
+  // 고객센터: 자주 묻는 질문 → 신고하기 (MOA-105)
+  support: [
+    ['/support/faq', '자주 묻는 질문', 'info'],
+    ['/support', '신고하기', 'flag'],
+  ],
 };
 
 export default function SectionTabs() {

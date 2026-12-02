@@ -36,6 +36,8 @@ export const AUDIT_EVENT_LABELS = {
   WARN: '회원 경고',
   EXPEL: '강제 탈퇴',
   RULE_UPDATE: '운영 규칙 수정',
+  CAPACITY_CHANGE: '정원 변경',
+  JOIN_CANCEL: '가입 신청 취소',
   DISSOLVE_REQUEST: '해산 신청',
   DISSOLVE_APPROVE: '해산 최종 승인',
   DISSOLVE_REJECT: '해산 신청 반려',

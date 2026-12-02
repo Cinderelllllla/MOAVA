@@ -22,6 +22,8 @@ const UI_DEFAULT = { selected: null, focus: null, search: '', region: '전체', 
 const load = (key, fallback) => { try { return { ...fallback, ...JSON.parse(sessionStorage.getItem(key) || '{}') }; } catch { return fallback; } };
 
 let toastTimer;
+/** 알림(토스트)이 떠 있는 시간(ms). 모든 알림이 이 값을 쓴다 (MOA-105: 3.3초 → 5초) */
+const TOAST_MS = 5000;
 
 export const useAppStore = create((set, get) => ({
   /* ---- 상태 ---- */
@@ -33,7 +35,7 @@ export const useAppStore = create((set, get) => ({
   /* ---- 액션 ---- */
   setTheme: t => { document.documentElement.dataset.theme = t; try { sessionStorage.setItem(THEME_KEY, t); } catch { } set({ theme: t }); },
   setUi: patch => set(s => { const ui = { ...s.ui, ...(typeof patch === 'function' ? patch(s.ui) : patch) }; try { sessionStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch { } return { ui }; }),
-  toast: msg => { clearTimeout(toastTimer); set({ toastMsg: msg }); toastTimer = setTimeout(() => set({ toastMsg: '' }), 3300); },
+  toast: msg => { clearTimeout(toastTimer); set({ toastMsg: msg }); toastTimer = setTimeout(() => set({ toastMsg: '' }), TOAST_MS); },
   /** API 호출 + 오류 토스트 공통 처리: const r = await run(() => groups.approveJoinRequest(groupId, requestId), '승인했어요.'); if (r.ok) ... */
   run: async (fn, okMsg) => {
     try { const value = await fn(); if (okMsg) get().toast(typeof okMsg === 'function' ? okMsg(value) : okMsg); return { ok: true, value }; }

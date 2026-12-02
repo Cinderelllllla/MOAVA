@@ -371,7 +371,8 @@
             G.ASSUMED_RATE AS "assumedRate",
             G.VISIBILITY AS "visibility",
             G.DESCRIPTION AS "description",
-            'OWNER' AS "role"
+            'OWNER' AS "role",
+            TO_CHAR(G.STARTED_AT, 'YYYY-MM-DD') AS "startedAt"
         FROM GYE_GROUP G
         WHERE G.OWNER_ID = #{memberId}
         ORDER BY G.GROUP_ID DESC
@@ -406,7 +407,8 @@
             G.ASSUMED_RATE AS "assumedRate",
             G.VISIBILITY AS "visibility",
             G.DESCRIPTION AS "description",
-            'MEMBER' AS "role"
+            'MEMBER' AS "role",
+            TO_CHAR(G.STARTED_AT, 'YYYY-MM-DD') AS "startedAt"
         FROM GYE_GROUP G
         WHERE EXISTS (
             SELECT 1

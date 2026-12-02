@@ -438,9 +438,6 @@ export default function KakaoGroupMap({
         );
       })()}
 
-      <div className="map-hint">
-        같은 동(또는 시/군/구)의 모임은 하나의 핀으로 표시됩니다. 핀을 누르면 지도 아래에서 모임 정보를 볼 수 있어요.
-      </div>
     </div>
   );
 }

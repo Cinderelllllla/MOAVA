@@ -779,6 +779,47 @@ export async function rejectJoinRequest(groupId, requestId) {
 }
 
 /**
+ * 내가 가입 신청한 모임 (승인 대기 중) — 모임 홈 '가입 신청한 모임' 탭 (MOA-105)
+ * GET /api/v1/groups/join-requests/me → [{requestId, groupId, title, status, purpose, region*, amount(원), maxMembers,
+ *   currentMembers, months, payDay, visibility, description, requestedAt}]
+ */
+export async function fetchMyJoinRequests() {
+  if (!getAccessToken()) {
+    throw new Error('로그인이 필요해요.');
+  }
+  const data = await apiFetch('/api/v1/groups/join-requests/me');
+  return Array.isArray(data) ? data : [];
+}
+
+/** 내 승인 대기 가입 신청 취소 (MOA-105) — DELETE /api/v1/groups/join-requests/me/{requestId} */
+export async function cancelMyJoinRequest(requestId) {
+  if (!getAccessToken()) {
+    throw new Error('로그인이 필요해요.');
+  }
+  const id = Number(requestId);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error('올바르지 않은 신청 번호예요.');
+  }
+  return apiFetch(`/api/v1/groups/join-requests/me/${id}`, { method: 'DELETE' });
+}
+
+/**
+ * 모임장 전용: 모집 중 정원(최대 인원) 수정 (MOA-105)
+ * PATCH /api/v1/groups/{groupId}/max-members  body {maxMembers}  → {groupId, maxMembers, currentMembers}
+ * 2~30명, 지금 참여 인원보다 적게는 못 줄임 (서버가 검사)
+ */
+export async function updateMaxMembers(groupId, maxMembers) {
+  if (!getAccessToken()) {
+    throw new Error('로그인이 필요해요.');
+  }
+  const id = validateGroupId(groupId);
+  return apiFetch(`/api/v1/groups/${id}/max-members`, {
+    method: 'PATCH',
+    body: JSON.stringify({ maxMembers: Number(maxMembers) }),
+  });
+}
+
+/**
  * 모임장 전용: 모집 마감 및 운영 시작 (정원의 절반 이상 충족 시)
  *
  * POST /api/groups/{groupId}/close-recruitment

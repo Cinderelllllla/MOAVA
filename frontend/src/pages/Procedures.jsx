@@ -307,10 +307,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
         <>
           <h3>{mine ? '수령 순서 신청 수정' : '수령 순서 신청'}</h3>
           <p className="muted mini" style={{ marginBottom: 10 }}>
-            월 납입액 증빙이 <b>납입 확인(승인)</b>된 회원만 수령 순서를 신청·확정할 수 있어요.{' '}
-            <button type="button" className="btn small soft" style={{ marginLeft: 6 }} onClick={() => nav(`/evidence?groupId=${groupId}`)}>
-              납입 증빙 보기 →
-            </button>
+            월 납입액 증빙이 <b>납입 확인(승인)</b>된 회원만 수령 순서를 신청·확정할 수 있어요.
           </p>
           {mine && (
             <p className="info">

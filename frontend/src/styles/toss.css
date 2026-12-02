@@ -51,6 +51,8 @@
 :root[data-theme] h2{font-size:20px;letter-spacing:-.02em}
 :root[data-theme] h3{font-size:17px;letter-spacing:-.02em}
 :root[data-theme] small,:root[data-theme] .muted{color:var(--t-text4)!important}
+/* hidden 속성을 단 요소는 다른 규칙(display:flex 등)이 있어도 항상 숨긴다 (MOA-105) */
+[hidden]{display:none!important}
 :root[data-theme] a{color:var(--t-blue)}
 :root[data-theme] b,:root[data-theme] strong{font-weight:700}
 :root[data-theme] ::selection{background:var(--t-blue-pale2)}
@@ -349,7 +351,7 @@
 :root[data-theme] .ld-feature .ico{width:52px;height:52px;border-radius:16px;background:var(--t-blue-pale)!important;color:var(--t-blue)!important;margin-bottom:20px}
 :root[data-theme] .ld-feature:nth-child(2) .ico{background:var(--t-green-pale)!important;color:var(--t-green)!important}
 :root[data-theme] .ld-feature:nth-child(3) .ico{background:var(--t-purple-pale)!important;color:var(--t-purple)!important}
-:root[data-theme] .ld-feature:nth-child(4) .ico{background:var(--t-orange-pale)!important;color:var(--t-orange)!important}
+:root[data-theme] .ld-feature:nth-child(4) .ico{background:var(--t-teal-pale)!important;color:var(--t-teal)!important}
 :root[data-theme] .ld-feature h3{font-size:19px;margin-bottom:10px}
 :root[data-theme] .ld-feature p,:root[data-theme] .ld-step p{font-size:15px;color:var(--t-text4)}
 :root[data-theme] .ld-steps{gap:16px}
@@ -1003,8 +1005,11 @@ html{scrollbar-gutter:stable}
 /* 모임 찾기: 목록 카드 높이는 지도 카드에 맞춰 유지하고 내용만 내부에서 스크롤한다 */
 :root[data-theme] .matching-layout-two>.matching-info>.card{display:flex!important;flex-direction:column!important;height:100%!important;min-height:640px!important;overflow:hidden!important}
 :root[data-theme] .matching-info .group-browser-body{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow-y:auto;padding-right:4px}
-:root[data-theme] .matching-info .filtered-group-panel{flex:0 0 auto;margin-bottom:0}
-:root[data-theme] .matching-info .filtered-group-list{flex:0 1 auto;max-height:240px}
+/* 검색된 모임 목록이 상자 높이를 꽉 채운다 (MOA-105). 상세정보가 열리면 목록이 줄어들고(최소 160px) 상자 안에서 스크롤 */
+:root[data-theme] .matching-info .filtered-group-panel{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;margin-bottom:0}
+:root[data-theme] .matching-info .filtered-group-list{flex:1 1 auto;min-height:160px;max-height:none;align-content:start}
+:root[data-theme] .matching-info .selected-group-details{flex:0 0 auto}
+@media(max-width:950px){:root[data-theme] .matching-info .filtered-group-list{max-height:360px}}
 :root[data-theme] .selected-group-details{margin-top:16px;padding-top:16px;border-top:1px solid var(--t-line-soft);overflow-wrap:anywhere}
 :root[data-theme] .selected-group-details-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 :root[data-theme] .selected-group-details-heading h3{margin:0;color:var(--t-text);font-size:16px}
@@ -1046,7 +1051,7 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .chat-rules-error{margin:0;padding:12px;border-radius:12px;background:var(--t-red-pale);color:var(--t-red)}
 :root[data-theme] .chat-room{gap:8px}
 :root[data-theme] .chat-unread-count{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--t-red);color:#fff;font-size:11px;font-weight:800;line-height:1}
-:root[data-theme] .chat-tab-unread-dot{position:absolute;left:50%;bottom:5px;width:6px;height:6px;transform:translateX(-50%);border-radius:50%;background:#e5485d;box-shadow:0 0 0 2px var(--t-surface)}
+:root[data-theme] .chat-tab-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:2px;border-radius:999px;background:var(--t-blue);color:#fff;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 :root[data-theme]{scrollbar-color:var(--t-blue) var(--t-surface2);scrollbar-width:thin}
 :root[data-theme]::-webkit-scrollbar,:root[data-theme] *::-webkit-scrollbar{width:8px;height:8px}
 :root[data-theme]::-webkit-scrollbar-track,:root[data-theme] *::-webkit-scrollbar-track{border-radius:8px;background:var(--t-surface2)}
@@ -1159,7 +1164,8 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .input-unit>input[type=number]{-moz-appearance:textfield!important;appearance:textfield!important;padding-right:64px!important}
 :root[data-theme] .input-unit>input[type=number]::-webkit-inner-spin-button,:root[data-theme] .input-unit>input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none!important;display:none!important;margin:0!important}
 :root[data-theme] .input-unit-text{right:18px}
-:root[data-theme] .input-unit>input{font-size:18px!important;font-weight:700!important;font-variant-numeric:tabular-nums}
+/* 큰 숫자(18px)여도 칸 높이는 다른 입력칸과 같은 50px 로 고정 (위아래 여백 대신 높이로) */
+:root[data-theme] .input-unit>input{box-sizing:border-box;height:50px;min-height:50px;padding-top:0!important;padding-bottom:0!important;font-size:18px!important;font-weight:700!important;font-variant-numeric:tabular-nums}
 /* 단위 없는 숫자 칸(모임 번호 등)은 오른쪽 여백을 보통으로, 단위 있는 칸만 단위 자리를 비운다 */
 :root[data-theme] .input-unit:not(.has-unit)>input[type=number]{padding-right:16px!important}
 /* 계좌 등록 상자: '모임 공개 설정' 위에 여백 (MOA-105) */
@@ -1186,3 +1192,50 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .manage-gate-desc{font-size:14px;color:var(--t-text4)}
 /* 막의 경계가 페이지 배경과 구분되게: 흰 테두리 + 바깥 그림자 */
 :root[data-theme] .manage-gate-cover{border:2px solid var(--t-surface);box-shadow:var(--t-shadow),0 10px 30px -12px rgba(19,42,88,.25)}
+/* 목록 칸(list-item)이 .list 묶음 밖에서 연달아 나와도 서로 붙지 않게 기본 간격 (MOA-105). 표처럼 줄로 쓰는 ops-flat 은 제외 */
+:root[data-theme] :not(.list)>.list-item+.list-item{margin-top:10px}
+:root[data-theme] .ops-flat :not(.list)>.list-item+.list-item{margin-top:0}
+/* 고객센터 · 자주 묻는 질문 (Faq.jsx, MOA-105): 대표 질문(faq-topic) → 하위 질문(faq-item) → 답 */
+:root[data-theme] .faq-search{width:100%;min-height:50px;margin-bottom:18px}
+:root[data-theme] .faq-search::placeholder{color:var(--t-text4)!important}   /* 검색칸 안내 글자만 밝게 */
+:root[data-theme] .faq-list{display:grid;gap:12px}
+:root[data-theme] .faq-topic{border:1px solid var(--t-line);border-radius:var(--t-radius-m);background:var(--t-surface);box-shadow:var(--t-shadow);transition:border-color .15s}
+:root[data-theme] .faq-topic[open]{border-color:var(--t-blue-pale2)}
+:root[data-theme] .faq-topic>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;color:var(--t-text)}
+:root[data-theme] .faq-topic>summary{padding:18px 20px;font-size:16px;font-weight:700}
+:root[data-theme] .faq-topic>summary::-webkit-details-marker{display:none}
+:root[data-theme] .faq-topic>summary::after{content:'';flex:0 0 auto;width:8px;height:8px;margin-left:4px;border-right:2px solid var(--t-text4);border-bottom:2px solid var(--t-text4);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+:root[data-theme] .faq-topic[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+:root[data-theme] .faq-topic>summary:focus-visible{outline:2px solid var(--t-blue);outline-offset:-2px;border-radius:var(--t-radius-m)}
+:root[data-theme] .faq-q{flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--t-blue-pale);color:var(--t-blue-text);font-size:13px;font-weight:800}
+:root[data-theme] .faq-question{flex:1;min-width:0;line-height:1.5}
+/* 하위 질문: 대표 질문 안쪽에 들여 쓴 목록 */
+:root[data-theme] .faq-sub{display:grid;gap:8px;padding:0 20px 18px 60px}
+:root[data-theme] .faq-item{border-radius:var(--t-radius-s);background:var(--t-surface2)}
+:root[data-theme] .faq-item{padding:14px 16px}
+:root[data-theme] .faq-item-q{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--t-text)}
+:root[data-theme] .faq-answer{margin:0;color:var(--t-text2);font-size:14px;line-height:1.75}
+:root[data-theme] .faq-more{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+:root[data-theme] .faq-more h3{margin:0 0 4px}
+:root[data-theme] .faq-more p{margin:0}
+@media(max-width:560px){:root[data-theme] .faq-sub{padding-left:20px}}
+/* 운영 관리: 모집 중 정원 수정 칸 (MOA-105) */
+:root[data-theme] .capacity-edit{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:14px 16px;border-radius:var(--t-radius-m);background:var(--t-surface2)}
+:root[data-theme] .capacity-edit label{font-size:14px;font-weight:700;color:var(--t-text)}
+:root[data-theme] .capacity-input{width:140px}
+:root[data-theme] .capacity-hint{flex-basis:100%;font-size:13px}
+/* 검색된 모임 상자는 지도 상자 높이에 맞추고, 목록이 길어도 상자를 늘리지 않는다 (MOA-105).
+   contain:size = 안의 내용 길이가 상자 크기에 영향을 주지 않게 → 목록·상세정보는 상자 안에서 스크롤 */
+@media(min-width:951px){:root[data-theme] .matching-layout-two>.matching-info>.card{contain:size}}
+:root[data-theme] .matching-info .selected-group-details{margin-top:0!important;padding-top:0!important;border-top:0!important}
+/* 모임 홈: 내 계모임 분류 알약 · 가입 신청한 모임 안내 (MOA-105) */
+:root[data-theme] .mg-tabs{margin-bottom:16px;flex-wrap:wrap}
+:root[data-theme] .mg-pending-note{margin:0}
+/* 모임 상세정보 아래 버튼 줄(가입 신청·시뮬레이션): 조금 더 띄우고, 두 버튼 높이·세로 위치를 똑같이 (MOA-105) */
+:root[data-theme] .group-info-actions{margin-top:22px;align-items:center}
+:root[data-theme] .group-info-actions>.btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:48px}
+:root[data-theme] .group-info-actions>.btn.primary{border:1px solid transparent}   /* 테두리 있는 옆 버튼과 두께를 맞춰 높이 차이 없앰 */
+/* 검색된 모임 상자: 스크롤은 되지만 스크롤 막대(슬라이드 바)는 숨긴다 (MOA-105) */
+:root[data-theme] .matching-info .group-browser-body,:root[data-theme] .matching-info .filtered-group-list{scrollbar-width:none;-ms-overflow-style:none}
+:root[data-theme] .matching-info .group-browser-body::-webkit-scrollbar,:root[data-theme] .matching-info .filtered-group-list::-webkit-scrollbar{display:none}
+:root[data-theme] .mg-pending-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}

@@ -43,7 +43,7 @@ function GroupTabsBar({ pathname }) {
   const [params, setParams] = useSearchParams();
   const my = useMyGroups();
   const { ui, setUi } = useApp();
-  const [hasUnreadChat, setHasUnreadChat] = useState(false);
+  const [unreadChat, setUnreadChat] = useState(0);   // 안 읽은 채팅 메시지 수 (모든 방 합계)
   const onList = LIST_PATHS.includes(pathname);
   // 목록 화면에서는 주소에 모임이 없으니 최근 본 모임을 쓴다
   const gid = onList ? String(ui.lastGroupId || '') : (params.get('groupId') || '');
@@ -70,7 +70,7 @@ function GroupTabsBar({ pathname }) {
     let active = true;
     const refreshUnread = () => {
       chat.fetchRooms()
-        .then(items => { if (active) setHasUnreadChat(items.some(room => room.unreadCount > 0)); })
+        .then(items => { if (active) setUnreadChat(items.reduce((sum, room) => sum + (Number(room.unreadCount) || 0), 0)); })
         .catch(error => console.warn('[채팅] 안 읽은 메시지 조회 실패:', error?.message || error));
     };
     refreshUnread();
@@ -92,7 +92,8 @@ function GroupTabsBar({ pathname }) {
           <NavLink key={p} to={`${p}${query}`} role="tab" aria-selected={isTabOn(p, pathname)}
             className={() => `group-tab ${isTabOn(p, pathname) ? 'active' : ''}`}>
             <Icon name={icon} size={17} /><span>{title}</span>
-            {p === '/chat' && hasUnreadChat && <span className="chat-tab-unread-dot" aria-label="안 읽은 채팅 메시지가 있어요" />}
+            {/* 안 읽은 채팅: 빨간 점 대신 이름 옆 파란 숫자 배지 (MOA-105) */}
+            {p === '/chat' && unreadChat > 0 && <span className="chat-tab-badge" aria-label={`안 읽은 채팅 메시지 ${unreadChat}개`}>{unreadChat > 99 ? '99+' : unreadChat}</span>}
           </NavLink>
         ))}
         {/* 모임과 상관없는 화면은 구분선 뒤에 */}

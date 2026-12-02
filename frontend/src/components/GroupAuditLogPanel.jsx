@@ -112,13 +112,14 @@ export default function GroupAuditLogPanel({ groupId, refreshKey = 0 }) {
         }}
       >
         <div className="field" style={{ marginBottom: 0, minWidth: 220 }}>
-          <label htmlFor={`group-audit-filter-${groupId}`}>이벤트 유형</label>
+          {/* 칸 이름은 화면에서 뺐다 (MOA-105). 화면 낭독기용 이름은 aria-label 로 남긴다 */}
           <SelectBox
             id={`group-audit-filter-${groupId}`}
+            aria-label="이벤트 유형으로 거르기"
             value={eventType}
             onChange={handleFilterChange}
           >
-            <option value="ALL">전체 이벤트</option>
+            <option value="ALL">전체</option>
             {eventTypes.map(code => (
               <option key={code} value={code}>
                 {formatAuditEventLabel(code)}
