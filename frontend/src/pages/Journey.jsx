@@ -59,6 +59,9 @@ export default function Journey() {
   // 처음엔 빈칸. 서버에 저장된 금융 프로필이 있으면 자동으로 채운다
   const [f, setF] = useState(() => Object.fromEntries(FIELDS.map(([k]) => [k, f0[k] ?? ''])));
   const [consent, setConsent] = useState(!!f0.consentAt);
+  // 칸 아래 안내는 그 칸을 한 번 건드린 뒤(touched) 또는 '다음 단계'를 눌렀을 때(tried)부터 보여 준다 — 처음부터 빨간 글씨가 가득하지 않게
+  const [touched, setTouched] = useState({});
+  const [tried, setTried] = useState(false);
   // F09 자가 응답 4문항 — 저장하지 않으므로 이 탭에서 답한 값만 다시 채운다
   const [answers, setAnswers] = useState(() => ({ ...emptyAnswers(), ...(finance.getSelfReport() || {}) }));
   const syncedServerKeyRef = useRef(f0.serverSyncedAt || '');
@@ -138,19 +141,42 @@ export default function Journey() {
     return recItems.find((g) => g.id === selectedId) || recItems[0];
   }, [recItems, selectedId]);
 
-  const valid = consent && finance.isSelfReportComplete(answers) && FIELDS.every(([k]) => f[k] !== '' && Number.isFinite(Number(f[k])) && Number(f[k]) >= 0);
+  // 칸마다 빠진 것을 그 칸 바로 아래에 알려 준다 (MOA-105, 네이버 로그인처럼)
+  const fieldError = (k, t) => {
+    if (f[k] === '' || f[k] == null) return `${t}${/[가-힣]/.test(t.slice(-1)) && (t.slice(-1).charCodeAt(0) - 0xac00) % 28 ? '을' : '를'} 입력해 주세요.`;
+    if (!Number.isFinite(Number(f[k])) || Number(f[k]) < 0) return '양수로 입력해 주세요. (없으면 0)';
+    return '';
+  };
+  const answerError = q => (q.options.some(([code]) => code === answers?.[q.key]) ? '' : '답을 골라 주세요.');
+  const errors = {
+    ...Object.fromEntries(FIELDS.map(([k, t]) => [k, fieldError(k, t)])),
+    ...Object.fromEntries(finance.SELF_REPORT_QUESTIONS.map(q => [q.key, answerError(q)])),
+    consent: consent ? '' : '동의해야 다음 단계로 갈 수 있어요.',
+  };
+  const valid = Object.values(errors).every(e => !e);
+  const shown = k => ((tried || touched[k]) ? errors[k] : '');
+  const touch = k => () => setTouched(t => (t[k] ? t : { ...t, [k]: true }));
+  /** '다음 단계' 를 눌렀는데 빠진 게 있으면: 모든 칸의 안내를 켜고, 첫 번째로 빠진 칸으로 커서를 옮긴다 */
+  const showMissing = () => {
+    setTried(true);
+    const first = [...FIELDS.map(([k]) => k), ...finance.SELF_REPORT_QUESTIONS.map(q => q.key), 'consent'].find(k => errors[k]);
+    document.getElementById(first === 'consent' ? 'journey-consent' : first)?.focus();
+  };
   const goStep = n => { run(() => finance.setJourneyStep(n)).then(() => window.scrollTo(0, 0)); };
   const hasProfile = finance.hasFinanceProfile(f0);
   let content;
-  if (step === 1) content = <form noValidate onSubmit={e => { e.preventDefault(); if (valid) run(async () => { finance.setSelfReport(answers); await finance.saveFinance(f); }); }}>
-    <div className="form-grid">{FIELDS.map(([k, t]) => <Input key={k} label={`${t} (만 원)`} name={k} type="number" min={0} required value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} />)}</div>
+  if (step === 1) content = <form noValidate onSubmit={e => { e.preventDefault(); if (!valid) { showMissing(); return; } run(async () => { finance.setSelfReport(answers); await finance.saveFinance(f); }); }}>
+    <div className="form-grid">{FIELDS.map(([k, t]) => <Input key={k} label={`${t} (만 원)`} name={k} type="number" min={0} required value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} onBlur={touch(k)} error={shown(k)} />)}</div>
     {step === 1 && stepHint && <p className="muted mini" style={{ marginTop: 10 }}>비슷한 소득대 평균 소비지출 {won(stepHint.consumption)} · 비소비지출 {won(stepHint.nonconsumption)}</p>}
     <h3 style={{ marginTop: 22 }}>신용 관련 질문</h3>
     <p className="muted mini">위험 등급을 계산하는 데만 쓰고 저장하지 않아요. 다시 분석할 때는 다시 답해 주세요.</p>
-    <div className="form-grid">{finance.SELF_REPORT_QUESTIONS.map(q => <Select key={q.key} label={q.label} name={q.key} required value={answers[q.key]} onChange={e => setAnswers({ ...answers, [q.key]: e.target.value })} options={[['', '선택해 주세요'], ...q.options]} />)}</div>
-    <label className="checkline"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span><b>금융정보 분석 및 추천 목적의 데이터 이용에 동의합니다.</b></span></label>
+    <div className="form-grid">{finance.SELF_REPORT_QUESTIONS.map(q => <Select key={q.key} label={q.label} name={q.key} required value={answers[q.key]} onChange={e => { setAnswers({ ...answers, [q.key]: e.target.value }); touch(q.key)(); }} onBlur={touch(q.key)} error={shown(q.key)} options={[['', '선택해 주세요'], ...q.options]} />)}</div>
+    <label className="checkline"><input id="journey-consent" type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}
+      aria-invalid={!!shown('consent')} aria-describedby={shown('consent') ? 'consent-error' : undefined} /><span><b>금융정보 분석 및 추천 목적의 데이터 이용에 동의합니다.</b></span></label>
+    {shown('consent') && <small id="consent-error" className="field-error">{shown('consent')}</small>}
     <p className="muted mini">입력한 금융정보와 AI 분석 결과는 계정에 안전하게 저장되어 다시 로그인해도 유지돼요.</p>
-    <div className="actions"><button className="btn primary" disabled={!valid}>다음 단계 →</button></div></form>;
+    {/* 버튼은 막지 않는다: 누르면 빠진 칸마다 안내가 뜨고 첫 빈칸으로 이동 */}
+    <div className="actions"><button className="btn primary">다음 단계 →</button></div></form>;
   if (step === 2) content = <><h2>입력 데이터 분석</h2><FinanceAssessmentStatus {...mlAssessment} /><div className="fin-stats fin-stats-3">{[['월수입', hasProfile ? won(f0.income) : '-'], ['월지출', hasProfile ? won(Number(f0.fixed) + Number(f0.variable)) : '-'], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전', '수입 − 지출 − 저축 − 비상금']].map(([t, v, hint]) => <div key={t} className="fin-stat fin-stat-soft"><small>{t}</small><b>{v}</b>{hint && <small className="muted mini">{hint}</small>}</div>)}</div>{hasProfile && <SpendingCompare hint={stepHint} myExpense={Number(f0.fixed) + Number(f0.variable)} />}{a && a.free < 0 && <p className="warning mini" style={{ marginTop: 10 }}>{finance.noRecommendReason(a)} 지출이나 저축·비상금 금액을 줄이면 납입 여유가 생겨요.</p>}<p className="info journey-analysis-note">금액은 입력값에 따른 참고 분석이며 실제 금융 건전성을 보장하지 않습니다.</p><div className="actions"><button className="btn soft" onClick={() => goStep(1)}>← 이전</button><button className="btn primary" onClick={() => goStep(3)}>분석 확인 · 다음 →</button></div></>;
   const assessment = finance.getMlAssessment();
   if (step === 3) content = <><FallbackNotice />{a ? (a.rec > 0
