@@ -92,7 +92,7 @@ export default function GroupAuditLogPanel({ groupId, refreshKey = 0 }) {
   return (
     <Card>
       <div className="item-head">
-        <h2>모임 운영 기록 (감사 로그)</h2>
+        <h2>모임 운영 기록</h2>
         <span className="pill">
           {state.status === 'ready' ? `총 ${totalCount}건 · 수정·삭제 불가` : '조회 전용'}
         </span>
