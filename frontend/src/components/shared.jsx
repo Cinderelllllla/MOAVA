@@ -203,17 +203,17 @@ export function RiskExplanation() {
   if (!assessment || assessment.fallback || !Array.isArray(factors)) return null;
   const label = riskTierOf(assessment.risk).label;
   const text = factors.length
-    ? `${factors.map(f => `'${factorPhrase(f)}'`).join(', ')} 요인으로 위험 등급이 '${label}'(으)로 분석되었어요.`
+    ? `${factors.map(f => `'${factorPhrase(f)}'`).join(', ')} 요인으로 연체 위험 등급이 '${label}'(으)로 분석되었어요.`
     : `연체·대출·카드 사용 응답에서 위험을 크게 높이는 요인이 없어 '${label}'(으)로 분석되었어요.`;
   return <>
     <span style={{ display: 'block', marginTop: 6 }}>{text}</span>
     <small style={{ display: 'block', marginTop: 4, opacity: 0.85 }}>AI 모델이 신용 질문 응답을 바탕으로 계산한 참고 설명이에요. 실제 신용평가와 다를 수 있어요.</small>
   </>;
 }
-export const RiskLabel = () => { const assessment = finance.getMlAssessment(); return assessment ? <>위험 등급 <RiskBadge risk={assessment.risk} /></> : <>아직 위험 등급 분석 전이에요.</>; };
+export const RiskLabel = () => { const assessment = finance.getMlAssessment(); return assessment ? <>연체 위험 등급 <RiskBadge risk={assessment.risk} /></> : <>아직 연체 위험 등급 분석 전이에요.</>; };
 
 const FALLBACK_TEXT = {
-  PREVIOUS: 'AI 분석 서버에 연결하지 못해 최근 위험 등급으로 계산했어요. 잠시 후 다시 분석하면 최신 결과로 바뀌어요.',
+  PREVIOUS: 'AI 분석 서버에 연결하지 못해 최근 연체 위험 등급으로 계산했어요. 잠시 후 다시 분석하면 최신 결과로 바뀌어요.',
   DEFAULT: "AI 분석 서버에 연결하지 못해 기본 '주의' 등급으로 계산했어요. 잠시 후 다시 분석하면 최신 결과로 바뀌어요.",
 };
 /** MOA-95 ML 장애 대체값 안내 (오류가 아니라 안내 색). 대체값이 아니면 아무것도 그리지 않는다 */

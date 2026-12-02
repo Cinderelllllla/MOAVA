@@ -170,7 +170,7 @@ export default function Journey() {
     <div className="form-grid">{FIELDS.map(([k, t]) => <Input key={k} label={`${t} (만 원)`} name={k} type="number" min={0} required value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} onBlur={touch(k)} error={shown(k)} />)}</div>
     {step === 1 && stepHint && <p className="muted mini" style={{ marginTop: 10 }}>비슷한 소득대 평균 소비지출 {won(stepHint.consumption)} · 비소비지출 {won(stepHint.nonconsumption)}</p>}
     <h3 style={{ marginTop: 22 }}>신용 관련 질문</h3>
-    <p className="muted mini">위험 등급을 계산하는 데만 쓰고 저장하지 않아요. 다시 분석할 때는 다시 답해 주세요.</p>
+    <p className="muted mini">연체 위험 등급을 계산하는 데만 쓰고 저장하지 않아요. 다시 분석할 때는 다시 답해 주세요.</p>
     <div className="form-grid">{finance.SELF_REPORT_QUESTIONS.map(q => <Select key={q.key} label={q.label} name={q.key} required value={answers[q.key]} onChange={e => { setAnswers({ ...answers, [q.key]: e.target.value }); touch(q.key)(); }} onBlur={touch(q.key)} error={shown(q.key)} options={[['', '선택해 주세요'], ...q.options]} />)}</div>
     <label className="checkline"><input id="journey-consent" type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}
       aria-invalid={!!shown('consent')} aria-describedby={shown('consent') ? 'consent-error' : undefined} /><span><b>금융정보 분석 및 추천 목적의 데이터 이용에 동의합니다.</b></span></label>
@@ -181,14 +181,25 @@ export default function Journey() {
   if (step === 2) content = <><h2>입력 데이터 분석</h2><FinanceAssessmentStatus {...mlAssessment} /><div className="fin-stats fin-stats-3">{[['월수입', hasProfile ? won(f0.income) : '-'], ['월지출', hasProfile ? won(Number(f0.fixed) + Number(f0.variable)) : '-'], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전', '수입 − 지출 − 저축']].map(([t, v, hint]) => <div key={t} className="fin-stat fin-stat-soft"><small>{t}</small><b>{v}</b>{hint && <small className="muted mini">{hint}</small>}</div>)}</div>{/* 분석 안내는 상자 하나에 줄로 모은다 (MOA-105, 예전엔 상자 3개가 따로 있어 눈에 안 들어왔다) */}
     {(hasProfile || (a && a.free < 0)) && <ul className="journey-notes">
       {hasProfile && <SpendingCompare hint={stepHint} myExpense={Number(f0.fixed) + Number(f0.variable)} />}
-      {a && a.free < 0 && <li className="warn">{finance.noRecommendReason(a)} 지출이나 저축 금액을 줄이면 납입 여유가 생겨요.</li>}
+      {a && a.free < 0 && <li className="warn">{finance.noRecommendReason(a)}</li>}
     </ul>}
     {/* 면책 문구는 상자 없이 작은 글씨로 */}
     <p className="muted mini journey-disclaimer">금액은 입력값에 따른 참고 분석이며 실제 금융 건전성을 보장하지 않습니다.</p><div className="actions"><button className="btn soft" onClick={() => goStep(1)}>← 이전</button><button className="btn primary" onClick={() => goStep(3)}>분석 확인 · 다음 →</button></div></>;
   const assessment = finance.getMlAssessment();
   if (step === 3) content = <><FallbackNotice />{a ? (a.rec > 0
-    ? <div className="hero"><h2>추천 월 납입액은 {won(a.rec)}입니다.</h2><p><RiskLabel /><RiskExplanation /></p></div>
-    : <div className="hero"><h2>지금은 계모임 납입을 추천하기 어려워요.</h2><p>{finance.noRecommendReason(a)}<br />지출이나 저축 금액을 조정한 뒤 다시 분석해 보세요.</p><p><RiskLabel /><RiskExplanation /></p></div>) : <div className="empty">아직 AI 분석 결과가 없어 추천 납입액을 계산하지 못했어요. 아래에서 분석 상태를 확인해 주세요.</div>}<div style={{ marginTop: 14 }}><FinanceAssessmentStatus {...mlAssessment} /></div>{assessment && a && a.free > 0 && <details className="fin-summary-calc journey-calc"><summary>추천액 계산 과정 보기 · 안전계수 {assessment.risk.safety_factor}</summary><RecommendCalc free={a.free} k={assessment.risk.safety_factor} rec={a.rec} /><p className="muted mini" style={{ margin: '8px 0 0' }}>{assessment.fallback ? 'AI 분석 서버 대신 계산한 결과예요.' : '입력하신 신용 답변 기준 · 교육용 모델 (실제 신용평가가 아니에요)'}</p></details>}<div className="actions" style={{ marginTop: 20 }}><button className="btn soft" onClick={() => goStep(2)}>← 이전</button><button className="btn primary" onClick={() => goStep(4)}>모임 추천 보기 →</button></div></>;
+    // 결과 카드 (MOA-105): 큰 파란 배너 안에 글이 몰려 있어 눈에 안 들어오던 것 → 흰 카드에 '숫자 · 이유 · 위험 등급' 칸을 나눠서
+    ? <section className="rec-card">
+        <small className="rec-card-label">추천 월 납입액</small>
+        <b className="rec-card-value">{won(a.rec)}</b>
+        <p className="rec-card-desc">매달 이 금액이면 무리 없이 계모임에 참여할 수 있어요.</p>
+        <div className="rec-card-risk"><div className="rec-card-risk-head"><RiskLabel /></div><RiskExplanation /></div>
+      </section>
+    : <section className="rec-card short">
+        <small className="rec-card-label">지금은 계모임 납입을 추천하기 어려워요</small>
+        <b className="rec-card-value">{a.free < 0 ? `매달 ${won(-a.free)} 부족` : '매달 남는 돈 없음'}</b>
+        <p className="rec-card-desc">{finance.noRecommendReason(a)}</p>
+        <div className="rec-card-risk"><div className="rec-card-risk-head"><RiskLabel /></div><RiskExplanation /></div>
+      </section>) : <div className="empty">아직 AI 분석 결과가 없어 추천 납입액을 계산하지 못했어요. 아래에서 분석 상태를 확인해 주세요.</div>}<div style={{ marginTop: 14 }}><FinanceAssessmentStatus {...mlAssessment} /></div>{assessment && a && a.free > 0 && <details className="fin-summary-calc journey-calc"><summary>추천액 계산 과정 보기 · 안전계수 {assessment.risk.safety_factor}</summary><RecommendCalc free={a.free} k={assessment.risk.safety_factor} rec={a.rec} /><p className="muted mini" style={{ margin: '8px 0 0' }}>{assessment.fallback ? 'AI 분석 서버 대신 계산한 결과예요.' : '입력하신 신용 답변 기준 · 교육용 모델 (실제 신용평가가 아니에요)'}</p></details>}<div className="actions" style={{ marginTop: 20 }}><button className="btn soft" onClick={() => goStep(2)}>← 이전</button><button className="btn primary" onClick={() => goStep(4)}>모임 추천 보기 →</button></div></>;
   if (step === 4) {
     const recMeta = recState.data;
     const regionSummary = recMeta?.regionLabel || '활동 지역 미설정';

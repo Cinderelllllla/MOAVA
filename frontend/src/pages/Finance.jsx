@@ -35,7 +35,7 @@ export function Finance() {
             <p className="fin-summary-goal">{goalText(f.goal, a)}</p>
           </div>
           <div className="fin-summary-risk">
-            <small>위험 등급</small>
+            <small>연체 위험 등급</small>
             <div><RiskBadge risk={assessment.risk} />{assessment.risk.safety_factor != null && <span className="muted mini"> 안전계수 {assessment.risk.safety_factor}</span>}</div>
           </div>
         </div>
@@ -58,7 +58,7 @@ export function Finance() {
       <div className="item-head" style={{ alignItems: 'center', marginBottom: 6 }}><h2 style={{ margin: 0 }}>월별 수입 · 지출</h2><button className="btn small soft" onClick={() => nav('/finance/monthly')}>월별 데이터 입력 →</button></div>
       <MonthlyChart />
     </Card>
-    <p className="muted mini" style={{ marginTop: 12 }}>추천액과 위험 등급은 입력한 금융정보를 AI가 분석한 참고 결과예요. 실제 신용평가와 다를 수 있어요.</p></>;
+    <p className="muted mini" style={{ marginTop: 12 }}>추천액과 연체 위험 등급은 입력한 금융정보를 AI가 분석한 참고 결과예요. 실제 신용평가와 다를 수 있어요.</p></>;
 }
 
 /** 희망 납입액과 추천액 비교 한 줄 */
