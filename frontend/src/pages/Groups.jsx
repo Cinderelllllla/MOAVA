@@ -186,14 +186,6 @@ export default function Groups() {
   };
 
   const selectFromList = (group) => {
-    if (chosen?.id === group.id) {
-      setUi({ focus: null });
-      setActivePin(null);
-      setShowDetails(false);
-      setSim(null);
-      return;
-    }
-
     const meta = resolvePinMeta(group);
     const groupsInPin = list.filter((item) => resolvePinMeta(item).key === meta.key);
     setActivePin({ region: meta.title, pinKey: meta.key });
@@ -285,12 +277,33 @@ export default function Groups() {
                 loadingText="공개 모임 정보를 불러오는 중이에요."
               >
                 {list.length ? (
-                  <>
+                  // 상세 보기를 누르면 목록 대신 그 모임 상세정보만 보여 주고, [닫기]를 누르면 목록으로 돌아온다 (MOA-105)
+                  showDetails && chosen ? (
+                    <section ref={detailsRef} className="selected-group-details" aria-label="선택한 모임 상세정보">
+                      <div className="selected-group-details-heading">
+                        <h3>모임 상세정보</h3>
+                        <button
+                          type="button"
+                          className="btn small soft"
+                          onClick={() => {
+                            setShowDetails(false);
+                            setSim(null);
+                          }}
+                        >
+                          닫기
+                        </button>
+                      </div>
+                      {sim
+                        ? <InlineSimulator g={sim} onClose={() => setSim(null)} />
+                        : <GroupInfo g={chosen} onSim={setSim} />}
+                    </section>
+                  ) : (
                     <section className="filtered-group-panel" aria-label="검색된 모임">
                       <div className="filtered-group-heading">
-                        <span>모임을 누르면 지도에서 위치를 보여 주고, 아래에 상세정보가 열려요.</span>
+                        <span>모임을 누르면 지도에서 위치를 보여 주고, 상세정보가 열려요.</span>
                         <span>{list.length}개</span>
                       </div>
+                      {/* 모임이 많으면 상자 안에서 스크롤 (상자는 지도 높이에 맞춰 고정) */}
                       <div className="filtered-group-list">
                         {list.map((g) => {
                           // 모집 중인 모임만 목록에 뜨므로 상태 칩은 빼고, 참여 인원을 모임명 옆에 둔다 (MOA-105)
@@ -311,7 +324,7 @@ export default function Groups() {
                               <span className="muted mini">{g.region} · {g.purpose}</span>
                             </span>
                             <span className="filtered-group-more">
-                              {chosen?.id === g.id && showDetails ? '보는 중' : '상세 보기'}
+                              상세 보기
                               <Icon name="right" size={14} />
                             </span>
                           </button>
@@ -319,27 +332,7 @@ export default function Groups() {
                         })}
                       </div>
                     </section>
-                    {showDetails && chosen && (
-                      <section ref={detailsRef} className="selected-group-details" aria-label="선택한 모임 상세정보">
-                        <div className="selected-group-details-heading">
-                          <h3>모임 상세정보</h3>
-                          <button
-                            type="button"
-                            className="btn small soft"
-                            onClick={() => {
-                              setShowDetails(false);
-                              setSim(null);
-                            }}
-                          >
-                            닫기
-                          </button>
-                        </div>
-                        {sim
-                          ? <InlineSimulator g={sim} onClose={() => setSim(null)} />
-                          : <GroupInfo g={chosen} onSim={setSim} />}
-                      </section>
-                    )}
-                  </>
+                  )
                 ) : (
                   <div className="group-info-empty">
                     <h3>조건에 맞는 공개 모임이 없어요</h3>

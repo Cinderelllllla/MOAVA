@@ -1005,8 +1005,11 @@ html{scrollbar-gutter:stable}
 /* 모임 찾기: 목록 카드 높이는 지도 카드에 맞춰 유지하고 내용만 내부에서 스크롤한다 */
 :root[data-theme] .matching-layout-two>.matching-info>.card{display:flex!important;flex-direction:column!important;height:100%!important;min-height:640px!important;overflow:hidden!important}
 :root[data-theme] .matching-info .group-browser-body{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow-y:auto;padding-right:4px}
-:root[data-theme] .matching-info .filtered-group-panel{flex:0 0 auto;margin-bottom:0}
-:root[data-theme] .matching-info .filtered-group-list{flex:0 1 auto;max-height:240px}
+/* 검색된 모임 목록이 상자 높이를 꽉 채운다 (MOA-105). 상세정보가 열리면 목록이 줄어들고(최소 160px) 상자 안에서 스크롤 */
+:root[data-theme] .matching-info .filtered-group-panel{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;margin-bottom:0}
+:root[data-theme] .matching-info .filtered-group-list{flex:1 1 auto;min-height:160px;max-height:none;align-content:start}
+:root[data-theme] .matching-info .selected-group-details{flex:0 0 auto}
+@media(max-width:950px){:root[data-theme] .matching-info .filtered-group-list{max-height:360px}}
 :root[data-theme] .selected-group-details{margin-top:16px;padding-top:16px;border-top:1px solid var(--t-line-soft);overflow-wrap:anywhere}
 :root[data-theme] .selected-group-details-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 :root[data-theme] .selected-group-details-heading h3{margin:0;color:var(--t-text);font-size:16px}
@@ -1220,3 +1223,7 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .capacity-edit label{font-size:14px;font-weight:700;color:var(--t-text)}
 :root[data-theme] .capacity-input{width:140px}
 :root[data-theme] .capacity-hint{flex-basis:100%;font-size:13px}
+/* 검색된 모임 상자는 지도 상자 높이에 맞추고, 목록이 길어도 상자를 늘리지 않는다 (MOA-105).
+   contain:size = 안의 내용 길이가 상자 크기에 영향을 주지 않게 → 목록·상세정보는 상자 안에서 스크롤 */
+@media(min-width:951px){:root[data-theme] .matching-layout-two>.matching-info>.card{contain:size}}
+:root[data-theme] .matching-info .selected-group-details{margin-top:0!important;padding-top:0!important;border-top:0!important}
