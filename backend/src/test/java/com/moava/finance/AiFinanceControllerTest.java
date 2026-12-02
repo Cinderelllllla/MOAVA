@@ -179,13 +179,13 @@ class AiFinanceControllerTest {
         when(ml.contribution(anyMap())).thenThrow(new FinanceException(HttpStatus.SERVICE_UNAVAILABLE,
                 "ML_UNAVAILABLE", "분석 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요."));
 
-        // 3,200,000 − 2,080,000 − 350,000 − 250,000 = 520,000 × 0.35 = 182,000 → 1만 원 단위 내림 180,000 (기록 없음 → 기본 '주의')
+        // 3,200,000 − 2,080,000 − 350,000 = 770,000 (비상예비금 제외) × 0.35 = 269,500 → 1만 원 단위 내림 260,000 (기록 없음 → 기본 '주의')
         mvc.perform(post("/api/v1/finance/ai/contribution").principal(member(7))
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.fallback").value(true))
                 .andExpect(jsonPath("$.data.fallback_source").value("DEFAULT"))
-                .andExpect(jsonPath("$.data.recommended_amount").value(180000))
+                .andExpect(jsonPath("$.data.recommended_amount").value(260000))
                 .andExpect(jsonPath("$.data.risk.risk_level").value("CAUTION"))
                 .andExpect(jsonPath("$.data.risk.default_probability").doesNotExist())
                 .andExpect(jsonPath("$.data.risk.factors").doesNotExist());   // 대체값은 요인을 알 수 없음

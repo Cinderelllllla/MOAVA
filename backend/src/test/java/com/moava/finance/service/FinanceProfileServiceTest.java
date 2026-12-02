@@ -58,11 +58,11 @@ class FinanceProfileServiceTest {
         assertEquals(3_200_000L, res.income());
         assertEquals(3, res.journeyStep());
         assertNotNull(res.assessment());
-        // available = 3,200,000 - 1,200,000 - 880,000 - 350,000 - 250,000 = 520,000
-        // byRisk = 520,000 * 0.50 = 260,000 <= cap (3,200,000 * 0.12 = 384,000) -> floor(260,000 / 10,000) * 10,000 = 260,000
-        assertEquals(520_000L, res.assessment().availableAmount());
-        assertEquals(260_000L, res.assessment().recommendedAmount());
-        assertFalse(res.assessment().capped());
+        // available = 3,200,000 - 1,200,000 - 880,000 - 350,000 = 770,000 (비상예비금 250,000 은 빼지 않음)
+        // byRisk = 770,000 * 0.50 = 385,000 > cap (3,200,000 * 0.12 = 384,000) -> capped, floor(384,000 / 10,000) * 10,000 = 380,000
+        assertEquals(770_000L, res.assessment().availableAmount());
+        assertEquals(380_000L, res.assessment().recommendedAmount());
+        assertTrue(res.assessment().capped());
         assertEquals("STABLE", res.assessment().riskLevel());
         assertEquals("안정", res.assessment().riskLabel());
         assertEquals(0.5, res.assessment().safetyFactor(), 0.001);

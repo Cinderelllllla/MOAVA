@@ -42,10 +42,11 @@ function SpendingCompare({ hint, myExpense }) {
     : diff < 0 ? `${base}보다 ${manwonText(-diff)} 적게 쓰고 있어요.`
       : `${base}보다 ${manwonText(diff)} 더 쓰고 있어요.`;
   const period = kosisPeriodText(hint.baseYm);
-  return <p className="info mini kosis-compare" style={{ marginTop: 10 }}>
+  // 분석 안내 묶음(journey-notes) 안의 한 줄로 들어간다 (MOA-105)
+  return <li>
     {text}
-    <small className="muted" style={{ display: 'block', marginTop: 4 }}>통계청 KOSIS 가계동향조사{period ? ` ${period}` : ''}</small>
-  </p>;
+    <small className="journey-note-src">통계청 KOSIS 가계동향조사{period ? ` ${period}` : ''}</small>
+  </li>;
 }
 
 const emptyAnswers = () => Object.fromEntries(finance.SELF_REPORT_QUESTIONS.map(q => [q.key, '']));
@@ -177,11 +178,17 @@ export default function Journey() {
     <p className="muted mini">입력한 금융정보와 AI 분석 결과는 계정에 안전하게 저장되어 다시 로그인해도 유지돼요.</p>
     {/* 버튼은 막지 않는다: 누르면 빠진 칸마다 안내가 뜨고 첫 빈칸으로 이동 */}
     <div className="actions"><button className="btn primary">다음 단계 →</button></div></form>;
-  if (step === 2) content = <><h2>입력 데이터 분석</h2><FinanceAssessmentStatus {...mlAssessment} /><div className="fin-stats fin-stats-3">{[['월수입', hasProfile ? won(f0.income) : '-'], ['월지출', hasProfile ? won(Number(f0.fixed) + Number(f0.variable)) : '-'], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전', '수입 − 지출 − 저축 − 비상금']].map(([t, v, hint]) => <div key={t} className="fin-stat fin-stat-soft"><small>{t}</small><b>{v}</b>{hint && <small className="muted mini">{hint}</small>}</div>)}</div>{hasProfile && <SpendingCompare hint={stepHint} myExpense={Number(f0.fixed) + Number(f0.variable)} />}{a && a.free < 0 && <p className="warning mini" style={{ marginTop: 10 }}>{finance.noRecommendReason(a)} 지출이나 저축·비상금 금액을 줄이면 납입 여유가 생겨요.</p>}<p className="info journey-analysis-note">금액은 입력값에 따른 참고 분석이며 실제 금융 건전성을 보장하지 않습니다.</p><div className="actions"><button className="btn soft" onClick={() => goStep(1)}>← 이전</button><button className="btn primary" onClick={() => goStep(3)}>분석 확인 · 다음 →</button></div></>;
+  if (step === 2) content = <><h2>입력 데이터 분석</h2><FinanceAssessmentStatus {...mlAssessment} /><div className="fin-stats fin-stats-3">{[['월수입', hasProfile ? won(f0.income) : '-'], ['월지출', hasProfile ? won(Number(f0.fixed) + Number(f0.variable)) : '-'], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전', '수입 − 지출 − 저축']].map(([t, v, hint]) => <div key={t} className="fin-stat fin-stat-soft"><small>{t}</small><b>{v}</b>{hint && <small className="muted mini">{hint}</small>}</div>)}</div>{/* 분석 안내는 상자 하나에 줄로 모은다 (MOA-105, 예전엔 상자 3개가 따로 있어 눈에 안 들어왔다) */}
+    {(hasProfile || (a && a.free < 0)) && <ul className="journey-notes">
+      {hasProfile && <SpendingCompare hint={stepHint} myExpense={Number(f0.fixed) + Number(f0.variable)} />}
+      {a && a.free < 0 && <li className="warn">{finance.noRecommendReason(a)} 지출이나 저축 금액을 줄이면 납입 여유가 생겨요.</li>}
+    </ul>}
+    {/* 면책 문구는 상자 없이 작은 글씨로 */}
+    <p className="muted mini journey-disclaimer">금액은 입력값에 따른 참고 분석이며 실제 금융 건전성을 보장하지 않습니다.</p><div className="actions"><button className="btn soft" onClick={() => goStep(1)}>← 이전</button><button className="btn primary" onClick={() => goStep(3)}>분석 확인 · 다음 →</button></div></>;
   const assessment = finance.getMlAssessment();
   if (step === 3) content = <><FallbackNotice />{a ? (a.rec > 0
     ? <div className="hero"><h2>추천 월 납입액은 {won(a.rec)}입니다.</h2><p><RiskLabel /><RiskExplanation /></p></div>
-    : <div className="hero"><h2>지금은 계모임 납입을 추천하기 어려워요.</h2><p>{finance.noRecommendReason(a)}<br />지출이나 저축·비상금 금액을 조정한 뒤 다시 분석해 보세요.</p><p><RiskLabel /><RiskExplanation /></p></div>) : <div className="empty">아직 AI 분석 결과가 없어 추천 납입액을 계산하지 못했어요. 아래에서 분석 상태를 확인해 주세요.</div>}<div style={{ marginTop: 14 }}><FinanceAssessmentStatus {...mlAssessment} /></div>{assessment && a && a.free > 0 && <details className="fin-summary-calc journey-calc"><summary>추천액 계산 과정 보기 · 안전계수 {assessment.risk.safety_factor}</summary><RecommendCalc free={a.free} k={assessment.risk.safety_factor} rec={a.rec} /><p className="muted mini" style={{ margin: '8px 0 0' }}>{assessment.fallback ? 'AI 분석 서버 대신 계산한 결과예요.' : '입력하신 신용 답변 기준 · 교육용 모델 (실제 신용평가가 아니에요)'}</p></details>}<div className="actions" style={{ marginTop: 20 }}><button className="btn soft" onClick={() => goStep(2)}>← 이전</button><button className="btn primary" onClick={() => goStep(4)}>모임 추천 보기 →</button></div></>;
+    : <div className="hero"><h2>지금은 계모임 납입을 추천하기 어려워요.</h2><p>{finance.noRecommendReason(a)}<br />지출이나 저축 금액을 조정한 뒤 다시 분석해 보세요.</p><p><RiskLabel /><RiskExplanation /></p></div>) : <div className="empty">아직 AI 분석 결과가 없어 추천 납입액을 계산하지 못했어요. 아래에서 분석 상태를 확인해 주세요.</div>}<div style={{ marginTop: 14 }}><FinanceAssessmentStatus {...mlAssessment} /></div>{assessment && a && a.free > 0 && <details className="fin-summary-calc journey-calc"><summary>추천액 계산 과정 보기 · 안전계수 {assessment.risk.safety_factor}</summary><RecommendCalc free={a.free} k={assessment.risk.safety_factor} rec={a.rec} /><p className="muted mini" style={{ margin: '8px 0 0' }}>{assessment.fallback ? 'AI 분석 서버 대신 계산한 결과예요.' : '입력하신 신용 답변 기준 · 교육용 모델 (실제 신용평가가 아니에요)'}</p></details>}<div className="actions" style={{ marginTop: 20 }}><button className="btn soft" onClick={() => goStep(2)}>← 이전</button><button className="btn primary" onClick={() => goStep(4)}>모임 추천 보기 →</button></div></>;
   if (step === 4) {
     const recMeta = recState.data;
     const regionSummary = recMeta?.regionLabel || '활동 지역 미설정';

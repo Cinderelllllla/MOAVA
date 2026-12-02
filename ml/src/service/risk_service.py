@@ -135,10 +135,12 @@ class RiskService:
 def recommend_amount(income: int, expense: int, saving: int, emergency: int, safety_factor: float) -> tuple[int, int, bool]:
     """(가용액, 추천 납입액, 상한 적용 여부).
 
+    가용액(매달 남는 돈) = 월소득 - 지출 - 저축. 비상예비금(emergency)은 '이미 가지고 있는 돈'이라
+    빼지도 더하지도 않는다 (MOA-105). 인자는 호출 모양을 바꾸지 않으려고 남겨 둔다.
     추천액 = min(가용액 x 안전계수, 월소득 x INCOME_CAP_RATIO) 를 ROUND_UNIT 단위로 내림. 0 미만이면 0.
-    프론트 finance.js 의 affordability() 와 같은 식이다.
+    백엔드 RiskPolicy.recommend 와 같은 식이다.
     """
-    available = income - expense - saving - emergency
+    available = income - expense - saving
     if available <= 0:
         return available, 0, False
     # 부동소수 오차로 경계값이 한 단위 내려가지 않도록 Decimal 로 계산한다.

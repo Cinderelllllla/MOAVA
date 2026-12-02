@@ -1073,3 +1073,13 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .sb-option.selected{color:var(--t-blue-text);font-weight:700}
 :root[data-theme] .sb-option.placeholder{color:var(--t-text5)}
 :root[data-theme] .sb-option .moa-icon{flex:0 0 auto}
+
+/* 맞춤 추천 2단계 분석 안내 (MOA-105) — 안내 여러 개를 상자 하나에 점 목록으로, 면책 문구는 상자 없이 작은 글씨 */
+:root[data-theme] .journey-notes{list-style:none;margin:14px 0 0;padding:16px 18px;border-radius:var(--t-radius-m);background:var(--t-fill);display:flex;flex-direction:column;gap:12px}
+:root[data-theme] .journey-notes:empty{display:none}
+:root[data-theme] .journey-notes li{position:relative;padding-left:14px;color:var(--t-text2);font-size:14px;line-height:1.6}
+:root[data-theme] .journey-notes li::before{content:'';position:absolute;left:0;top:.65em;width:5px;height:5px;border-radius:50%;background:var(--t-text6)}
+:root[data-theme] .journey-notes li.warn{color:var(--t-text)}
+:root[data-theme] .journey-notes li.warn::before{background:var(--t-red)}
+:root[data-theme] .journey-note-src{display:block;margin-top:2px;font-size:12px}
+:root[data-theme] .journey-disclaimer{margin:12px 2px 0}

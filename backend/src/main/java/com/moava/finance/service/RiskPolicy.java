@@ -52,11 +52,13 @@ public final class RiskPolicy {
     }
 
     /**
-     * 가용액 = 월수입 − 월지출 − 저축 − 비상예비금.
+     * 가용액(매달 남는 돈) = 월수입 − 월지출 − 저축.
+     * 비상예비금은 매달 나가는 돈이 아니라 '이미 가지고 있는 돈'이라 빼지도 더하지도 않는다 (MOA-105).
+     * reserve 인자는 호출하는 쪽 모양을 그대로 두려고 남겨 둔 것이다 (계산에 쓰지 않음).
      * 추천액 = min(가용액 × 안전계수, 월수입 × 12%) 를 1만 원 단위로 내림. 가용액이 0 이하면 0.
      */
     public static Recommendation recommend(long income, long expense, long saving, long reserve, BigDecimal safetyK) {
-        long available = income - expense - saving - reserve;
+        long available = income - expense - saving;
         if (available <= 0) {
             return new Recommendation(available, 0L, false);
         }

@@ -14,7 +14,7 @@ export function Finance() {
   const nav = useNavigate(); const f = finance.getFinance(), a = finance.affordability();
   const assessment = finance.getMlAssessment();
   const hasProfile = finance.hasFinanceProfile(f);
-  const expense = Number(f.fixed) + Number(f.variable), setAside = Number(f.saving) + Number(f.reserve);
+  const expense = Number(f.fixed) + Number(f.variable), setAside = Number(f.saving);   // 비상예비금은 매달 나가는 돈이 아니라 빼지 않는다
   // 금융정보 수정: 맞춤 추천 1단계로 (신용 질문은 저장하지 않으므로 다시 답한다)
   const editProfile = () => { finance.setJourneyStep(1).finally(() => nav('/journey')); };
 
@@ -49,7 +49,7 @@ export function Finance() {
 
     {/* 2. 숫자 한 줄 */}
     {hasProfile && <div className="fin-stats section">
-      {[['월수입', won(f.income)], ['월지출', won(expense)], ['저축·비상금', won(setAside)], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전']].map(([t, v]) =>
+      {[['월수입', won(f.income)], ['월지출', won(expense)], ['월 저축', won(setAside)], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전']].map(([t, v]) =>
         <div key={t} className="fin-stat"><small>{t}</small><b>{v}</b></div>)}
     </div>}
 
