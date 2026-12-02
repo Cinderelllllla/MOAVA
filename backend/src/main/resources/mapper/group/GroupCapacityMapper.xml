@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 모집 중 정원(MAX_MEMBERS) 수정 (MOA-105). GYE_GROUP 의 MAX_MEMBERS 만 수정하고, 회원 테이블은 읽기만 한다. -->
+<mapper namespace="com.moava.group.capacity.mapper.GroupCapacityMapper">
+
+    <resultMap id="capacityMap" type="com.moava.group.capacity.dto.GroupCapacityRow">
+        <constructor>
+            <arg column="GROUP_ID"       javaType="_long"/>
+            <arg column="OWNER_ID"       javaType="_long"/>
+            <arg column="STATUS"         javaType="java.lang.String"/>
+            <arg column="MAX_MEMBERS"    javaType="_int"/>
+            <arg column="ACTIVE_MEMBERS" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 같은 모임에 가입 승인·정원 수정이 동시에 들어와도 순서대로 처리되게 모임 행을 잠근다.
+         FOR UPDATE 는 집계 함수와 같이 못 써서 회원 수는 0 으로 두고 countActiveMembers 로 따로 센다 -->
+    <select id="selectForUpdate" resultMap="capacityMap">
+        SELECT g.GROUP_ID,
+               g.OWNER_ID,
+               g.STATUS,
+               g.MAX_MEMBERS,
+               0 AS ACTIVE_MEMBERS
+          FROM GYE_GROUP g
+         WHERE g.GROUP_ID = #{groupId}
+           FOR UPDATE
+    </select>
+
+    <select id="countActiveMembers" resultType="int">
+        SELECT COUNT(*)
+          FROM GYE_MEMBER
+         WHERE GROUP_ID = #{groupId}
+           AND STATUS = 'ACTIVE'
+    </select>
+
+    <update id="updateMaxMembers">
+        UPDATE GYE_GROUP
+           SET MAX_MEMBERS = #{maxMembers},
+               UPDATED_AT  = SYSDATE
+         WHERE GROUP_ID = #{groupId}
+           AND STATUS = 'RECRUITING'
+    </update>
+
+    <!-- GroupRulesMapper.insertAuditLog 와 같은 형식 (회원 행위라 ACTOR_ADMIN_ID 는 NULL) -->
+    <insert id="insertAuditLog">
+        INSERT INTO AUDIT_LOG (
+            AUDIT_LOG_ID,
+            GROUP_ID,
+            ACTOR_MEMBER_ID,
+            ACTOR_ADMIN_ID,
+            EVENT_TYPE,
+            DESCRIPTION,
+            CREATED_AT
+        ) VALUES (
+                     SEQ_AUDIT_LOG.NEXTVAL,
+                     #{groupId},
+                     #{actorMemberId},
+                     NULL,
+                     #{eventType},
+                     #{description},
+                     SYSDATE
+                 )
+    </insert>
+</mapper>
