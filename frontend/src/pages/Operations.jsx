@@ -30,6 +30,8 @@ function ServerOperations() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const [auditRefreshKey, setAuditRefreshKey] = useState(0);
+  // 모임 계좌 인증 상태 (계좌 관리 칸이 알려 줌) → 계좌 변경 칸을 열지 정한다 (MOA-105)
+  const [accountVerifyStatus, setAccountVerifyStatus] = useState(null);
 
   const myGroups = useMyGroups();
   const items = myGroups.items || [];
@@ -133,25 +135,7 @@ function ServerOperations() {
               <GroupRulesCard key={`rules-${g.groupId}`} groupId={g.groupId} />
             </div>
 
-            {/* 2. 납입 (모두) */}
-            <div className="section">
-              <Card className="ops-flat">
-                <h2>납입</h2>
-                {/* F25 이번 달 회원별 납입 현황 (납입 증빙 탭 바로가기 포함) */}
-                <PaymentStatusPanel
-                  key={`payment-${g.groupId}`}
-                  groupId={g.groupId}
-                />
-                {/* F28 곗돈 수령 완료 표시 */}
-                <GroupPayoutReceiptPanel
-                  key={`payout-receipt-${g.groupId}`}
-                  groupId={g.groupId}
-                  onMarked={() => setAuditRefreshKey(k => k + 1)}
-                />
-              </Card>
-            </div>
-
-            {/* 3. 운영 관리 — 모임장만 (가입 신청·회원·계좌) */}
+            {/* 2. 운영 관리 — 모임장만 (가입 신청·회원·계좌). 납입보다 위 (MOA-105) */}
             {g.role === 'OWNER' && (
               <div className="section">
                 <Card className="ops-flat">
@@ -169,17 +153,38 @@ function ServerOperations() {
                   <GroupAccountPanel
                     key={`account-${g.groupId}`}
                     g={g}
+                    onVerifyStatus={setAccountVerifyStatus}
                   />
                   {/* F20 계좌 변경 진행 상태 */}
                   <div id="account-change-status">
                     <GroupAccountChangePanel
                       key={`account-change-${g.groupId}`}
                       g={g}
+                      verifyStatus={accountVerifyStatus}
+                      defaultOpen={requestedSection === 'account-change'}
                     />
                   </div>
                 </Card>
               </div>
             )}
+
+            {/* 3. 납입 (모두) */}
+            <div className="section">
+              <Card className="ops-flat">
+                <h2>납입</h2>
+                {/* F25 이번 달 회원별 납입 현황 (납입 증빙 탭 바로가기 포함) */}
+                <PaymentStatusPanel
+                  key={`payment-${g.groupId}`}
+                  groupId={g.groupId}
+                />
+                {/* F28 곗돈 수령 완료 표시 */}
+                <GroupPayoutReceiptPanel
+                  key={`payout-receipt-${g.groupId}`}
+                  groupId={g.groupId}
+                  onMarked={() => setAuditRefreshKey(k => k + 1)}
+                />
+              </Card>
+            </div>
 
             {/* 3. 계좌 변경 동의 — 일반 회원 */}
             {g.role === 'MEMBER' && (

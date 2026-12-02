@@ -205,9 +205,37 @@ function normalizeLookup(
 // 5. 모임장 전용 패널
 // =========================================================
 
-export default function GroupAccountChangePanel({ g, onReload }) {
-  if (!g || g.role !== 'OWNER') {
+/** verifyStatus: 지금 모임 계좌의 인증 상태 (모임 상세가 GroupAccountPanel 에서 받아 넘긴다, MOA-105)
+ *  - 아직 모름(null) → 아무것도 안 보임
+ *  - 인증 전(VERIFIED 아님) → 닫아 두고 '소유 인증부터 완료해 주세요' 안내만
+ *  - 인증 후 → '계좌 변경하기' 버튼을 눌러야 신청 칸이 펼쳐진다. defaultOpen(알림 링크로 들어옴)이면 펼친 채로 시작 */
+export default function GroupAccountChangePanel({ g, onReload, verifyStatus, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen);
+  useEffect(() => { if (defaultOpen) setOpen(true); }, [defaultOpen]);
+
+  if (!g || g.role !== 'OWNER' || !verifyStatus) {
     return null;
+  }
+
+  if (verifyStatus !== 'VERIFIED') {
+    return (
+      <div className="policy-panel account-change-closed" style={{ marginTop: 16 }}>
+        <h3>모임 계좌 변경</h3>
+        <p className="muted">모임 계좌 소유 인증부터 완료해 주세요. 인증이 끝나면 계좌를 바꿀 수 있어요.</p>
+      </div>
+    );
+  }
+
+  if (!open) {
+    return (
+      <div className="policy-panel account-change-closed" style={{ marginTop: 16 }}>
+        <h3>모임 계좌 변경</h3>
+        <p className="muted">모임 계좌를 다른 계좌로 바꿔야 할 때 신청해요. 회원 전원이 동의해야 바뀌어요.</p>
+        <div className="actions" style={{ marginTop: 12 }}>
+          <button type="button" className="btn soft" onClick={() => setOpen(true)}>계좌 변경하기</button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -215,6 +243,7 @@ export default function GroupAccountChangePanel({ g, onReload }) {
       key={g.groupId}
       groupId={g.groupId}
       onReload={onReload}
+      onClose={() => setOpen(false)}
     />
   );
 }
@@ -223,7 +252,7 @@ export default function GroupAccountChangePanel({ g, onReload }) {
 // 6. 계좌 변경 신청 및 상태 조회
 // =========================================================
 
-function GroupAccountChangeContent({ groupId, onReload }) {
+function GroupAccountChangeContent({ groupId, onReload, onClose }) {
 
   const [bankOptions, setBankOptions] = useState(FALLBACK_BANKS);
   const [bankOptionsNotice, setBankOptionsNotice] = useState('');
@@ -683,9 +712,10 @@ function GroupAccountChangeContent({ groupId, onReload }) {
       aria-busy={submitting || loading || Boolean(acting)}
     >
 
-      {/* 패널 제목 */}
+      {/* 패널 제목 + 접기 */}
       <div className="item-head">
         <h3>모임 계좌 변경</h3>
+        {onClose && <button type="button" className="btn small soft" onClick={onClose}>접기</button>}
       </div>
 
       <p className="muted">
