@@ -96,14 +96,14 @@ html[data-theme="v9meeting"] .proc-flow span{background:#e2f6ed;color:#5a8d7f}
 .auth-admin-entry a:hover{color:var(--t-text2,var(--blue));text-decoration:underline}
 
 /* ---- F13 Kakao Maps 지역 계모임 지도 ---- */
-.map.kakao-map-wrap{background:#e9f1f8!important;position:relative;overflow:hidden}
+/* 지도 칸·안내 막은 테마 색(--t-*)을 따라 밝음/어두움 모두에서 글자가 보이게 (MOA-105). 괄호 뒤 값은 테마가 없을 때 기본값 */
+.map.kakao-map-wrap{background:var(--t-fill,#e9f1f8)!important;position:relative;overflow:hidden}
 .map.kakao-map-wrap::before{display:none!important}
 .kakao-map-canvas{width:100%;height:100%;min-height:510px}
 @media(max-width:850px){.kakao-map-canvas{min-height:380px}}
-.kakao-map-wrap .map-hint{z-index:20;pointer-events:none}
-.kakao-map-status{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:rgba(244,249,255,.94);color:var(--ink)}
-.kakao-map-status.error strong{color:#b42318;font-size:15px}
-.kakao-map-status p{margin:0;max-width:420px;line-height:1.6;font-size:13px}
+.kakao-map-status{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:color-mix(in srgb,var(--t-surface,#f4f9ff) 94%,transparent);color:var(--t-text,var(--ink))}
+.kakao-map-status.error strong{color:var(--t-red,#b42318);font-size:15px}
+.kakao-map-status p{margin:0;max-width:420px;line-height:1.6;font-size:13px;color:var(--t-text3,var(--ink))}
 .kakao-map-pin{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:2px solid #fff;background:#2f84d0;color:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(17,67,114,.32);transition:transform .15s,background .15s,box-shadow .15s}
 .kakao-map-pin:hover{background:#1c6bb5;transform:translateY(-2px) scale(1.05)}
 .kakao-map-pin.active{background:#0f3b69;outline:3px solid rgba(47,132,208,.35);transform:scale(1.08)}
