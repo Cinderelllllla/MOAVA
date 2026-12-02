@@ -18,6 +18,7 @@ import { LoadState } from '../components/shared';
 import { formatKrw } from '../common/format';
 import LeaderTransferPanel from '../components/LeaderTransferPanel';
 import { askText, askConfirm } from '../components/PromptDialog';
+import SelectBox from '../components/SelectBox';
 
 const REASON_LABELS = {
   ECONOMIC: '경제적 사정',
@@ -591,7 +592,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
             <>
               <div className="field">
                 <label htmlFor="withdraw-reason-type">탈퇴 사유 분류</label>
-                <select
+                <SelectBox
                   id="withdraw-reason-type"
                   value={reasonType}
                   onChange={e => setReasonType(e.target.value)}
@@ -599,7 +600,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
                   <option value="ECONOMIC">경제적 사정</option>
                   <option value="PERSONAL">개인 사정</option>
                   <option value="OTHER">기타</option>
-                </select>
+                </SelectBox>
               </div>
               <div className="field">
                 <label htmlFor="withdraw-detail">상세 사유</label>

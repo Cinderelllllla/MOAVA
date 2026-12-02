@@ -11,6 +11,7 @@ import { PageHead, Card, Input, Empty } from '../../components/ui';
 import { LoadState } from '../../components/shared';
 import useAsyncAction from '../../common/useAsyncAction';
 import { askText } from '../../components/PromptDialog';
+import SelectBox from '../../components/SelectBox';
 
 const PAGE_SIZE = 8;
 
@@ -188,7 +189,7 @@ export default function AdminSanctionsPage() {
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="sanction-member-select">제재 대상 (현재 제한 회원 제외)</label>
-                <select
+                <SelectBox
                   id="sanction-member-select"
                   value={form.memberId}
                   onChange={e => setForm(prev => ({ ...prev, memberId: e.target.value }))}
@@ -199,7 +200,7 @@ export default function AdminSanctionsPage() {
                       #{c.memberId} · {c.memberName}{c.email ? ` (${c.email})` : ''}
                     </option>
                   ))}
-                </select>
+                </SelectBox>
               </div>
               <Input
                 label="제재 사유 (필수)"
@@ -301,7 +302,7 @@ export default function AdminSanctionsPage() {
             />
             <div className="field">
               <label htmlFor="sanction-history-type">처리 유형</label>
-              <select
+              <SelectBox
                 id="sanction-history-type"
                 value={filter.type}
                 onChange={e => setFilter(prev => ({ ...prev, type: e.target.value, page: 0 }))}
@@ -309,7 +310,7 @@ export default function AdminSanctionsPage() {
                 <option value="ALL">전체</option>
                 <option value="WARN">경고</option>
                 <option value="EXPEL">강제 탈퇴</option>
-              </select>
+              </SelectBox>
             </div>
             <div className="actions" style={{ alignSelf: 'end' }}>
               <button type="submit" className="btn primary">검색</button>

@@ -15,6 +15,7 @@ import {
 } from '../api/leaderTransfers';
 import { askConfirm } from './PromptDialog';
 import { openbanking } from '../api';
+import SelectBox from './SelectBox';
 
 export default function LeaderTransferPanel({ groupId }) {
 
@@ -279,7 +280,7 @@ export default function LeaderTransferPanel({ groupId }) {
               다음 모임장
             </label>
 
-            <select
+            <SelectBox
               id={`transfer-target-${groupId}`}
               value={targetId}
               disabled={sending || loading}
@@ -299,7 +300,7 @@ export default function LeaderTransferPanel({ groupId }) {
                   {member.name}
                 </option>
               ))}
-            </select>
+            </SelectBox>
            </div>
 
             <button
@@ -418,7 +419,7 @@ export default function LeaderTransferPanel({ groupId }) {
               <div>
                 <div className="field" style={{ marginTop: 12, maxWidth: 480 }}>
                   <label htmlFor={`transfer-account-${groupId}`}>승계받을 모임 계좌</label>
-                  <select
+                  <SelectBox
                     id={`transfer-account-${groupId}`}
                     value={selectedFintechUseNum}
                     disabled={sending || loading || accountsLoading || accounts.length === 0}
@@ -430,7 +431,7 @@ export default function LeaderTransferPanel({ groupId }) {
                         {account.bankName} {account.accountMasked} · 잔액 {Number(account.balanceAmt || 0).toLocaleString('ko-KR')}원
                       </option>
                     ))}
-                  </select>
+                  </SelectBox>
                 </div>
                 {accountError && <p role="alert" style={{ color: '#b91c1c' }}>{accountError}</p>}
                 {accountsLoading && <p className="muted">내 인증 계좌를 불러오는 중입니다.</p>}

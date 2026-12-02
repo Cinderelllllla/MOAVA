@@ -9,6 +9,7 @@ import { PageHead, Card, Empty, Field, Input } from '../components/ui';
 import { ProofAttachment } from '../components/shared';
 import DatePicker from '../components/DatePicker';
 import { krw, todayStr, won } from '../common/format';
+import SelectBox from '../components/SelectBox';
 
 const STATUS_FROM_BE = {
   PENDING: '확인 대기',
@@ -303,7 +304,7 @@ export default function Evidence() {
                 </p>}
                 <div className="form-grid">
                   <Field label={redo ? '납입 귀속 월 (변경 불가)' : '납입 귀속 월'}>
-                    <select
+                    <SelectBox
                       value={redo ? redo.period : form.period}
                       disabled={!!redo}
                       onChange={(event) => setForm((current) => ({ ...current, period: event.target.value }))}
@@ -311,7 +312,7 @@ export default function Evidence() {
                       {(redo ? [redo.period] : periodOptions(selectedGroup)).map((period) => (
                         <option key={period} value={period}>{period.replace('-', '년 ')}월분</option>
                       ))}
-                    </select>
+                    </SelectBox>
                   </Field>
                   <Input
                     label={redo ? '납입 회차 (변경 불가)' : '납입 회차'}

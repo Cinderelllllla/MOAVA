@@ -10,6 +10,7 @@ import {
 } from '../api/groupOperations';
 import { Card, Empty } from './ui';
 import { LoadState } from './shared';
+import SelectBox from './SelectBox';
 
 const PAGE_SIZE = 8;
 
@@ -112,7 +113,7 @@ export default function GroupAuditLogPanel({ groupId, refreshKey = 0 }) {
       >
         <div className="field" style={{ marginBottom: 0, minWidth: 220 }}>
           <label htmlFor={`group-audit-filter-${groupId}`}>이벤트 유형</label>
-          <select
+          <SelectBox
             id={`group-audit-filter-${groupId}`}
             value={eventType}
             onChange={handleFilterChange}
@@ -123,7 +124,7 @@ export default function GroupAuditLogPanel({ groupId, refreshKey = 0 }) {
                 {formatAuditEventLabel(code)}
               </option>
             ))}
-          </select>
+          </SelectBox>
         </div>
 
         <button

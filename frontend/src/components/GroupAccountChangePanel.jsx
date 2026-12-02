@@ -28,6 +28,7 @@ import GroupAccountOwnerConsent
   from './GroupAccountOwnerConsent';
 import { askConfirm } from './PromptDialog';
 import { FALLBACK_BANKS } from '../common/banks';
+import SelectBox from './SelectBox';
 
 // =========================================================
 // 1. 입력값 검증
@@ -713,7 +714,7 @@ function GroupAccountChangeContent({ groupId, onReload }) {
             변경할 은행명
           </label>
 
-          <select
+          <SelectBox
             id={`change-bank-${groupId}`}
             value={bankName}
             onChange={event => {
@@ -729,7 +730,7 @@ function GroupAccountChangeContent({ groupId, onReload }) {
                 {bank}
               </option>
             ))}
-          </select>
+          </SelectBox>
           {bankOptionsNotice && (
             <p className="muted mini" role="status">
               {bankOptionsNotice}

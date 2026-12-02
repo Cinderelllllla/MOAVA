@@ -12,6 +12,7 @@ import {
 import { notifyNotificationsChanged } from '../common/notificationEvents';
 import { PageHead, Card, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
+import SelectBox from '../components/SelectBox';
 
 const MAX_DETAIL_LENGTH = 4000;
 
@@ -183,7 +184,7 @@ export default function SupportReportPage() {
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="support-group-select">대상 모임 (선택)</label>
-                <select
+                <SelectBox
                   id="support-group-select"
                   value={form.groupId}
                   onChange={e => setForm(prev => ({ ...prev, groupId: e.target.value }))}
@@ -195,7 +196,7 @@ export default function SupportReportPage() {
                       {g.title} ({g.role === 'OWNER' ? '모임장' : '회원'})
                     </option>
                   ))}
-                </select>
+                </SelectBox>
                 {groupsState.status === 'error' && (
                   <small className="muted">{groupsState.error} 모임 미지정으로도 접수할 수 있어요.</small>
                 )}
@@ -203,7 +204,7 @@ export default function SupportReportPage() {
 
               <div className="field">
                 <label htmlFor="support-category-select">신고 유형 (필수)</label>
-                <select
+                <SelectBox
                   id="support-category-select"
                   value={form.category}
                   onChange={e => setForm(prev => ({ ...prev, category: e.target.value }))}
@@ -213,7 +214,7 @@ export default function SupportReportPage() {
                       {c.label}
                     </option>
                   ))}
-                </select>
+                </SelectBox>
               </div>
             </div>
 

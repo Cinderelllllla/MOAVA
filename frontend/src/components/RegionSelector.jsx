@@ -9,6 +9,7 @@ import {
   getSigunguOptions,
   normalizeSidoName,
 } from '../common/regions';
+import SelectBox from './SelectBox';
 
 const ALL = '전체';
 
@@ -112,7 +113,7 @@ export default function RegionSelector({
     <>
       <div className="field region-field-sido">
         <label htmlFor={`${namePrefix}Sido`}>{text.sido}</label>
-        <select
+        <SelectBox
           id={`${namePrefix}Sido`}
           name={`${namePrefix}Sido`}
           value={normSido}
@@ -128,12 +129,12 @@ export default function RegionSelector({
               {opt}
             </option>
           ))}
-        </select>
+        </SelectBox>
       </div>
 
       <div className="field region-field-sigungu">
         <label htmlFor={`${namePrefix}Sigungu`}>{text.sigungu}</label>
-        <select
+        <SelectBox
           id={`${namePrefix}Sigungu`}
           name={`${namePrefix}Sigungu`}
           value={normSigungu}
@@ -155,12 +156,12 @@ export default function RegionSelector({
               {opt}
             </option>
           ))}
-        </select>
+        </SelectBox>
       </div>
 
       <div className="field region-field-dong">
         <label htmlFor={`${namePrefix}Dong`}>{text.dong}</label>
-        <select
+        <SelectBox
           id={`${namePrefix}Dong`}
           name={`${namePrefix}Dong`}
           value={normDong}
@@ -182,7 +183,7 @@ export default function RegionSelector({
               {opt}
             </option>
           ))}
-        </select>
+        </SelectBox>
       </div>
     </>
   );
