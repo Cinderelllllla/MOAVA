@@ -1095,3 +1095,13 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .rec-card-risk-head{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--t-text)}
 :root[data-theme] .rec-card-risk small{font-size:12px}
 @media(max-width:560px){:root[data-theme] .rec-card{padding:22px 20px 20px}:root[data-theme] .rec-card-value{font-size:28px}}
+
+/* 맞춤 추천 4단계: 추천 모임이 없을 때 (MOA-105) — 아이콘 · 제목 · 찾아본 조건 칩 · 다음 할 일 버튼을 가운데 한 묶음으로 */
+:root[data-theme] .rec-empty{display:flex;flex-direction:column;align-items:center;gap:16px;padding:48px 24px;border-radius:var(--t-radius-m);background:var(--t-fill);text-align:center}
+/* 연한 바탕 위에서 흐릿하지 않게: 흰 동그라미 + 얇은 테두리 + 옅은 그림자, 아이콘은 포인트색 */
+:root[data-theme] .rec-empty-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--t-surface);border:1px solid var(--t-line);box-shadow:0 6px 16px rgba(16,35,62,.08);color:var(--t-blue);margin-bottom:2px}
+:root[data-theme] .rec-empty-title{font-size:18px;font-weight:800;color:var(--t-text)}
+:root[data-theme] .rec-empty-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;padding:0;list-style:none}
+:root[data-theme] .rec-empty-chips li{padding:5px 12px;border-radius:99px;background:var(--t-surface);border:1px solid var(--t-line);color:var(--t-text3);font-size:13px;font-weight:600}
+:root[data-theme] .rec-empty-desc{margin:0;color:var(--t-text4);font-size:14px}
+:root[data-theme] .rec-empty-actions{justify-content:center;gap:10px;margin:8px 0 0!important}

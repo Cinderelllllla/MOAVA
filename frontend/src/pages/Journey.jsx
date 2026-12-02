@@ -17,6 +17,7 @@ import {
   RecommendCalc,
 } from '../components/shared';
 import { won } from '../common/format';
+import Icon from '../components/Icon';
 
 const STEPS = ['금융 정보 입력', '소비 분석', '납입액 추천', '모임 추천'];
 const FIELDS = [['income', '월수입'], ['fixed', '고정지출'], ['variable', '변동지출'], ['saving', '월 저축액'], ['reserve', '비상예비금'], ['goal', '희망 월 납입액']];
@@ -208,7 +209,7 @@ export default function Journey() {
     content = <>
       <h2>나에게 어울리는 모임</h2>
       <p className="muted mini">
-        추천 월 납입액 <b>{recAmountManwon > 0 ? won(recAmountManwon) : '기본 기준'}</b> (상한 {won(maxCapManwon)} 이하) · 활동 지역 <b>{regionSummary}</b> 기준으로 모집 중인 공개 모임을 최대 3개 추천해 드려요.
+        추천 월 납입액 <b>{recAmountManwon > 0 ? won(recAmountManwon) : '기본 기준'}</b> · 활동 지역 <b>{regionSummary}</b> 기준으로 모집 중인 공개 모임을 최대 3개 추천해 드려요.
       </p>
       {recState.status === 'ready' && recMeta?.expandedToSido && recItems.length > 0 && (
         <p className="info mini" style={{ marginTop: 10 }}>
@@ -250,36 +251,32 @@ export default function Journey() {
               </div>
             </div>
           ) : (
-            <div className="empty">
-              <p>
-                {recMeta?.regionSido
-                  ? `${recMeta.regionSido}${recMeta.regionSigungu ? ` ${recMeta.regionSigungu}` : ''} 지역(시/도 확대 포함)에서 월 ${won(maxCapManwon)} 이하로 모집 중인 공개 모임을 찾지 못했어요.`
-                  : `월 ${won(maxCapManwon)} 이하로 모집 중인 공개 모임을 찾지 못했어요.`}
-              </p>
-              <p className="muted mini" style={{ marginTop: 6 }}>
-                원하는 조건으로 직접 계모임을 만들거나 지역 지도에서 다른 지역 모임을 둘러보세요.
-              </p>
-              <div className="actions" style={{ justifyContent: 'center', marginTop: 14 }}>
-                <button type="button" className="btn primary" onClick={() => nav('/groups/new')}>
-                  계모임 만들기
-                </button>
+            // 추천 모임이 없을 때 (MOA-105): 긴 회색 문장 → 제목 + 찾아본 조건 칩 + 다음에 할 일 버튼 두 개를 한곳에
+            <div className="rec-empty">
+              <span className="rec-empty-icon" aria-hidden="true"><Icon name="pin" size={24} /></span>
+              <b className="rec-empty-title">조건에 맞는 모임이 아직 없어요</b>
+              <ul className="rec-empty-chips" aria-label="찾아본 조건">
+                <li>{recMeta?.regionSido ? `${recMeta.regionSido}${recMeta.regionSigungu ? ` ${recMeta.regionSigungu}` : ''}` : '전체 지역'}</li>
+                <li>월 {won(maxCapManwon)} 이하</li>
+                <li>모집 중인 공개 모임</li>
+              </ul>
+              <p className="rec-empty-desc">다른 지역 모임을 둘러보거나, 원하는 조건으로 직접 만들어 보세요.</p>
+              <div className="actions rec-empty-actions">
+                <button type="button" className="btn primary" onClick={() => nav('/groups')}>지역 지도에서 찾아보기</button>
+                <button type="button" className="btn soft" onClick={() => nav('/groups/new')}>직접 만들기</button>
               </div>
             </div>
           )}
         </LoadState>
       </div>
+      {/* 아래 버튼 줄: 추천 모임이 있을 때만 '더 찾아보기·만들기'. 없을 땐 빈 화면 안 버튼과 겹치므로 이동 버튼만 */}
       <div className="actions" style={{ marginTop: 20 }}>
-        <button type="button" className="btn primary" onClick={() => nav('/groups')}>
-          지역 지도에서 더 찾아보기
-        </button>
-        {recItems.length > 0 && (
-          <button type="button" className="btn soft" onClick={() => nav('/groups/new')}>
-            계모임 만들기
-          </button>
-        )}
-        <button type="button" className="btn soft" onClick={() => goStep(1)}>
-          처음부터 다시
-        </button>
+        <button type="button" className="btn soft" onClick={() => goStep(3)}>← 이전</button>
+        {recItems.length > 0 && <>
+          <button type="button" className="btn primary" onClick={() => nav('/groups')}>지역 지도에서 더 찾아보기</button>
+          <button type="button" className="btn soft" onClick={() => nav('/groups/new')}>계모임 만들기</button>
+        </>}
+        <button type="button" className="btn soft" onClick={() => goStep(1)}>처음부터 다시</button>
       </div>
     </>;
   }
