@@ -8,7 +8,7 @@ import useMyGroups from '../common/useMyGroups';
 import { useApp } from '../common/store';
 import { chat } from '../api';
 import Icon from './Icon';
-import { MANAGE_PATHS } from './ManageTabs';
+import { MANAGE_PATHS, MANAGE_HOME } from './ManageTabs';
 
 const CHAT_READ_STATE_CHANGED = 'moava:chat-read-state-changed';
 
@@ -17,7 +17,7 @@ const CHAT_READ_STATE_CHANGED = 'moava:chat-read-state-changed';
    - 계모임 찾기·만들기는 상단 '계모임' 메뉴를 없애면서 모임 홈 탭 줄로 옮겼다 (특정 모임과 상관없는 화면) */
 export const GROUP_TABS = [
   ['/operations', '모임 상세', 'file'],
-  ['/procedures', '모임 관리', 'list'],
+  [MANAGE_HOME, '모임 관리', 'list'],   // 모임 관리 첫 탭(납입 증빙)으로 연다
   ['/chat', '채팅', 'chat'],
 ];
 /** 모임 하나를 골라서 보는 화면 전부 (탭에 직접 안 보이는 납입 증빙·경고 포함) */
@@ -30,7 +30,7 @@ export const GROUP_LIST_TABS = [
 const LIST_PATH = '/my-groups';
 const LIST_PATHS = [LIST_PATH, ...GROUP_LIST_TABS.map(([p]) => p)];
 /** 탭이 켜져 있는지: 모임 관리는 납입 증빙·경고 화면에서도 켠다 */
-const isTabOn = (p, pathname) => pathname === p || (p === '/procedures' && MANAGE_PATHS.includes(pathname));
+const isTabOn = (p, pathname) => pathname === p || (p === MANAGE_HOME && MANAGE_PATHS.includes(pathname));
 
 export default function GroupTabs() {
   const { pathname } = useLocation();
