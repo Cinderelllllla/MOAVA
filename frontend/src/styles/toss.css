@@ -1083,3 +1083,15 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .journey-notes li.warn::before{background:var(--t-red)}
 :root[data-theme] .journey-note-src{display:block;margin-top:2px;font-size:12px}
 :root[data-theme] .journey-disclaimer{margin:12px 2px 0}
+
+/* 맞춤 추천 3단계 결과 카드 (MOA-105) — 파란 배너 대신 흰 카드: 작은 제목 → 큰 숫자 → 이유 → (구분선) 위험 등급 */
+:root[data-theme] .rec-card{display:flex;flex-direction:column;gap:6px;padding:28px 28px 24px;border-radius:var(--t-radius);background:var(--t-surface);border:1px solid var(--t-line)}
+:root[data-theme] .rec-card-label{font-size:14px;font-weight:700;color:var(--t-text3)!important}
+:root[data-theme] .rec-card-value{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:var(--t-blue-text)}
+:root[data-theme] .rec-card.short .rec-card-value{color:var(--t-red-text)}
+:root[data-theme] .rec-card-desc{margin:4px 0 0;font-size:15px;line-height:1.6;color:var(--t-text2)}
+:root[data-theme] .rec-card-tip{margin:0;font-size:14px;color:var(--t-text4)}
+:root[data-theme] .rec-card-risk{margin-top:16px;padding-top:16px;border-top:1px solid var(--t-line-soft);font-size:14px;line-height:1.6;color:var(--t-text2)}
+:root[data-theme] .rec-card-risk-head{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--t-text)}
+:root[data-theme] .rec-card-risk small{font-size:12px}
+@media(max-width:560px){:root[data-theme] .rec-card{padding:22px 20px 20px}:root[data-theme] .rec-card-value{font-size:28px}}
