@@ -5,14 +5,17 @@
    - 선택자 앞의 :root[data-theme] 는 기존 html[data-theme="…"] 규칙보다 우선순위를 높이기 위한 것.
    ============================================================ */
 
-/* ---------- 1. 색·모양 변수 (색을 바꾸려면 여기만 고치면 됨) ---------- */
+/* ---------- 1. 색·모양 변수 (색을 바꾸려면 여기만 고치면 됨) ----------
+   주의(--t-orange*): 주황색은 쓰지 않기로 해서(MOA-105) 값은 보라색이다. 이름만 예전 그대로 둔다
+   (인증 대기 배지 · 위험 등급 '주의' · 계좌 인증 상태 등 '주의' 표시가 모두 이 변수를 쓴다) */
 :root[data-theme]{
   /* 밝음 = 원래 '스카이' 팔레트(#238cdb·#187bd3·#e5f3ff)에 맞춤 */
   --t-bg:#f2f6fb; --t-surface:#ffffff; --t-surface2:#f7fafd; --t-fill:#eef3f9; --t-fill2:#e1eaf4;
   --t-line:#e1eaf4; --t-line-soft:#edf2f8;
-  --t-text:#182e47; --t-text2:#2a4360; --t-text3:#416080; --t-text4:#6986a5; --t-text5:#8aa2ba; --t-text6:#b2c3d4;
+  /* --t-text = 제목·굵은 글씨·숫자·선택된 탭 등 '강조 글씨' 색. MOA-105 에서 거의 검정(#182e47) → 남색으로 통일 */
+  --t-text:#132a58; --t-text2:#2c4566; --t-text3:#416080; --t-text4:#6986a5; --t-text5:#8aa2ba; --t-text6:#b2c3d4;
   --t-blue:#238cdb; --t-blue-hover:#187bd3; --t-blue-pale:#e5f3ff; --t-blue-pale2:#c7e5fb; --t-blue-text:#176cb2;
-  --t-red:#e0506a; --t-red-pale:#fff0f4; --t-orange:#e08a1e; --t-orange-pale:#fff3e4; --t-green:#17b897; --t-green-pale:#e3f7f1;
+  --t-red:#e0506a; --t-red-pale:#fff0f4; --t-orange:#7d6cf0; --t-orange-pale:#efedff; --t-green:#17b897; --t-green-pale:#e3f7f1;
   --t-purple:#7d6cf0; --t-purple-pale:#efedff; --t-teal:#16a6b8; --t-teal-pale:#e1f5f8;
   --t-hero:linear-gradient(115deg,#1a72c4 0%,#2c99dd 60%,#5bb8ee 100%); --t-hero-btn:#176cb2;
   --t-shadow:0 1px 3px rgba(28,91,157,.05),0 6px 20px rgba(28,91,157,.06);
@@ -34,7 +37,7 @@
   --t-line:#1e3a56; --t-line-soft:#183150;
   --t-text:#f1f6fb; --t-text2:#dbe6f0; --t-text3:#b8c9d8; --t-text4:#8da5b8; --t-text5:#6f8aa3; --t-text6:#4f6a84;
   --t-blue:#17b897; --t-blue-hover:#21cba8; --t-blue-pale:#123c45; --t-blue-pale2:#1a5a5a; --t-blue-text:#5fe0c2;
-  --t-red:#ff6b7a; --t-red-pale:#3a2030; --t-orange:#ffb052; --t-orange-pale:#3a2f22; --t-green:#4fd8b8; --t-green-pale:#123f3d;
+  --t-red:#ff6b7a; --t-red-pale:#3a2030; --t-orange:#a99bff; --t-orange-pale:#272a55; --t-green:#4fd8b8; --t-green-pale:#123f3d;
   --t-purple:#a99bff; --t-purple-pale:#272a55; --t-teal:#5fd3e3; --t-teal-pale:#123a4a;
   --t-hero:linear-gradient(115deg,#0f8f78 0%,#17b897 60%,#3fd0b0 100%); --t-hero-btn:#0d7f6a;
   --t-shadow:0 1px 2px rgba(0,0,0,.25); --t-shadow-lg:0 16px 48px rgba(0,0,0,.45); --t-dim:rgba(0,0,0,.6);
@@ -171,7 +174,7 @@
 /* 아이콘 18px + 간격 10px = 28px → 설명 문단도 28px 들여 써서 제목 글자와 같은 세로줄에서 시작
    (아래쪽 예전 규칙 .notice-box .notice-title{display:block} 에 지지 않게 !important) */
 :root[data-theme] .warning .notice-title{display:flex!important;align-items:center;gap:10px;color:var(--t-text)!important}
-:root[data-theme] .warning .notice-title::before{content:'!';display:inline-grid;place-items:center;flex:0 0 18px;width:18px;height:18px;border-radius:50%;background:var(--t-orange);color:#fff;font-size:12px;font-weight:800;line-height:1}
+:root[data-theme] .warning .notice-title::before{content:'!';display:inline-grid;place-items:center;flex:0 0 18px;width:18px;height:18px;border-radius:50%;background:var(--t-blue);color:#fff;font-size:12px;font-weight:800;line-height:1}
 :root[data-theme] .warning.notice-box .notice-body{padding-left:28px}
 :root[data-theme] .policy-lock{background:var(--t-fill)!important;color:var(--t-text2)!important;border-radius:var(--t-radius-s)}
 /* 배지(pill) 바로 아래 제목이 붙어 보이지 않게 (예: '비공개 모임' 배지 + 모임 이름) */
@@ -217,9 +220,10 @@
 :root[data-theme] .step.current{background:var(--t-surface)!important;color:var(--t-text)!important;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 :root[data-theme="v9meeting"] .step.current{background:var(--t-fill2)!important}
 :root[data-theme] .tabs,:root[data-theme] .proc-tabs{gap:8px}
-:root[data-theme] .tab{border:0!important;background:var(--t-fill)!important;color:var(--t-text4)!important;border-radius:999px;padding:9px 16px;font-weight:600;font-size:14px;transition:background .15s,color .15s}
-:root[data-theme] .tab:hover{background:var(--t-fill2)!important;color:var(--t-text2)!important}
-:root[data-theme] .tab.active{background:var(--t-text)!important;color:var(--t-surface)!important}
+/* 탭(알약) 버튼: 페이지 배경과 구분되게 흰 바탕 + 테두리 + 옅은 그림자 (MOA-105) */
+:root[data-theme] .tab{border:1px solid var(--t-line)!important;background:var(--t-surface)!important;color:var(--t-text3)!important;border-radius:999px;padding:9px 16px;font-weight:600;font-size:14px;box-shadow:var(--t-shadow);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+:root[data-theme] .tab:hover{background:var(--t-blue-pale)!important;border-color:var(--t-blue-pale2)!important;color:var(--t-blue-text)!important}
+:root[data-theme] .tab.active{background:var(--t-text)!important;border-color:var(--t-text)!important;color:var(--t-surface)!important}
 :root[data-theme] .proc-tabs .tab .cnt{background:var(--t-red)}
 :root[data-theme] .proc-tabs .tab.active .cnt{background:var(--t-surface);color:var(--t-text)}
 :root[data-theme] .proc-flow{gap:6px}
@@ -295,7 +299,7 @@
 :root[data-theme] .modal-heading{border-color:var(--t-line-soft)!important}
 #toast{left:50%;right:auto;bottom:32px;transform:translateX(-50%);max-width:min(440px,calc(100vw - 32px));background:#191f28;color:#fff;border-radius:16px;padding:15px 22px;font-size:15px;font-weight:500;box-shadow:0 8px 28px rgba(0,0,0,.2);text-align:center}
 #toast.show{animation:toss-toast .28s cubic-bezier(.2,.9,.3,1.2)}
-:root[data-theme] #toast{background:#182e47}
+:root[data-theme] #toast{background:#132a58}
 :root[data-theme="v9meeting"] #toast{background:#23436a}
 @keyframes toss-toast{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 
@@ -441,7 +445,7 @@
 .w-nav.on{background:#e5f3ff;color:#176cb2}.w-nav.on .moa-icon{color:#238cdb}
 .w-main{display:flex;flex-direction:column;min-width:0}
 .w-top{display:flex;justify-content:space-between;align-items:center;padding:1em 2em;color:#8aa2ba}
-.w-top b{color:#182e47}
+.w-top b{color:#132a58}
 .w-user{display:flex;align-items:center;gap:.4em;background:#fff;border-radius:99em;padding:.35em .9em;color:#2a4360;font-weight:600}
 .w-body{padding:.4em 2em 2em;display:flex;flex-direction:column;gap:1em;min-height:0}
 :root[data-theme] .w-head small{display:block;color:#238cdb!important;font-weight:700}.w-head b{font-size:1.9em;letter-spacing:-.03em}
@@ -452,7 +456,7 @@
 .w-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1em}
 .w-stats .w-card b{font-size:1.4em;letter-spacing:-.03em}
 .w-ico{width:2.4em;height:2.4em;border-radius:.8em;display:grid;place-items:center;margin-bottom:.4em}
-.w-ico.blue{background:#e5f3ff;color:#238cdb}.w-ico.green{background:#e3f7f1;color:#17b897}.w-ico.purple{background:#efedff;color:#7d6cf0}.w-ico.orange{background:#fff3e4;color:#e08a1e}
+.w-ico.blue{background:#e5f3ff;color:#238cdb}.w-ico.green{background:#e3f7f1;color:#17b897}.w-ico.purple{background:#efedff;color:#7d6cf0}.w-ico.orange{background:#fff0f4;color:#e0506a}
 .w-two{display:grid;grid-template-columns:1fr 1fr;gap:1em}
 .w-chart{display:flex;align-items:flex-end;gap:1.2em;height:7em;padding-top:.5em;border-bottom:1px solid #e1eaf4}
 .w-chart.short{height:5em}
@@ -461,12 +465,12 @@
 .w-row{display:flex;justify-content:space-between;align-items:center;gap:1em;padding:.7em 0;border-bottom:1px solid #edf2f8}
 .w-row>span{display:grid;gap:.1em;min-width:0}.w-row b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .w-pill{flex-shrink:0;padding:.25em .7em;border-radius:.5em;background:#eef3f9;color:#6986a5;font-size:.85em;font-weight:700}
-.w-pill.blue{background:#e5f3ff;color:#176cb2}.w-pill.green{background:#e3f7f1;color:#0f9f85}.w-pill.orange{background:#fff3e4;color:#c4720f}
+.w-pill.blue{background:#e5f3ff;color:#176cb2}.w-pill.green{background:#e3f7f1;color:#0f9f85}.w-pill.orange{background:#efedff;color:#5a47d1}
 .w-btn{display:inline-flex;align-self:flex-start;align-items:center;padding:.75em 1.4em;border-radius:.8em;background:#238cdb;color:#fff;font-weight:700}
 .w-btn.light{background:#fff;color:#176cb2}.w-btn.soft{background:#e5f3ff;color:#176cb2}.w-btn.sm{padding:.45em .9em;font-size:.9em;margin-top:.3em}
 .w-steps,.w-tabs{display:flex;gap:.4em;background:#e8eef6;padding:.35em;border-radius:1em}
 .w-steps span,.w-tabs span{flex:1;text-align:center;padding:.6em;border-radius:.7em;color:#8aa2ba;font-weight:600}
-.w-steps span.on,.w-tabs span.on{background:#fff;color:#182e47;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.w-steps span.on,.w-tabs span.on{background:#fff;color:#132a58;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.06)}
 .w-tabs{background:transparent;padding:0;gap:.6em}.w-tabs span{flex:0 0 auto;padding:.55em 1.2em;border-radius:99em;background:#e8eef6}.w-tabs span.on{background:#182e47;color:#fff}
 .w-form{display:grid;grid-template-columns:repeat(3,1fr);gap:1em 1.2em}
 .w-form>div{display:grid;gap:.4em}
@@ -481,7 +485,7 @@
 .w-map{position:relative;border-radius:1.2em;overflow:hidden;min-height:20em;background:radial-gradient(ellipse at 25% 35%,#d6f0e7 0 13%,transparent 14%),radial-gradient(ellipse at 75% 62%,#d6ebfb 0 12%,transparent 13%),#e8eef6}
 .w-map:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(38deg,transparent 0 3em,#fff 3.1em 3.4em,transparent 3.5em 7em),repeating-linear-gradient(120deg,transparent 0 4.5em,#fff 4.6em 4.9em,transparent 5em 9.5em)}
 .w-mpin{position:absolute;transform:translate(-50%,-50%);background:#238cdb;color:#fff;font-weight:700;padding:.45em .9em;border-radius:99em;border:.15em solid #fff;box-shadow:0 .3em 1em rgba(35,140,219,.35);white-space:nowrap}
-.w-mpin.on{background:#182e47;transform:translate(-50%,-50%) scale(1.12)}
+.w-mpin.on{background:#132a58;transform:translate(-50%,-50%) scale(1.12)}
 .w-who{display:flex!important;align-items:center;gap:.8em}.w-who>i{width:2.3em;height:2.3em;border-radius:.8em;background:#efedff;color:#7d6cf0;display:grid;place-items:center;font-style:normal;font-weight:800}
 .w-who>span{display:grid;gap:.1em}
 .w-note{margin-bottom:.4em}
@@ -624,7 +628,7 @@
    안정=초록 / 주의=주황 / 위험=빨강 / 알 수 없음=회색. 글자(안정·주의·위험)는 항상 함께 보인다.
    밝음 테마에서 기존 --t-green 등을 글자색으로 쓰면 연한 배경 위 대비가 2~3.4:1 로 낮아서,
    같은 색 계열의 진한 글자색(*-text)을 따로 둔다 (대비 약 5.4~6:1). 어두움 테마는 기존 색 그대로(5.3~7.4:1). */
-:root[data-theme]{--t-green-text:#0a6e59;--t-orange-text:#9a5200;--t-red-text:#b3203f}
+:root[data-theme]{--t-green-text:#0a6e59;--t-orange-text:#5a47d1;--t-red-text:#b3203f}
 :root[data-theme="v9meeting"]{--t-green-text:var(--t-green);--t-orange-text:var(--t-orange);--t-red-text:var(--t-red)}
 :root[data-theme] .risk-badge{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;padding:2px 9px;margin:0 2px;border-radius:8px;font-size:13px;font-weight:700;line-height:1.5;background:var(--t-fill);color:var(--t-text3)}
 :root[data-theme] .risk-badge.stable{background:var(--t-green-pale);color:var(--t-green-text)}
@@ -1047,3 +1051,138 @@ html{scrollbar-gutter:stable}
 :root[data-theme]::-webkit-scrollbar,:root[data-theme] *::-webkit-scrollbar{width:8px;height:8px}
 :root[data-theme]::-webkit-scrollbar-track,:root[data-theme] *::-webkit-scrollbar-track{border-radius:8px;background:var(--t-surface2)}
 :root[data-theme]::-webkit-scrollbar-thumb,:root[data-theme] *::-webkit-scrollbar-thumb{border:2px solid var(--t-surface2);border-radius:8px;background:var(--t-blue)}
+
+/* 칸 아래 안내 (MOA-105, Input·Select 의 error) — 네이버 로그인처럼 칸 바로 밑에 한 줄. 주황 대신 앱 포인트색 */
+:root[data-theme] .field-error{display:block;margin-top:6px;color:var(--t-blue)!important;font-size:13px;font-weight:600;line-height:1.5}
+:root[data-theme] .checkline+.field-error{margin:4px 0 0 28px}
+:root[data-theme] .field input[aria-invalid="true"],:root[data-theme] .field select[aria-invalid="true"]{border-color:var(--t-blue)!important}
+
+/* 앱 디자인 드롭다운 (MOA-105, SelectBox) — 닫힌 모양은 다른 입력 칸과 같고, 펼친 목록은 둥근 카드 + 고른 값 파란 글씨·체크 */
+:root[data-theme] .sb{position:relative}
+:root[data-theme] .sb-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:13px 16px;border:1.5px solid transparent;border-radius:14px;background:var(--t-fill);color:var(--t-text);font:inherit;font-size:15px;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+:root[data-theme] .sb-trigger:hover:not(:disabled){background:var(--t-fill2)}
+:root[data-theme] .sb-trigger:focus-visible,:root[data-theme] .sb.open .sb-trigger{outline:none;background:var(--t-surface);border-color:var(--t-blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--t-blue) 16%,transparent)}
+:root[data-theme] .sb-trigger[aria-invalid="true"]{border-color:var(--t-blue)}
+:root[data-theme] .sb-trigger:disabled{opacity:.55;cursor:not-allowed}
+:root[data-theme] .sb-trigger.placeholder .sb-text{color:var(--t-text6)}
+:root[data-theme] .sb-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-theme] .sb-trigger .moa-icon{flex:0 0 auto;color:var(--t-text4);transition:transform .15s}
+:root[data-theme] .sb.open .sb-trigger .moa-icon{transform:rotate(180deg)}
+:root[data-theme] .sb-list{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:70;margin:0;padding:6px;list-style:none;max-height:280px;overflow:auto;background:var(--t-surface);border:1px solid var(--t-line-soft);border-radius:14px;box-shadow:0 14px 36px rgba(16,35,62,.14)}
+:root[data-theme="v9meeting"] .sb-list{box-shadow:0 14px 36px rgba(0,0,0,.5)}
+:root[data-theme] .sb-option{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:9px;color:var(--t-text2);font-size:15px;cursor:pointer}
+:root[data-theme] .sb-option.active{background:var(--t-fill)}
+:root[data-theme] .sb-option.selected{color:var(--t-blue-text);font-weight:700}
+:root[data-theme] .sb-option.placeholder{color:var(--t-text5)}
+:root[data-theme] .sb-option .moa-icon{flex:0 0 auto}
+
+/* 맞춤 추천 2단계 분석 안내 (MOA-105) — 안내 여러 개를 상자 하나에 점 목록으로, 면책 문구는 상자 없이 작은 글씨 */
+:root[data-theme] .journey-notes{list-style:none;margin:14px 0 0;padding:16px 18px;border-radius:var(--t-radius-m);background:var(--t-fill);display:flex;flex-direction:column;gap:12px}
+:root[data-theme] .journey-notes:empty{display:none}
+:root[data-theme] .journey-notes li{position:relative;padding-left:14px;color:var(--t-text2);font-size:14px;line-height:1.6}
+:root[data-theme] .journey-notes li::before{content:'';position:absolute;left:0;top:.65em;width:5px;height:5px;border-radius:50%;background:var(--t-text6)}
+:root[data-theme] .journey-notes li.warn{color:var(--t-text)}
+:root[data-theme] .journey-notes li.warn::before{background:var(--t-red)}
+:root[data-theme] .journey-note-src{display:block;margin-top:2px;font-size:12px}
+:root[data-theme] .journey-disclaimer{margin:12px 2px 0}
+
+/* 맞춤 추천 3단계 결과 카드 (MOA-105) — 파란 배너 대신 흰 카드: 작은 제목 → 큰 숫자 → 이유 → (구분선) 위험 등급 */
+:root[data-theme] .rec-card{display:flex;flex-direction:column;gap:6px;padding:28px 28px 24px;border-radius:var(--t-radius);background:var(--t-surface);border:1px solid var(--t-line)}
+:root[data-theme] .rec-card-label{font-size:14px;font-weight:700;color:var(--t-text3)!important}
+:root[data-theme] .rec-card-value{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:var(--t-blue-text)}
+:root[data-theme] .rec-card.short .rec-card-value{color:var(--t-red-text)}
+:root[data-theme] .rec-card-desc{margin:4px 0 0;font-size:15px;line-height:1.6;color:var(--t-text2)}
+:root[data-theme] .rec-card-tip{margin:0;font-size:14px;color:var(--t-text4)}
+:root[data-theme] .rec-card-risk{margin-top:16px;padding-top:16px;border-top:1px solid var(--t-line-soft);font-size:14px;line-height:1.6;color:var(--t-text2)}
+:root[data-theme] .rec-card-risk-head{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--t-text)}
+:root[data-theme] .rec-card-risk small{font-size:12px}
+@media(max-width:560px){:root[data-theme] .rec-card{padding:22px 20px 20px}:root[data-theme] .rec-card-value{font-size:28px}}
+
+/* 맞춤 추천 4단계: 추천 모임이 없을 때 (MOA-105) — 아이콘 · 제목 · 찾아본 조건 칩 · 다음 할 일 버튼을 가운데 한 묶음으로 */
+:root[data-theme] .rec-empty{display:flex;flex-direction:column;align-items:center;gap:16px;padding:48px 24px;border-radius:var(--t-radius-m);background:var(--t-fill);text-align:center}
+/* 연한 바탕 위에서 흐릿하지 않게: 흰 동그라미 + 얇은 테두리 + 옅은 그림자, 아이콘은 포인트색 */
+:root[data-theme] .rec-empty-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--t-surface);border:1px solid var(--t-line);box-shadow:0 6px 16px rgba(16,35,62,.08);color:var(--t-blue);margin-bottom:2px}
+:root[data-theme] .rec-empty-title{font-size:18px;font-weight:800;color:var(--t-text)}
+:root[data-theme] .rec-empty-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;padding:0;list-style:none}
+:root[data-theme] .rec-empty-chips li{padding:5px 12px;border-radius:99px;background:var(--t-surface);border:1px solid var(--t-line);color:var(--t-text3);font-size:13px;font-weight:600}
+:root[data-theme] .rec-empty-desc{margin:0;color:var(--t-text4);font-size:14px}
+:root[data-theme] .rec-empty-actions{justify-content:center;gap:10px;margin:8px 0 0!important}
+
+/* 계모임 찾기 2단(목록 | 지도) 높이 맞춤 (MOA-105)
+   예전 3단 배치용 규칙(themes.css: 1350px 이하에서 지도가 grid-row 1/span 2)이 남아 지도 상자만 길어지던 것 → 2단에서는 둘 다 같은 한 줄 */
+:root[data-theme] .matching-layout-two>.matching-info,:root[data-theme] .matching-layout-two>.matching-map{grid-row:auto!important;grid-column:auto!important;align-self:stretch}
+:root[data-theme] .matching-layout-two .matching-info .card{position:static!important}
+@media(max-width:950px){:root[data-theme] .matching-layout-two>.matching-info,:root[data-theme] .matching-layout-two>.matching-map{grid-column:1!important}}
+/* 계모임 만들기: 가정 이율 칸을 없애 3칸 → 2칸 줄이 된 곳 (위 줄과 같은 간격) */
+:root[data-theme] .group-create-gap{margin-top:18px}
+
+/* 계모임 시뮬레이션 결과 (MOA-105, SimResult) — 받는 돈(크게) + 달력 줄(받는 달 강조) + 풀어 쓴 한 문장 */
+:root[data-theme] .inline-sim-fields{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media(max-width:480px){:root[data-theme] .inline-sim-fields{grid-template-columns:1fr!important}}
+:root[data-theme] .sim-result{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding:22px 22px 20px;border-radius:var(--t-radius-m);background:var(--t-surface);border:1px solid var(--t-line)}
+:root[data-theme] .sim-result-label{font-size:13px;font-weight:700}
+:root[data-theme] .sim-result-value{font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--t-blue-text);font-variant-numeric:tabular-nums}
+:root[data-theme] .sim-timeline{display:flex;flex-wrap:wrap;gap:12px 16px;margin:14px 0 8px;padding:0;list-style:none}
+:root[data-theme] .sim-timeline li{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:34px}
+:root[data-theme] .sim-timeline span{display:grid;place-items:center;width:34px;height:34px;font-size:13px;border-radius:50%;background:var(--t-fill);color:var(--t-text4);font-weight:700;font-variant-numeric:tabular-nums}
+:root[data-theme] .sim-timeline li.before span{background:var(--t-blue-pale);color:var(--t-blue-text)}
+:root[data-theme] .sim-timeline li.get span{background:var(--t-blue);color:#fff;box-shadow:0 0 0 3px var(--t-blue-pale)}
+:root[data-theme] .sim-timeline em{font-style:normal;font-size:11px;font-weight:700;color:var(--t-blue-text);white-space:nowrap}
+:root[data-theme] .sim-result-desc{margin:4px 0 0;font-size:14px;line-height:1.6;color:var(--t-text2)}
+/* 검색된 모임 목록 (MOA-105): 목록 칸 여백을 없애 카드 테두리가 제목·안내 문구와 같은 줄에서 시작·끝나게 한다.
+   포커스 테두리는 안쪽(outline-offset 음수)에 그려 잘리지 않게. 카드 오른쪽 아래에 "상세 보기 ›" 표시 */
+:root[data-theme] .matching-info .group-browser-body{padding-right:0!important}
+:root[data-theme] .matching-info .filtered-group-list{padding:0!important;margin:0!important;gap:8px!important}
+:root[data-theme] .filtered-group-option{padding:14px 16px!important;gap:6px!important;cursor:pointer}
+:root[data-theme] .filtered-group-option:focus-visible{outline:2px solid var(--t-blue);outline-offset:-2px}
+:root[data-theme] .filtered-group-more{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:700;color:var(--t-blue-text)}
+:root[data-theme] .filtered-group-option:hover .filtered-group-more .moa-icon{transform:translateX(2px)}
+:root[data-theme] .filtered-group-more .moa-icon{transition:transform .15s}
+/* 카드: 왼쪽(모임명·인원 / 지역·목적) + 오른쪽 "상세 보기"를 세로 가운데에 */
+:root[data-theme] .filtered-group-option{grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:14px!important}
+:root[data-theme] .filtered-group-option-main{display:grid;gap:6px;min-width:0}
+:root[data-theme] .filtered-group-option-title{justify-content:flex-start!important;gap:8px!important}
+:root[data-theme] .filtered-group-option-main .muted{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-theme] .filtered-group-count{flex:0 0 auto;font-size:13px;font-weight:600;color:var(--t-text3);font-variant-numeric:tabular-nums}
+/* 계모임 찾기 필터의 초기화 버튼: 입력칸과 같은 높이(50px)·모서리·글자 크기로 맞춰 아래 끝을 나란히 (MOA-105) */
+:root[data-theme] .reset-map-filters{align-self:flex-end!important;height:50px!important;min-height:50px!important;margin:0!important;padding:0 20px!important;border-radius:14px!important;font-size:14px!important;display:inline-flex!important;align-items:center;justify-content:center}
+/* 길이 제한 입력칸 (LimitedField, MOA-105): 오른쪽 아래 '지금/최대' 표시, 여러 줄 칸은 손잡이 없이 글 길이에 맞춰 높이 자동 */
+:root[data-theme] .limit-counter{align-self:flex-end;margin-top:-2px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--t-text5)!important}
+:root[data-theme] .limit-counter.full{color:var(--t-blue)!important}
+:root[data-theme] .field textarea.auto-grow{resize:none!important;overflow:hidden;min-height:110px;line-height:1.6}
+/* 칸 안 단위 표시(Input unit, MOA-105): 숫자 오른쪽, 위아래 화살표 왼쪽에 회색 단위. 칸 아래 회색 도움말(field-hint) */
+:root[data-theme] .input-unit{position:relative;display:block}
+:root[data-theme] .input-unit>input{width:100%;padding-right:84px!important}
+:root[data-theme] .input-unit-text{position:absolute;top:50%;right:44px;transform:translateY(-50%);font-size:15px;font-weight:600;color:var(--t-text4);pointer-events:none}
+:root[data-theme] .field-hint{display:block;margin-top:2px;font-size:13px;line-height:1.5}
+/* 단위 붙은 숫자 칸은 위아래 화살표(스피너)를 없애고, 단위를 칸 오른쪽 끝으로 (MOA-105) */
+:root[data-theme] .input-unit>input[type=number]{-moz-appearance:textfield!important;appearance:textfield!important;padding-right:64px!important}
+:root[data-theme] .input-unit>input[type=number]::-webkit-inner-spin-button,:root[data-theme] .input-unit>input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none!important;display:none!important;margin:0!important}
+:root[data-theme] .input-unit-text{right:18px}
+:root[data-theme] .input-unit>input{font-size:18px!important;font-weight:700!important;font-variant-numeric:tabular-nums}
+/* 단위 없는 숫자 칸(모임 번호 등)은 오른쪽 여백을 보통으로, 단위 있는 칸만 단위 자리를 비운다 */
+:root[data-theme] .input-unit:not(.has-unit)>input[type=number]{padding-right:16px!important}
+/* 계좌 등록 상자: '모임 공개 설정' 위에 여백 (MOA-105) */
+:root[data-theme] .policy-visibility-field{margin-top:14px!important}
+/* 모임 홈 (MOA-105): 부담률 숫자와 '○% 초과' 칩 사이 띄우기, 모임 소개를 모임명 밑에 진하게 · 기본 정보는 그 아래 연하게 */
+:root[data-theme] .mg-burden{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+:root[data-theme] .mg-group-card .mg-desc{margin:8px 0 6px!important;color:var(--t-text)!important;font-size:15px!important;font-weight:600}
+:root[data-theme] .mg-group-card .mg-meta{margin:0 0 16px!important;font-size:13px}
+/* 모임 상세 머리 (MOA-105): 모임 소개를 크고 진하게, 지역·목적·공개 여부는 그 아래 작게 */
+:root[data-theme] .head p .ops-desc{display:block;margin:2px 0 6px;font-size:17px;font-weight:700;line-height:1.55;color:var(--t-text);word-break:keep-all;overflow-wrap:anywhere}
+:root[data-theme] .head p .ops-sub-meta{display:block;font-size:14px;color:var(--t-text4)}
+/* 모임 탭 줄: 모임 기능(상세·관리·채팅)과 계모임 찾기·만들기 사이 구분선 (MOA-105) */
+:root[data-theme] .group-tabs-sep{flex:0 0 1px;align-self:center;height:18px;margin:0 10px;background:var(--t-line)}
+/* 금융 분석 숫자는 고정폭 숫자로 (색은 --t-text = 남색) */
+:root[data-theme] .fin-stat b,:root[data-theme] .fin-summary-amount{font-variant-numeric:tabular-nums}
+/* 모집 중인 모임의 모임 관리 화면 (ManageGate, MOA-105): 내용은 흐리게 · 클릭 불가,
+   그 위에 배경보다 한 톤 진한 막을 덮고, 한가운데(가로·세로)에 '준비 중' 안내 카드 */
+:root[data-theme] .manage-gate{position:relative;min-height:320px}
+:root[data-theme] .manage-gate-body{opacity:.45;filter:grayscale(.5) blur(1.5px);pointer-events:none;user-select:none}
+:root[data-theme] .manage-gate-cover{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:24px;border-radius:var(--t-radius);background:color-mix(in srgb,var(--t-fill2) 70%,transparent)}
+:root[data-theme] .manage-gate-card{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:440px;width:100%;padding:32px 28px;text-align:center;border-radius:var(--t-radius);background:var(--t-surface);border:1px solid var(--t-line);box-shadow:var(--t-shadow-lg)}
+:root[data-theme] .manage-gate-chip{padding:3px 10px;border-radius:999px;background:var(--t-fill);color:var(--t-text3);font-size:12px;font-weight:700}
+:root[data-theme] .manage-gate-card b{font-size:18px;line-height:1.45;color:var(--t-text);word-break:keep-all}
+:root[data-theme] .manage-gate-desc{font-size:14px;color:var(--t-text4)}
+/* 막의 경계가 페이지 배경과 구분되게: 흰 테두리 + 바깥 그림자 */
+:root[data-theme] .manage-gate-cover{border:2px solid var(--t-surface);box-shadow:var(--t-shadow),0 10px 30px -12px rgba(19,42,88,.25)}

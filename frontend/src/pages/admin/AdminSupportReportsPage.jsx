@@ -11,6 +11,7 @@ import { PageHead, Card, Empty } from '../../components/ui';
 import { LoadState } from '../../components/shared';
 import { chat } from '../../api';
 import AdminReportChatViewer from '../../components/chat/AdminReportChatViewer';
+import SelectBox from '../../components/SelectBox';
 
 const MAX_ADMIN_MEMO_LENGTH = 260;
 
@@ -183,7 +184,7 @@ export default function AdminSupportReportsPage() {
 
             <div className="field" style={{ minWidth: 200, marginBottom: 0 }}>
               <label htmlFor="admin-report-status-filter">처리 상태 필터</label>
-              <select
+              <SelectBox
                 id="admin-report-status-filter"
                 value={statusFilter}
                 onChange={e => setStatusFilter(e.target.value)}
@@ -194,7 +195,7 @@ export default function AdminSupportReportsPage() {
                     {st.label} ({counts[st.code] ?? 0})
                   </option>
                 ))}
-              </select>
+              </SelectBox>
             </div>
           </div>
 
@@ -243,7 +244,7 @@ export default function AdminSupportReportsPage() {
                         <div className="form-grid">
                           <div className="field" style={{ marginBottom: 0 }}>
                             <label htmlFor={`report-status-${item.reportId}`}>처리 상태 변경</label>
-                            <select
+                            <SelectBox
                               id={`report-status-${item.reportId}`}
                               value={draft.status}
                               onChange={e => setDraftField(item.reportId, item.status, 'status', e.target.value)}
@@ -254,7 +255,7 @@ export default function AdminSupportReportsPage() {
                                   {st.label}
                                 </option>
                               ))}
-                            </select>
+                            </SelectBox>
                           </div>
 
                           <div className="field" style={{ marginBottom: 0 }}>

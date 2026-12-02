@@ -69,7 +69,7 @@ Spring 은 모든 요청에 `X-Internal-Key` 헤더로 공유 키를 붙이고, 
   "monthly_saving": 350000, "emergency_fund": 250000 }
 // 응답
 { "available_amount": 520000, "recommended_amount": 150000, "capped": false,
-  "round_unit": 50000, "income_cap_ratio": 0.12, "risk": { ... } }
+  "round_unit": 10000, "income_cap_ratio": 0.12, "risk": { ... } }
 
 // POST /risk/payout-order   — 모임원 2~100명
 { "member_ids": [1, 2, 3] }

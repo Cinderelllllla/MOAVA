@@ -423,7 +423,7 @@ export default function KakaoGroupMap({
                 </>
               )}
               <button type="button" className="btn small primary" onClick={() => onSelectGroupRef.current?.(group.id)}>
-                선택
+                상세 보기
               </button>
               <button
                 type="button"

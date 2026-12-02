@@ -126,7 +126,9 @@ function accountErrorMessage(error, account) {
 // 모임 변경 시 컴포넌트 상태 초기화
 // =========================================================
 
-export default function GroupAccountPanel({ g }) {
+/** onVerifyStatus: 계좌 인증 상태(PENDING · VERIFIED · REVERIFY_REQUIRED …)가 바뀔 때마다 부모에 알린다.
+ *  모임 상세가 이 값으로 '계좌 변경' 칸을 열지 말지 정한다 (MOA-105) */
+export default function GroupAccountPanel({ g, onVerifyStatus }) {
   if (!g || g.role !== 'OWNER') {
     return null;
   }
@@ -135,6 +137,7 @@ export default function GroupAccountPanel({ g }) {
     <GroupAccount
       key={g.groupId}
       groupId={g.groupId}
+      onVerifyStatus={onVerifyStatus}
     />
   );
 }
@@ -143,8 +146,11 @@ export default function GroupAccountPanel({ g }) {
 // F19 계좌 관리
 // =========================================================
 
-function GroupAccount({ groupId }) {
+function GroupAccount({ groupId, onVerifyStatus }) {
   const [account, setAccount] = useState(null);
+  // 인증 상태를 부모(모임 상세)에 알린다
+  const verifyStatus = account?.verifyStatus ?? null;
+  useEffect(() => { onVerifyStatus?.(verifyStatus); }, [verifyStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [loading, setLoading] = useState(true);
   const [verifying, setVerifying] = useState(false);
@@ -568,6 +574,13 @@ function GroupAccount({ groupId }) {
       >
         {!loading && !loadError && canVerify && (
           <>
+            {/* 순서대로: ① 오픈뱅킹 1원 인증 → ② 계좌 소유 인증 (MOA-105) */}
+            <Link
+              to={`/openbanking?returnTo=${encodeURIComponent(`/operations?groupId=${groupId}`)}${account?.bankName ? `&bank=${encodeURIComponent(account.bankName)}` : ''}`}
+              className="btn primary"
+            >
+              오픈뱅킹 1원 인증하러 가기
+            </Link>
             <button
               type="button"
               className="btn primary"
@@ -581,12 +594,6 @@ function GroupAccount({ groupId }) {
                   ? '계좌 재인증하기'
                   : '계좌 소유 인증하기'}
             </button>
-            <Link
-              to={`/openbanking?returnTo=${encodeURIComponent(`/operations?groupId=${groupId}`)}${account?.bankName ? `&bank=${encodeURIComponent(account.bankName)}` : ''}`}
-              className="btn soft"
-            >
-              오픈뱅킹 1원 인증하러 가기
-            </Link>
           </>
         )}
 

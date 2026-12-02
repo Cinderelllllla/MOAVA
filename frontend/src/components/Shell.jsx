@@ -7,31 +7,32 @@ import { auth, finance, fetchUnreadNotificationCount } from '../api';
 import { NOTIFICATIONS_CHANGED } from '../common/notificationEvents';
 import Icon, { Wordmark } from './Icon';
 import NotificationDropdown from './NotificationDropdown';
-import GroupTabs, { GROUP_TAB_PATHS } from './GroupTabs';
+import GroupTabs, { GROUP_TAB_PATHS, GROUP_LIST_TABS } from './GroupTabs';
 import SectionTabs, { SECTION_TABS } from './SectionTabs';
 import { PromptHost } from './PromptDialog';
 
 export const MENU = [
   ['/dashboard', '◈', '마이 홈'], ['/journey', '✧', '맞춤 추천'], ['/finance', '◉', 'AI 금융 분석'], ['/finance/monthly', '▤', '월별 금융 데이터'], ['/openbanking', '₩', '오픈뱅킹 · 계좌'],
   ['/groups', '⌖', '계모임 찾기'], ['/simulator', '◷', '계모임 시뮬레이터'], ['/my-groups', '☁', '모임 홈'], ['/groups/new', '✦', '계모임 만들기'], ['/invite', '🔒', '초대받은 계모임'],
-  ['/operations', '⚙', '모임 상세'], ['/procedures', '≡', '모임 절차'], ['/chat', '☏', '모임 채팅'], ['/evidence', '▣', '납입 증빙'], ['/warnings', '⚑', '경고'], ['/support', '☏', '고객센터 · 신고'],
+  ['/operations', '⚙', '모임 상세'], ['/procedures', '≡', '모임 관리'], ['/chat', '☏', '모임 채팅'], ['/evidence', '▣', '납입 증빙'], ['/warnings', '⚑', '경고'], ['/support', '☏', '고객센터 · 신고'],
 ];
 export const ADMIN_MENU = [
   ['/admin', '◈', '관리자 대시보드'], ['/admin/groups', '▤', '계모임 관리 · 이력'], ['/admin/sanctions', '⚑', '신고 · 제재 관리'], ['/admin/dissolve', '◇', '해산 승인'],
   ['/admin/refs', '▣', '거래 참조번호 관리'], ['/admin/overdue', '◷', '미납 관리'], ['/admin/support', '☏', '고객센터 · 신고 처리'], ['/admin/notifications', '♧', '관리자 알림'],
 ];
 /* 상단 드롭다운 묶음. 'also' 화면에 있을 때도 그 묶음을 선택된 것으로 표시한다.
-   모임 상세·모임 절차·채팅·납입 증빙은 모임 하위 기능이라 메뉴 대신 모임 공통 탭(GroupTabs)으로 오간다 */
+   모임 상세·모임 관리·채팅은 모임 하위 기능이라 메뉴 대신 모임 공통 탭(GroupTabs)으로 오간다 */
 const GROUPS = [
   { key: 'money', title: '금융', icon: '◉', pages: SECTION_TABS.money.map(([p]) => p) },
-  { key: 'gye', title: '계모임', icon: '☁', pages: SECTION_TABS.gye.map(([p]) => p), also: ['/invite'] },   // 초대 링크 화면도 '계모임'으로 표시
-  // 모임 홈: 내 계모임 목록 + 모임 하위 화면들 (하위 화면은 최근 본 모임으로 연다, MOA-105)
-  { key: 'mine', title: '모임 홈', icon: '☁', pages: ['/my-groups', ...GROUP_TAB_PATHS], withGroup: true },
+  // 모임 홈: 내 계모임 목록 + 모임 하위 화면 + 계모임 찾기·만들기 (상단 '계모임' 메뉴는 없앰, MOA-105)
+  // pages = 드롭다운에 보일 화면, also = 드롭다운엔 없지만 '모임 홈'을 켜 둘 화면. 하위 화면은 최근 본 모임으로 연다
+  { key: 'mine', title: '모임 홈', icon: '☁', pages: ['/my-groups', '/operations', '/evidence', '/chat', ...GROUP_LIST_TABS.map(([p]) => p)],
+    also: [...GROUP_TAB_PATHS, '/invite'], withGroup: true },
 ];
 /** 회원 상단 메뉴 순서 (그룹은 'group:key') */
-const MEMBER_TOP = ['/dashboard', '/journey', 'group:money', 'group:gye', 'group:mine', '/support'];
+const MEMBER_TOP = ['/dashboard', '/journey', 'group:money', 'group:mine', '/support'];
 /** 드롭다운 안에서만 쓰는 이름 */
-const DROP_LABEL = { '/my-groups': '모임 홈', '/chat': '채팅' };
+const DROP_LABEL = { '/my-groups': '모임 홈', '/chat': '채팅', '/evidence': '모임 관리' };   // 모임 관리는 첫 탭(납입 증빙)으로 연다
 /** 상단 메뉴에 보이는 짧은 이름 (화면 제목·드롭다운은 MENU 의 원래 이름을 쓴다) */
 const SHORT = {
   '/journey': '맞춤 추천', '/groups': '계모임 찾기', '/evidence': '납입 증빙', '/support': '고객센터',
@@ -62,7 +63,7 @@ const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine) and
 function TopGroup({ g, pathname, open, onToggle }) {
   const { ui } = useApp();
   // 모임 하위 화면은 최근 본 모임(?groupId=)으로 연다. 없으면 모임 탭 줄이 내 첫 모임으로 맞춘다
-  const linkTo = p => (g.withGroup && p !== '/my-groups' && ui.lastGroupId ? `${p}?groupId=${ui.lastGroupId}` : p);
+  const linkTo = p => (g.withGroup && GROUP_TAB_PATHS.includes(p) && ui.lastGroupId ? `${p}?groupId=${ui.lastGroupId}` : p);
   const active = g.pages.includes(pathname) || (g.also || []).includes(pathname);
   const find = p => MENU.find(m => m[0] === p);
   // Esc 닫기 · ↓ 하위 메뉴 펼치기 (누르면 바로 이동하므로 키보드는 ↓ 로 하위 메뉴를 연다)
@@ -93,7 +94,7 @@ function TopGroup({ g, pathname, open, onToggle }) {
   </div>;
 }
 
-/** 회원 상단 메뉴: 마이 홈 · 맞춤 추천 · 금융▾ · 계모임▾ · 모임 홈▾(목록·상세·절차·채팅·증빙·경고) · 고객센터
+/** 회원 상단 메뉴: 마이 홈 · 맞춤 추천 · 금융▾ · 모임 홈▾(목록·상세·관리·채팅·계모임 찾기·만들기) · 고객센터
     묶음 메뉴는 누르면 첫 하위 화면으로, 마우스를 올리면 하위 메뉴가 펼쳐진다 */
 
 function MemberTopMenu({ pathname, openKey, setOpenKey }) {

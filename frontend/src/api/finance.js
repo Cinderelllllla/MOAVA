@@ -64,7 +64,7 @@ export function affordability() {
 
 const manwon = n => `${Number(n).toLocaleString('ko-KR')}만 원`;
 
-/** 월 가용 금액(수입 − 지출 − 저축 − 비상금) 표시. 마이너스면 "-50만 원" 대신 "50만 원 부족"으로 보여 준다. */
+/** 월 가용 금액(수입 − 지출 − 저축, 비상예비금은 빼지 않음) 표시. 마이너스면 "-50만 원" 대신 "50만 원 부족"으로 보여 준다. */
 export function freeText(free) {
   const n = Number(free);
   return n < 0 ? `${manwon(-n)} 부족` : manwon(n);
@@ -75,13 +75,12 @@ export function freeText(free) {
 export function noRecommendReason(a) {
   if (!a || a.rec > 0) return null;
   const unit = getPolicy().amountUnitManwon;
-  if (a.free < 0) return `수입보다 지출·저축·비상금 합계가 ${manwon(-a.free)} 더 많아서 매달 모자라는 상태예요.`;
+  if (a.free < 0) return `수입보다 지출·저축 합계가 ${manwon(-a.free)} 더 많아서 매달 모자라는 상태예요.`;
   return a.free === 0
-    ? '수입에서 지출·저축·비상금을 빼면 매달 남는 돈이 없어요.'
+    ? '수입에서 지출·저축을 빼면 매달 남는 돈이 없어요.'
     : `매달 남는 돈 ${Number(a.free).toLocaleString('ko-KR')}만 원에 안전계수를 적용하면 최소 납입 단위(${unit}만 원)보다 적어요.`;
 }
 
-export const payoutShift = (amount, n, r, rate) => (r - (n + 1) / 2) * amount * n * (rate / 100) / n;
 
 /** F14 시중 정기적금 세전 단리 만기 예상액 계산 (단위: 만 원) */
 export function savingMaturity(amountManwon, months, annualRatePercent) {

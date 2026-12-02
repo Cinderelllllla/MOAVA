@@ -1,6 +1,6 @@
 /* S10 모임 홈(예전 운영 홈) — /operations · 모임장은 '운영 관리'까지 보인다 · F16 F18 F19 F20 F25 F28 F33 */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PaymentStatusPanel from '../components/PaymentStatusPanel';
 import GroupManagementPanel from '../components/GroupManagementPanel';
 import GroupAccountPanel from '../components/GroupAccountPanel';
@@ -30,12 +30,24 @@ function ServerOperations() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const [auditRefreshKey, setAuditRefreshKey] = useState(0);
+  // 모임 계좌 인증 상태 (계좌 관리 칸이 알려 줌) → 계좌 변경 칸을 열지 정한다 (MOA-105)
+  const [accountVerifyStatus, setAccountVerifyStatus] = useState(null);
 
   const myGroups = useMyGroups();
   const items = myGroups.items || [];
 
   const requestedGroupId = params.get('groupId');
   const requestedSection = params.get('section');
+
+  // 주소에 있는 모임이 목록에 없으면(방금 만들었거나 가입 승인된 모임) 서버에서 한 번 다시 받아 온다 (MOA-105)
+  const retriedFor = useRef(null);
+  useEffect(() => {
+    if (myGroups.status !== 'ready' || !requestedGroupId) return;
+    if (items.some(item => String(item.groupId) === requestedGroupId)) return;
+    if (retriedFor.current === requestedGroupId) return;
+    retriedFor.current = requestedGroupId;
+    myGroups.reload();
+  }, [myGroups.status, requestedGroupId, items, myGroups.reload]);
 
   // URL에 지정된 모임을 선택하고,
   // 해당 모임이 없으면 첫 번째 모임을 선택한다.
@@ -65,7 +77,13 @@ function ServerOperations() {
       <PageHead
         kicker="GROUP DETAIL"
         title="모임 상세"
-        sub={g ? `${formatRegionFromServer(g, '지역 미등록')} · ${groups.purposeLabel(g.purpose)}` : '내 계모임의 상태와 납입, 운영 기록을 확인해요.'}
+        sub={g
+          // 모임 소개를 지역 위에 크게, 지역·목적·공개 여부는 그 아래 작게 (MOA-105)
+          ? <>
+              {g.description && <span className="ops-desc">{g.description}</span>}
+              <span className="ops-sub-meta">{formatRegionFromServer(g, '지역 미등록')} · {groups.purposeLabel(g.purpose)} · {g.visibility === 'PRIVATE' ? '비공개 모임' : '공개 모임'}</span>
+            </>
+          : '내 계모임의 상태와 납입, 운영 기록을 확인해요.'}
       >
         {g && <span className="ops-badges">
           <span className="pill">{groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}</span>
@@ -106,40 +124,18 @@ function ServerOperations() {
           */}
           <div key={`operations-${selectedId}`}>
 
-            {/* 1. 모임 정보: 핵심 숫자 4칸 + 공개·이율 한 줄 + 소개 (MOA-105) */}
+            {/* 1. 모임 정보: 핵심 숫자 4칸 (소개·공개 여부는 제목 밑으로 옮김, MOA-105, 가정 이율은 표시 안 함) */}
             <div className="fin-stats ops-facts">
               {[['월 납입액', wonFromKrw(g.amount)], ['납입일', `매월 ${g.payDay}일`], ['참여 인원', `${g.currentMembers ?? '-'} / ${g.maxMembers}명`], ['운영 기간', `${g.months}개월`]].map(([label, value]) =>
                 <div key={label} className="fin-stat"><small>{label}</small><b>{value}</b></div>)}
             </div>
-            <p className="ops-meta">
-              {g.visibility === 'PRIVATE' ? '비공개 모임' : '공개 모임'} · 가정 이율 연 {g.assumedRate ?? '-'}%
-              {g.description && <><span className="ops-meta-sep" aria-hidden="true">|</span>{g.description}</>}
-            </p>
 
             {/* F31 운영 규칙 (모임 절차에서 옮김, MOA-105). 알림 링크 #rules 로 바로 온다 */}
             <div className="section">
               <GroupRulesCard key={`rules-${g.groupId}`} groupId={g.groupId} />
             </div>
 
-            {/* 2. 납입 (모두) */}
-            <div className="section">
-              <Card className="ops-flat">
-                <h2>납입</h2>
-                {/* F25 이번 달 회원별 납입 현황 (납입 증빙 탭 바로가기 포함) */}
-                <PaymentStatusPanel
-                  key={`payment-${g.groupId}`}
-                  groupId={g.groupId}
-                />
-                {/* F28 곗돈 수령 완료 표시 */}
-                <GroupPayoutReceiptPanel
-                  key={`payout-receipt-${g.groupId}`}
-                  groupId={g.groupId}
-                  onMarked={() => setAuditRefreshKey(k => k + 1)}
-                />
-              </Card>
-            </div>
-
-            {/* 3. 운영 관리 — 모임장만 (가입 신청·회원·계좌) */}
+            {/* 2. 운영 관리 — 모임장만 (가입 신청·회원·계좌). 납입보다 위 (MOA-105) */}
             {g.role === 'OWNER' && (
               <div className="section">
                 <Card className="ops-flat">
@@ -157,17 +153,38 @@ function ServerOperations() {
                   <GroupAccountPanel
                     key={`account-${g.groupId}`}
                     g={g}
+                    onVerifyStatus={setAccountVerifyStatus}
                   />
                   {/* F20 계좌 변경 진행 상태 */}
                   <div id="account-change-status">
                     <GroupAccountChangePanel
                       key={`account-change-${g.groupId}`}
                       g={g}
+                      verifyStatus={accountVerifyStatus}
+                      defaultOpen={requestedSection === 'account-change'}
                     />
                   </div>
                 </Card>
               </div>
             )}
+
+            {/* 3. 납입 (모두) */}
+            <div className="section">
+              <Card className="ops-flat">
+                <h2>납입</h2>
+                {/* F25 이번 달 회원별 납입 현황 (납입 증빙 탭 바로가기 포함) */}
+                <PaymentStatusPanel
+                  key={`payment-${g.groupId}`}
+                  groupId={g.groupId}
+                />
+                {/* F28 곗돈 수령 완료 표시 */}
+                <GroupPayoutReceiptPanel
+                  key={`payout-receipt-${g.groupId}`}
+                  groupId={g.groupId}
+                  onMarked={() => setAuditRefreshKey(k => k + 1)}
+                />
+              </Card>
+            </div>
 
             {/* 3. 계좌 변경 동의 — 일반 회원 */}
             {g.role === 'MEMBER' && (

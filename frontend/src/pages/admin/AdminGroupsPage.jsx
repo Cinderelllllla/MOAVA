@@ -11,6 +11,7 @@ import { LoadState } from '../../components/shared';
 import { formatKrw } from '../../common/format';
 import { formatAuditEventLabel } from '../../api/groupOperations';
 import { GROUP_STATUS_LABEL, PURPOSE_LABEL } from '../../api/groups';
+import SelectBox from '../../components/SelectBox';
 
 const PAGE_SIZE = 8;
 
@@ -303,7 +304,6 @@ export default function AdminGroupsPage() {
               </p>
               <p className="muted mini">
                 월 납입액: {formatKrw(detail.amount)} · 기간: {detail.months}개월 · 매월 {detail.payDay}일 ·
-                가정 이율: {detail.assumedRate ?? 0}% ·
                 수령 순서: {detail.orderConfirmed ? '확정' : '미확정'} ·
                 미납 정책: {OVERDUE_POLICY_LABEL[detail.overduePolicy] || detail.overduePolicy}
               </p>
@@ -408,7 +408,7 @@ export default function AdminGroupsPage() {
           <div className="policy-admin-filter">
             <div className="field">
               <label htmlFor="audit-group-filter">계모임 선택</label>
-              <select
+              <SelectBox
                 id="audit-group-filter"
                 value={filter.groupId}
                 onChange={e => updateFilter({ groupId: e.target.value })}
@@ -419,12 +419,12 @@ export default function AdminGroupsPage() {
                     {g.title} (#{g.groupId})
                   </option>
                 ))}
-              </select>
+              </SelectBox>
             </div>
 
             <div className="field">
               <label htmlFor="audit-event-filter">이벤트 유형</label>
-              <select
+              <SelectBox
                 id="audit-event-filter"
                 value={filter.eventType}
                 onChange={e => updateFilter({ eventType: e.target.value })}
@@ -435,12 +435,12 @@ export default function AdminGroupsPage() {
                     {formatAuditEventLabel(type)}
                   </option>
                 ))}
-              </select>
+              </SelectBox>
             </div>
 
             <div className="field">
               <label htmlFor="audit-review-filter">검토 / 완료 구분</label>
-              <select
+              <SelectBox
                 id="audit-review-filter"
                 value={filter.reviewStatus}
                 onChange={e => updateFilter({ reviewStatus: e.target.value })}
@@ -448,7 +448,7 @@ export default function AdminGroupsPage() {
                 <option value="ALL">전체 구분</option>
                 <option value="REVIEW">검토·감지 (_REQUEST / _DETECT)</option>
                 <option value="DONE">완료·처리 (그 외)</option>
-              </select>
+              </SelectBox>
             </div>
           </div>
 
@@ -459,7 +459,7 @@ export default function AdminGroupsPage() {
           >
             <div className="field">
               <label htmlFor="audit-admin-filter">담당 관리자별 조회 (v3.1)</label>
-              <select
+              <SelectBox
                 id="audit-admin-filter"
                 value={filter.actorAdminId}
                 onChange={e => handleActorAdminChange(e.target.value)}
@@ -470,7 +470,7 @@ export default function AdminGroupsPage() {
                     {a.name} ({a.email}){a.status !== 'ACTIVE' ? ' · 비활성' : ''}
                   </option>
                 ))}
-              </select>
+              </SelectBox>
             </div>
 
             <div className="field" style={{ justifyContent: 'center' }}>

@@ -63,9 +63,10 @@ class AiFinanceFallbackTest {
         assertEquals("RISK", risk(res).get("risk_level"));
         assertEquals("위험", risk(res).get("risk_label"));
         assertEquals(0.2, risk(res).get("safety_factor"));
-        assertEquals(1_100_000L, res.get("available_amount"));
-        assertEquals(200_000L, res.get("recommended_amount"));   // 110만 × 0.2 = 22만 → 20만
-        assertEquals(false, res.get("capped"));
+        // 가용 = 200만 − 30만 − 30만 = 140만 (비상예비금은 빼지 않음). 140만 × 0.2 = 28만 > 상한 24만 → 24만
+        assertEquals(1_400_000L, res.get("available_amount"));
+        assertEquals(240_000L, res.get("recommended_amount"));
+        assertEquals(true, res.get("capped"));
         verify(mapper).insertRiskScoreCopyOfLatest(7L);
         verify(mapper, never()).insertRiskScore(anyLong(), any(), any(), any(), any());
     }
@@ -82,10 +83,10 @@ class AiFinanceFallbackTest {
         assertEquals("CAUTION", risk(res).get("risk_level"));
         assertEquals("주의", risk(res).get("risk_label"));
         assertEquals(0.35, risk(res).get("safety_factor"));
-        // 110만 × 0.35 = 38.5만 > 월수입 12% 24만 → 상한 24만 → 20만
-        assertEquals(200_000L, res.get("recommended_amount"));
+        // 140만 × 0.35 = 49만 > 월수입 12% 24만 → 상한 24만 → 1만 원 단위 내림 24만
+        assertEquals(240_000L, res.get("recommended_amount"));
         assertEquals(true, res.get("capped"));
-        assertEquals(50_000L, res.get("round_unit"));
+        assertEquals(10_000L, res.get("round_unit"));
         assertEquals(0.12, res.get("income_cap_ratio"));
         verify(mapper, never()).insertRiskScoreCopyOfLatest(anyLong());
         verify(mapper, never()).insertRiskScore(anyLong(), any(), any(), any(), any());
@@ -159,39 +160,49 @@ class AiFinanceFallbackTest {
         Map<String, Object> res = service.contribution(7L, req());
 
         assertEquals("PREVIOUS", res.get("fallback_source"));
-        assertEquals(200_000L, res.get("recommended_amount"));
+        assertEquals(240_000L, res.get("recommended_amount"));   // 상한 24만 → 24만
     }
 
     // ---- 공용 계산식 RiskPolicy.recommend ----
 
     @Test
     void 가용액이_0_이하면_추천_0() {
-        RiskPolicy.Recommendation r = RiskPolicy.recommend(2_000_000L, 1_500_000L, 300_000L, 200_000L, new BigDecimal("0.5"));
-        assertEquals(0L, r.available());
+        RiskPolicy.Recommendation r = RiskPolicy.recommend(2_000_000L, 1_700_000L, 300_000L, 200_000L, new BigDecimal("0.5"));
+        assertEquals(0L, r.available());   // 200만 − 170만 − 30만 = 0 (비상예비금 20만은 빼지 않음)
         assertEquals(0L, r.recommended());
         assertFalse(r.capped());
 
         RiskPolicy.Recommendation minus = RiskPolicy.recommend(2_000_000L, 300_000L, 8_000_000L, 300_000L, new BigDecimal("0.35"));
-        assertEquals(-6_600_000L, minus.available());
+        assertEquals(-6_300_000L, minus.available());
         assertEquals(0L, minus.recommended());
+    }
+
+    @Test
+    void 비상예비금은_매달_남는_돈에_영향을_주지_않는다() {
+        // 비상예비금은 이미 가지고 있는 돈이라 가용액 계산에서 빼지도 더하지도 않는다 (MOA-105)
+        RiskPolicy.Recommendation none = RiskPolicy.recommend(3_000_000L, 1_000_000L, 500_000L, 0L, new BigDecimal("0.35"));
+        RiskPolicy.Recommendation lots = RiskPolicy.recommend(3_000_000L, 1_000_000L, 500_000L, 6_000_000L, new BigDecimal("0.35"));
+        assertEquals(1_500_000L, none.available());
+        assertEquals(none.available(), lots.available());
+        assertEquals(none.recommended(), lots.recommended());
     }
 
     @Test
     void 상한_12퍼센트가_적용되면_capped_true() {
         RiskPolicy.Recommendation r = RiskPolicy.recommend(2_000_000L, 300_000L, 300_000L, 300_000L, new BigDecimal("0.5"));
         assertTrue(r.capped());
-        assertEquals(200_000L, r.recommended());   // 상한 24만 → 20만
+        assertEquals(240_000L, r.recommended());   // 상한 24만 → 1만 원 단위 내림 24만
     }
 
     @Test
-    void 추천액은_항상_5만원의_배수() {
+    void 추천액은_항상_1만원의_배수() {
         long[] incomes = {1_230_000L, 2_870_000L, 3_200_000L, 5_550_000L, 9_999_999L};
         String[] ks = {"0.5", "0.35", "0.2"};
         for (long income : incomes) {
             for (String k : ks) {
                 for (long expense = 0; expense < income; expense += 370_000L) {
                     long rec = RiskPolicy.recommend(income, expense, 110_000L, 90_000L, new BigDecimal(k)).recommended();
-                    assertEquals(0L, rec % 50_000L, () -> "income=" + income + " k=" + k);
+                    assertEquals(0L, rec % RiskPolicy.ROUND_UNIT, () -> "income=" + income + " k=" + k);
                     assertTrue(rec >= 0);
                 }
             }

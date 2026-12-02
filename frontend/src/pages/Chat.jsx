@@ -177,7 +177,7 @@ export default function Chat() {
 
   const lockText = room?.status === 'DISSOLVED' ? '해산된 모임이라 이전 대화만 볼 수 있어요.' : '채팅이 제한되어 있어 메시지를 보낼 수 없어요. 읽기는 가능해요.';
 
-  return <><PageHead kicker="GROUP CHAT" title="모임 채팅" sub="모임 회원과 자유롭게 이야기해요. 수령 순서·탈퇴 같은 공식 동의는 모임 절차 탭에서 진행해요." />
+  return <><PageHead kicker="GROUP CHAT" title="모임 채팅" sub="모임 회원과 자유롭게 이야기해요. 수령 순서·탈퇴 같은 공식 동의는 모임 관리 탭에서 진행해요." />
     <div className="chat-workspace">
       {/* 채팅방 목록 (채팅 화면은 제목 옆 모임 선택 대신 이 목록으로 방을 고른다, MOA-105) */}
       <aside className="chat-room-sidebar">

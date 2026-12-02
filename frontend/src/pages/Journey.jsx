@@ -17,6 +17,7 @@ import {
   RecommendCalc,
 } from '../components/shared';
 import { won } from '../common/format';
+import Icon from '../components/Icon';
 
 const STEPS = ['금융 정보 입력', '소비 분석', '납입액 추천', '모임 추천'];
 const FIELDS = [['income', '월수입'], ['fixed', '고정지출'], ['variable', '변동지출'], ['saving', '월 저축액'], ['reserve', '비상예비금'], ['goal', '희망 월 납입액']];
@@ -42,10 +43,11 @@ function SpendingCompare({ hint, myExpense }) {
     : diff < 0 ? `${base}보다 ${manwonText(-diff)} 적게 쓰고 있어요.`
       : `${base}보다 ${manwonText(diff)} 더 쓰고 있어요.`;
   const period = kosisPeriodText(hint.baseYm);
-  return <p className="info mini kosis-compare" style={{ marginTop: 10 }}>
+  // 분석 안내 묶음(journey-notes) 안의 한 줄로 들어간다 (MOA-105)
+  return <li>
     {text}
-    <small className="muted" style={{ display: 'block', marginTop: 4 }}>통계청 KOSIS 가계동향조사{period ? ` ${period}` : ''}</small>
-  </p>;
+    <small className="journey-note-src">통계청 KOSIS 가계동향조사{period ? ` ${period}` : ''}</small>
+  </li>;
 }
 
 const emptyAnswers = () => Object.fromEntries(finance.SELF_REPORT_QUESTIONS.map(q => [q.key, '']));
@@ -59,6 +61,9 @@ export default function Journey() {
   // 처음엔 빈칸. 서버에 저장된 금융 프로필이 있으면 자동으로 채운다
   const [f, setF] = useState(() => Object.fromEntries(FIELDS.map(([k]) => [k, f0[k] ?? ''])));
   const [consent, setConsent] = useState(!!f0.consentAt);
+  // 칸 아래 안내는 그 칸을 한 번 건드린 뒤(touched) 또는 '다음 단계'를 눌렀을 때(tried)부터 보여 준다 — 처음부터 빨간 글씨가 가득하지 않게
+  const [touched, setTouched] = useState({});
+  const [tried, setTried] = useState(false);
   // F09 자가 응답 4문항 — 저장하지 않으므로 이 탭에서 답한 값만 다시 채운다
   const [answers, setAnswers] = useState(() => ({ ...emptyAnswers(), ...(finance.getSelfReport() || {}) }));
   const syncedServerKeyRef = useRef(f0.serverSyncedAt || '');
@@ -138,24 +143,64 @@ export default function Journey() {
     return recItems.find((g) => g.id === selectedId) || recItems[0];
   }, [recItems, selectedId]);
 
-  const valid = consent && finance.isSelfReportComplete(answers) && FIELDS.every(([k]) => f[k] !== '' && Number.isFinite(Number(f[k])) && Number(f[k]) >= 0);
+  // 칸마다 빠진 것을 그 칸 바로 아래에 알려 준다 (MOA-105, 네이버 로그인처럼)
+  const fieldError = (k, t) => {
+    if (f[k] === '' || f[k] == null) return `${t}${/[가-힣]/.test(t.slice(-1)) && (t.slice(-1).charCodeAt(0) - 0xac00) % 28 ? '을' : '를'} 입력해 주세요.`;
+    if (!Number.isFinite(Number(f[k])) || Number(f[k]) < 0) return '양수로 입력해 주세요. (없으면 0)';
+    return '';
+  };
+  const answerError = q => (q.options.some(([code]) => code === answers?.[q.key]) ? '' : '답을 골라 주세요.');
+  const errors = {
+    ...Object.fromEntries(FIELDS.map(([k, t]) => [k, fieldError(k, t)])),
+    ...Object.fromEntries(finance.SELF_REPORT_QUESTIONS.map(q => [q.key, answerError(q)])),
+    consent: consent ? '' : '동의해야 다음 단계로 갈 수 있어요.',
+  };
+  const valid = Object.values(errors).every(e => !e);
+  const shown = k => ((tried || touched[k]) ? errors[k] : '');
+  const touch = k => () => setTouched(t => (t[k] ? t : { ...t, [k]: true }));
+  /** '다음 단계' 를 눌렀는데 빠진 게 있으면: 모든 칸의 안내를 켜고, 첫 번째로 빠진 칸으로 커서를 옮긴다 */
+  const showMissing = () => {
+    setTried(true);
+    const first = [...FIELDS.map(([k]) => k), ...finance.SELF_REPORT_QUESTIONS.map(q => q.key), 'consent'].find(k => errors[k]);
+    document.getElementById(first === 'consent' ? 'journey-consent' : first)?.focus();
+  };
   const goStep = n => { run(() => finance.setJourneyStep(n)).then(() => window.scrollTo(0, 0)); };
   const hasProfile = finance.hasFinanceProfile(f0);
   let content;
-  if (step === 1) content = <form noValidate onSubmit={e => { e.preventDefault(); if (valid) run(async () => { finance.setSelfReport(answers); await finance.saveFinance(f); }); }}>
-    <div className="form-grid">{FIELDS.map(([k, t]) => <Input key={k} label={`${t} (만 원)`} name={k} type="number" min={0} required value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} />)}</div>
+  if (step === 1) content = <form noValidate onSubmit={e => { e.preventDefault(); if (!valid) { showMissing(); return; } run(async () => { finance.setSelfReport(answers); await finance.saveFinance(f); }); }}>
+    <div className="form-grid">{FIELDS.map(([k, t]) => <Input key={k} label={t} unit="만 원" name={k} type="number" min={0} required value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} onBlur={touch(k)} error={shown(k)} />)}</div>
     {step === 1 && stepHint && <p className="muted mini" style={{ marginTop: 10 }}>비슷한 소득대 평균 소비지출 {won(stepHint.consumption)} · 비소비지출 {won(stepHint.nonconsumption)}</p>}
     <h3 style={{ marginTop: 22 }}>신용 관련 질문</h3>
-    <p className="muted mini">위험 등급을 계산하는 데만 쓰고 저장하지 않아요. 다시 분석할 때는 다시 답해 주세요.</p>
-    <div className="form-grid">{finance.SELF_REPORT_QUESTIONS.map(q => <Select key={q.key} label={q.label} name={q.key} required value={answers[q.key]} onChange={e => setAnswers({ ...answers, [q.key]: e.target.value })} options={[['', '선택해 주세요'], ...q.options]} />)}</div>
-    <label className="checkline"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span><b>금융정보 분석 및 추천 목적의 데이터 이용에 동의합니다.</b></span></label>
+    <p className="muted mini">연체 위험 등급을 계산하는 데만 쓰고 저장하지 않아요. 다시 분석할 때는 다시 답해 주세요.</p>
+    <div className="form-grid">{finance.SELF_REPORT_QUESTIONS.map(q => <Select key={q.key} label={q.label} name={q.key} required value={answers[q.key]} onChange={e => { setAnswers({ ...answers, [q.key]: e.target.value }); touch(q.key)(); }} onBlur={touch(q.key)} error={shown(q.key)} options={[['', '선택해 주세요'], ...q.options]} />)}</div>
+    <label className="checkline"><input id="journey-consent" type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}
+      aria-invalid={!!shown('consent')} aria-describedby={shown('consent') ? 'consent-error' : undefined} /><span><b>금융정보 분석 및 추천 목적의 데이터 이용에 동의합니다.</b></span></label>
+    {shown('consent') && <small id="consent-error" className="field-error">{shown('consent')}</small>}
     <p className="muted mini">입력한 금융정보와 AI 분석 결과는 계정에 안전하게 저장되어 다시 로그인해도 유지돼요.</p>
-    <div className="actions"><button className="btn primary" disabled={!valid}>다음 단계 →</button></div></form>;
-  if (step === 2) content = <><h2>입력 데이터 분석</h2><FinanceAssessmentStatus {...mlAssessment} /><div className="fin-stats fin-stats-3">{[['월수입', hasProfile ? won(f0.income) : '-'], ['월지출', hasProfile ? won(Number(f0.fixed) + Number(f0.variable)) : '-'], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전', '수입 − 지출 − 저축 − 비상금']].map(([t, v, hint]) => <div key={t} className="fin-stat fin-stat-soft"><small>{t}</small><b>{v}</b>{hint && <small className="muted mini">{hint}</small>}</div>)}</div>{hasProfile && <SpendingCompare hint={stepHint} myExpense={Number(f0.fixed) + Number(f0.variable)} />}{a && a.free < 0 && <p className="warning mini" style={{ marginTop: 10 }}>{finance.noRecommendReason(a)} 지출이나 저축·비상금 금액을 줄이면 납입 여유가 생겨요.</p>}<p className="info journey-analysis-note">금액은 입력값에 따른 참고 분석이며 실제 금융 건전성을 보장하지 않습니다.</p><div className="actions"><button className="btn soft" onClick={() => goStep(1)}>← 이전</button><button className="btn primary" onClick={() => goStep(3)}>분석 확인 · 다음 →</button></div></>;
+    {/* 버튼은 막지 않는다: 누르면 빠진 칸마다 안내가 뜨고 첫 빈칸으로 이동 */}
+    <div className="actions"><button className="btn primary">다음 단계 →</button></div></form>;
+  if (step === 2) content = <><h2>입력 데이터 분석</h2><FinanceAssessmentStatus {...mlAssessment} /><div className="fin-stats fin-stats-3">{[['월수입', hasProfile ? won(f0.income) : '-'], ['월지출', hasProfile ? won(Number(f0.fixed) + Number(f0.variable)) : '-'], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전', '수입 − 지출 − 저축']].map(([t, v, hint]) => <div key={t} className="fin-stat fin-stat-soft"><small>{t}</small><b>{v}</b>{hint && <small className="muted mini">{hint}</small>}</div>)}</div>{/* 분석 안내는 상자 하나에 줄로 모은다 (MOA-105, 예전엔 상자 3개가 따로 있어 눈에 안 들어왔다) */}
+    {(hasProfile || (a && a.free < 0)) && <ul className="journey-notes">
+      {hasProfile && <SpendingCompare hint={stepHint} myExpense={Number(f0.fixed) + Number(f0.variable)} />}
+      {a && a.free < 0 && <li className="warn">{finance.noRecommendReason(a)}</li>}
+    </ul>}
+    {/* 면책 문구는 상자 없이 작은 글씨로 */}
+    <p className="muted mini journey-disclaimer">금액은 입력값에 따른 참고 분석이며 실제 금융 건전성을 보장하지 않습니다.</p><div className="actions"><button className="btn soft" onClick={() => goStep(1)}>← 이전</button><button className="btn primary" onClick={() => goStep(3)}>분석 확인 · 다음 →</button></div></>;
   const assessment = finance.getMlAssessment();
   if (step === 3) content = <><FallbackNotice />{a ? (a.rec > 0
-    ? <div className="hero"><h2>추천 월 납입액은 {won(a.rec)}입니다.</h2><p><RiskLabel /><RiskExplanation /></p></div>
-    : <div className="hero"><h2>지금은 계모임 납입을 추천하기 어려워요.</h2><p>{finance.noRecommendReason(a)}<br />지출이나 저축·비상금 금액을 조정한 뒤 다시 분석해 보세요.</p><p><RiskLabel /><RiskExplanation /></p></div>) : <div className="empty">아직 AI 분석 결과가 없어 추천 납입액을 계산하지 못했어요. 아래에서 분석 상태를 확인해 주세요.</div>}<div style={{ marginTop: 14 }}><FinanceAssessmentStatus {...mlAssessment} /></div>{assessment && a && a.free > 0 && <details className="fin-summary-calc journey-calc"><summary>추천액 계산 과정 보기 · 안전계수 {assessment.risk.safety_factor}</summary><RecommendCalc free={a.free} k={assessment.risk.safety_factor} rec={a.rec} /><p className="muted mini" style={{ margin: '8px 0 0' }}>{assessment.fallback ? 'AI 분석 서버 대신 계산한 결과예요.' : '입력하신 신용 답변 기준 · 교육용 모델 (실제 신용평가가 아니에요)'}</p></details>}<div className="actions" style={{ marginTop: 20 }}><button className="btn soft" onClick={() => goStep(2)}>← 이전</button><button className="btn primary" onClick={() => goStep(4)}>모임 추천 보기 →</button></div></>;
+    // 결과 카드 (MOA-105): 큰 파란 배너 안에 글이 몰려 있어 눈에 안 들어오던 것 → 흰 카드에 '숫자 · 이유 · 위험 등급' 칸을 나눠서
+    ? <section className="rec-card">
+        <small className="rec-card-label">추천 월 납입액</small>
+        <b className="rec-card-value">{won(a.rec)}</b>
+        <p className="rec-card-desc">매달 이 금액이면 무리 없이 계모임에 참여할 수 있어요.</p>
+        <div className="rec-card-risk"><div className="rec-card-risk-head"><RiskLabel /></div><RiskExplanation /></div>
+      </section>
+    : <section className="rec-card short">
+        <small className="rec-card-label">지금은 계모임 납입을 추천하기 어려워요</small>
+        <b className="rec-card-value">{a.free < 0 ? `매달 ${won(-a.free)} 부족` : '매달 남는 돈 없음'}</b>
+        <p className="rec-card-desc">{finance.noRecommendReason(a)}</p>
+        <div className="rec-card-risk"><div className="rec-card-risk-head"><RiskLabel /></div><RiskExplanation /></div>
+      </section>) : <div className="empty">아직 AI 분석 결과가 없어 추천 납입액을 계산하지 못했어요. 아래에서 분석 상태를 확인해 주세요.</div>}<div style={{ marginTop: 14 }}><FinanceAssessmentStatus {...mlAssessment} /></div>{assessment && a && a.free > 0 && <details className="fin-summary-calc journey-calc"><summary>추천액 계산 과정 보기 · 안전계수 {assessment.risk.safety_factor}</summary><RecommendCalc free={a.free} k={assessment.risk.safety_factor} rec={a.rec} /><p className="muted mini" style={{ margin: '8px 0 0' }}>{assessment.fallback ? 'AI 분석 서버 대신 계산한 결과예요.' : '입력하신 신용 답변 기준 · 교육용 모델 (실제 신용평가가 아니에요)'}</p></details>}<div className="actions" style={{ marginTop: 20 }}><button className="btn soft" onClick={() => goStep(2)}>← 이전</button><button className="btn primary" onClick={() => goStep(4)}>모임 추천 보기 →</button></div></>;
   if (step === 4) {
     const recMeta = recState.data;
     const regionSummary = recMeta?.regionLabel || '활동 지역 미설정';
@@ -164,7 +209,7 @@ export default function Journey() {
     content = <>
       <h2>나에게 어울리는 모임</h2>
       <p className="muted mini">
-        추천 월 납입액 <b>{recAmountManwon > 0 ? won(recAmountManwon) : '기본 기준'}</b> (상한 {won(maxCapManwon)} 이하) · 활동 지역 <b>{regionSummary}</b> 기준으로 모집 중인 공개 모임을 최대 3개 추천해 드려요.
+        추천 월 납입액 <b>{recAmountManwon > 0 ? won(recAmountManwon) : '기본 기준'}</b> · 활동 지역 <b>{regionSummary}</b> 기준으로 모집 중인 공개 모임을 최대 3개 추천해 드려요.
       </p>
       {recState.status === 'ready' && recMeta?.expandedToSido && recItems.length > 0 && (
         <p className="info mini" style={{ marginTop: 10 }}>
@@ -206,36 +251,32 @@ export default function Journey() {
               </div>
             </div>
           ) : (
-            <div className="empty">
-              <p>
-                {recMeta?.regionSido
-                  ? `${recMeta.regionSido}${recMeta.regionSigungu ? ` ${recMeta.regionSigungu}` : ''} 지역(시/도 확대 포함)에서 월 ${won(maxCapManwon)} 이하로 모집 중인 공개 모임을 찾지 못했어요.`
-                  : `월 ${won(maxCapManwon)} 이하로 모집 중인 공개 모임을 찾지 못했어요.`}
-              </p>
-              <p className="muted mini" style={{ marginTop: 6 }}>
-                원하는 조건으로 직접 계모임을 만들거나 지역 지도에서 다른 지역 모임을 둘러보세요.
-              </p>
-              <div className="actions" style={{ justifyContent: 'center', marginTop: 14 }}>
-                <button type="button" className="btn primary" onClick={() => nav('/groups/new')}>
-                  계모임 만들기
-                </button>
+            // 추천 모임이 없을 때 (MOA-105): 긴 회색 문장 → 제목 + 찾아본 조건 칩 + 다음에 할 일 버튼 두 개를 한곳에
+            <div className="rec-empty">
+              <span className="rec-empty-icon" aria-hidden="true"><Icon name="pin" size={24} /></span>
+              <b className="rec-empty-title">조건에 맞는 모임이 아직 없어요</b>
+              <ul className="rec-empty-chips" aria-label="찾아본 조건">
+                <li>{recMeta?.regionSido ? `${recMeta.regionSido}${recMeta.regionSigungu ? ` ${recMeta.regionSigungu}` : ''}` : '전체 지역'}</li>
+                <li>월 {won(maxCapManwon)} 이하</li>
+                <li>모집 중인 공개 모임</li>
+              </ul>
+              <p className="rec-empty-desc">다른 지역 모임을 둘러보거나, 원하는 조건으로 직접 만들어 보세요.</p>
+              <div className="actions rec-empty-actions">
+                <button type="button" className="btn primary" onClick={() => nav('/groups')}>지역 지도에서 찾아보기</button>
+                <button type="button" className="btn soft" onClick={() => nav('/groups/new')}>직접 만들기</button>
               </div>
             </div>
           )}
         </LoadState>
       </div>
+      {/* 아래 버튼 줄: 추천 모임이 있을 때만 '더 찾아보기·만들기'. 없을 땐 빈 화면 안 버튼과 겹치므로 이동 버튼만 */}
       <div className="actions" style={{ marginTop: 20 }}>
-        <button type="button" className="btn primary" onClick={() => nav('/groups')}>
-          지역 지도에서 더 찾아보기
-        </button>
-        {recItems.length > 0 && (
-          <button type="button" className="btn soft" onClick={() => nav('/groups/new')}>
-            계모임 만들기
-          </button>
-        )}
-        <button type="button" className="btn soft" onClick={() => goStep(1)}>
-          처음부터 다시
-        </button>
+        <button type="button" className="btn soft" onClick={() => goStep(3)}>← 이전</button>
+        {recItems.length > 0 && <>
+          <button type="button" className="btn primary" onClick={() => nav('/groups')}>지역 지도에서 더 찾아보기</button>
+          <button type="button" className="btn soft" onClick={() => nav('/groups/new')}>계모임 만들기</button>
+        </>}
+        <button type="button" className="btn soft" onClick={() => goStep(1)}>처음부터 다시</button>
       </div>
     </>;
   }

@@ -18,6 +18,9 @@ import { LoadState } from '../components/shared';
 import { formatKrw } from '../common/format';
 import LeaderTransferPanel from '../components/LeaderTransferPanel';
 import { askText, askConfirm } from '../components/PromptDialog';
+import SelectBox from '../components/SelectBox';
+import { LimitedInput, LimitedTextarea, GROUP_TEXT_LIMIT } from '../components/LimitedField';
+import ManageTabs, { ManageGate } from '../components/ManageTabs';
 
 const REASON_LABELS = {
   ECONOMIC: '경제적 사정',
@@ -122,7 +125,7 @@ export default function Procedures() {
         if (!alive) return;
         setDataState({
           status: 'error',
-          error: e?.message || '모임 절차 정보를 불러오지 못했어요.',
+          error: e?.message || '모임 관리 정보를 불러오지 못했어요.',
           payouts: [],
           withdrawals: [],
           dissolution: null,
@@ -160,55 +163,54 @@ export default function Procedures() {
     ['leader', '모임장 승계', 0],
   ];
   const currentTab = tabs.some(([k]) => k === ui.procTab) ? ui.procTab : 'order';
+  // 모임 관리 탭 줄 (납입 증빙·경고 화면과 같이 쓰는 줄, MOA-105)
+  const tabBar = <ManageTabs current={currentTab} counts={Object.fromEntries(tabs.map(([k, , n]) => [k, n]))} onSelect={k => setUi({ procTab: k })} />;
 
+
+  // 탭마다 화면 머리(영문 머리말·제목·설명)를 바꾼다 — 납입 증빙·경고 화면과 같은 모양 (MOA-105)
+  const head = {
+    order: ['PAYOUT ORDER', '수령 순서', '누가 몇 번째 달에 곗돈을 받을지 정하고, 바꾸고 싶으면 요청해요.'],
+    leader: ['LEADER TRANSFER', '모임장 승계', '모임장 권한과 모임 계좌를 다른 회원에게 넘겨요. 모임원 전원이 동의해야 해요.'],
+    withdraw: ['WITHDRAWAL', '탈퇴 · 정산', '중도 탈퇴를 신청하고, 낸 돈과 받은 돈을 정산해요. 다른 회원의 동의가 필요해요.'],
+    dissolve: ['DISSOLUTION', '해산', '모임을 끝낼 때 사유를 적어 신청해요. 관리자가 정산을 확인한 뒤 승인해요.'],
+  }[currentTab];
 
   return <>
-    <PageHead
-      kicker="GROUP PROCEDURES"
-      title="모임 절차"
-      sub="수령 순서 · 중도 탈퇴 정산 · 해산 · 모임장 승계를 처리해요."
-    />
+    <PageHead kicker={head[0]} title={head[1]} sub={head[2]} />
 
     {/* 모임 선택은 상단 모임 탭(GroupTabs)에서 한다 (MOA-105) */}
 
     {!activeGroupId ? (
       <Card>
-        <Empty>위쪽에서 절차를 진행할 모임을 골라 주세요.</Empty>
+        <Empty>위쪽에서 관리할 모임을 골라 주세요.</Empty>
       </Card>
     ) : currentTab === 'leader' ? (
       // 모임장 승계 탭은 수령 순서·탈퇴·해산 데이터와 따로 불러온다
       <>
-        <ProcTabs tabs={tabs} currentTab={currentTab} onSelect={k => setUi({ procTab: k })} />
-        <LeaderTransferPanel key={activeGroupId} groupId={Number(activeGroupId)} />
+        {tabBar}
+        <ManageGate groupId={activeGroupId}>
+          <LeaderTransferPanel key={activeGroupId} groupId={Number(activeGroupId)} />
+        </ManageGate>
       </>
     ) : dataState.status !== 'ready' ? (
       <>
-        <ProcTabs tabs={tabs} currentTab={currentTab} onSelect={k => setUi({ procTab: k })} />
-        <Card>
-          <LoadState
-            status={dataState.status === 'idle' ? 'loading' : dataState.status}
-            error={dataState.error}
-            onRetry={reload}
-            loadingText="모임 절차 정보를 불러오는 중이에요."
-          />
-        </Card>
+        {tabBar}
+        <ManageGate groupId={activeGroupId}>
+          <Card>
+            <LoadState
+              status={dataState.status === 'idle' ? 'loading' : dataState.status}
+              error={dataState.error}
+              onRetry={reload}
+              loadingText="모임 관리 정보를 불러오는 중이에요."
+            />
+          </Card>
+        </ManageGate>
       </>
     ) : (
       <>
-        <div className="proc-tabs">
-          {tabs.map(([k, tt, n]) => (
-            <button
-              type="button"
-              key={k}
-              className={`tab ${currentTab === k ? 'active' : ''}`}
-              onClick={() => setUi({ procTab: k })}
-            >
-              {tt}
-              {n > 0 && <span className="cnt">{n}</span>}
-            </button>
-          ))}
-        </div>
+        {tabBar}
 
+        <ManageGate groupId={activeGroupId}>
         {currentTab === 'order' && (
           <OrderTab
             groupId={Number(activeGroupId)}
@@ -237,23 +239,10 @@ export default function Procedures() {
             onChanged={reload}
           />
         )}
+        </ManageGate>
       </>
     )}
   </>;
-}
-
-/** 탭 버튼 줄 (데이터를 불러오는 중이거나 규칙 탭일 때 사용) */
-function ProcTabs({ tabs, currentTab, onSelect }) {
-  return (
-    <div className="proc-tabs">
-      {tabs.map(([k, tt, n]) => (
-        <button type="button" key={k} className={`tab ${currentTab === k ? 'active' : ''}`} onClick={() => onSelect(k)}>
-          {tt}
-          {n > 0 && <span className="cnt">{n}</span>}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChanged }) {
@@ -348,6 +337,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
                 label="희망 수령 회차"
                 name="orderRound"
                 type="number"
+                unit="회차"
                 min={1}
                 value={roundNo}
                 onChange={e => setRoundNo(e.target.value)}
@@ -591,7 +581,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
             <>
               <div className="field">
                 <label htmlFor="withdraw-reason-type">탈퇴 사유 분류</label>
-                <select
+                <SelectBox
                   id="withdraw-reason-type"
                   value={reasonType}
                   onChange={e => setReasonType(e.target.value)}
@@ -599,7 +589,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
                   <option value="ECONOMIC">경제적 사정</option>
                   <option value="PERSONAL">개인 사정</option>
                   <option value="OTHER">기타</option>
-                </select>
+                </SelectBox>
               </div>
               <div className="field">
                 <label htmlFor="withdraw-detail">상세 사유</label>
@@ -859,13 +849,14 @@ function DissolveTab({ groupId, isOwner, dissolution, onChanged }) {
 /* F31 운영 규칙 카드 (모임 상세 화면에서 쓴다, MOA-105) — 모든 회원: 최신 규칙 + 채팅으로 이동 / 모임장: 화면 안 수정 폼
    규칙은 JSX 텍스트로만 그린다(React 기본 이스케이프). dangerouslySetInnerHTML 금지. */
 export function GroupRulesCard({ groupId }) {
-  const nav = useNavigate();
   const { toast } = useApp();
   const [state, setState] = useState({ status: 'loading', data: null, error: '' });
   const [form, setForm] = useState({ rulesTitle: '', rulesBody: '' });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  // 수정 칸은 '규칙 수정하기'를 눌러야 펼친다 (MOA-105)
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -903,6 +894,7 @@ export function GroupRulesCard({ groupId }) {
       setState({ status: 'ready', data: saved, error: '' });
       setForm({ rulesTitle: saved?.rulesTitle || '', rulesBody: saved?.rulesBody || '' });
       toast('운영 규칙을 저장했어요. 모임 회원에게 알림과 채팅 안내가 전송돼요.');
+      setEditing(false);
     } catch (err) {
       setSaveError(err?.message || '운영 규칙을 저장하지 못했어요.');
     } finally {
@@ -926,52 +918,50 @@ export function GroupRulesCard({ groupId }) {
               {rules.rulesBody || '등록된 규칙 내용이 없어요.'}
             </p>
           </div>
-          <div className="actions" style={{ marginTop: 12 }}>
-            <button type="button" className="btn soft" onClick={() => nav(`/chat?groupId=${groupId}`)}>채팅으로 이동</button>
-          </div>
+          {/* '채팅으로 이동'은 위쪽 탭 줄에 채팅이 있어 뺐다 (MOA-105) */}
+          {canEdit && !editing && (
+            <div className="actions" style={{ marginTop: 12 }}>
+              <button type="button" className="btn primary" onClick={() => setEditing(true)}>규칙 수정하기</button>
+            </div>
+          )}
 
-          {canEdit ? (
+          {canEdit ? (editing && (
             <form onSubmit={save} style={{ marginTop: 20 }}>
-              <h3>규칙 수정 (모임장)</h3>
-              <p className="muted mini">저장하면 모임 회원에게 알림이 가고, 채팅방에 변경 안내가 남아요. 수정 이력은 감사 로그에 기록돼요.</p>
-              <div className="field">
-                <label htmlFor="rules-title">규칙 제목</label>
-                <input
-                  id="rules-title"
-                  value={form.rulesTitle}
-                  onChange={e => setForm(f => ({ ...f, rulesTitle: e.target.value }))}
-                  placeholder="예: 매월 5일 납입, 지연 시 채팅으로 먼저 알리기"
-                  aria-describedby="rules-title-bytes"
-                />
-                <small id="rules-title-bytes" className={titleTooLong ? 'warning' : 'muted'}>
-                  {titleBytes} / {G.RULES_TITLE_MAX_BYTES}바이트 · 한글은 1자에 3바이트라 약 33자까지 쓸 수 있어요.
-                </small>
-              </div>
-              <div className="field">
-                <label htmlFor="rules-body">규칙 내용</label>
-                <textarea
-                  id="rules-body"
-                  rows={8}
-                  value={form.rulesBody}
-                  onChange={e => setForm(f => ({ ...f, rulesBody: e.target.value }))}
-                  placeholder="납입일, 지연 시 안내 방법, 수령 순서 정하는 방법 등을 적어 주세요."
-                />
-              </div>
+              <h3>규칙 수정</h3>
+              <p className="muted mini">저장하면 모임 회원에게 알림이 가고, 채팅방에 변경 안내가 남아요. 수정 이력은 모임 운영 기록에 남아요.</p>
+              {/* 계모임 만들기와 같은 길이 제한 칸: 글자 수 표시 · 한도 넘으면 입력 안 됨 · 내용 칸은 높이 자동 (MOA-105) */}
+              <LimitedInput
+                label="규칙 제목"
+                name="rules-title"
+                maxChars={GROUP_TEXT_LIMIT.rulesTitle.chars}
+                maxBytes={GROUP_TEXT_LIMIT.rulesTitle.bytes}
+                value={form.rulesTitle}
+                onChange={e => setForm(f => ({ ...f, rulesTitle: e.target.value }))}
+                placeholder="예: 매월 5일 납입, 지연 시 채팅으로 먼저 알리기"
+              />
+              <LimitedTextarea
+                label="규칙 내용"
+                name="rules-body"
+                maxChars={GROUP_TEXT_LIMIT.rules.chars}
+                value={form.rulesBody}
+                onChange={e => setForm(f => ({ ...f, rulesBody: e.target.value }))}
+                placeholder="납입일, 지연 시 안내 방법, 수령 순서 정하는 방법 등을 적어 주세요."
+              />
               {saveError && <p className="warning mini" role="alert">{saveError}</p>}
               <div className="actions">
                 <button type="submit" className="btn primary" disabled={saving || empty || titleTooLong || unchanged}>
                   {saving ? '저장 중…' : '규칙 저장'}
                 </button>
-                {!saving && !unchanged && (
-                  <button type="button" className="btn soft" onClick={() => {
-                    setForm({ rulesTitle: rules.rulesTitle || '', rulesBody: rules.rulesBody || '' });
-                    setSaveError('');
-                  }}>되돌리기</button>
-                )}
+                {/* 취소: 고친 내용을 버리고 수정 칸을 닫는다 */}
+                <button type="button" className="btn soft" disabled={saving} onClick={() => {
+                  setForm({ rulesTitle: rules.rulesTitle || '', rulesBody: rules.rulesBody || '' });
+                  setSaveError('');
+                  setEditing(false);
+                }}>취소</button>
               </div>
               {empty && <p className="muted mini">제목과 내용을 모두 입력해야 저장할 수 있어요.</p>}
             </form>
-          ) : rules.leader && dissolved ? (
+          )) : rules.leader && dissolved ? (
               <p className="muted mini" style={{ marginTop: 12 }}>해산 진행 중이거나 해산된 모임이라 규칙을 수정할 수 없어요.</p>
           ) : (
               <p className="muted mini" style={{ marginTop: 12 }}>운영 규칙은 모임장만 수정할 수 있어요.</p>

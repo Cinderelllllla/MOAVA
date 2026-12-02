@@ -1,25 +1,20 @@
-/* S07 계모임 시뮬레이터 — /simulator · F14 (5만 원 단위 · 2~30명 · 원 단위 결과 · 시중 적금 금리 비교) */
+/* S07 계모임 시뮬레이터 — /simulator · F14 (1만 원 단위 · 2~30명 · 원 단위 결과 · 시중 적금 금리 비교)
+   가정 이율·보정액은 MOA-105 에서 뺐다: 이자 보정 없이 '몇 회차에 얼마를 내고 얼마를 받는지'만 보여 준다 */
 import { useEffect, useState } from 'react';
 import { useApp } from '../common/store';
 import { finance } from '../api';
-import { PageHead, Card } from '../components/ui';
+import { PageHead, Card, Input } from '../components/ui';
 import { krw, signed } from '../common/format';
-
-function snapHalfPercent(rate) {
-  const snapped = Math.round(Number(rate) * 2) / 2;
-  return Math.max(0, Math.min(20, snapped));
-}
+import { SimResult } from '../components/shared';
 
 export default function Simulator() {
   const { ui, setUi } = useApp();
   const s = ui.sim;
-  const a = Number(s.amount), m = Number(s.members), r = Number(s.round), rate = Number(s.rate);
-  const hasRate = String(s.rate ?? '').trim() !== '';
+  const a = Number(s.amount), m = Number(s.members), r = Number(s.round);
   const valid =
-    Number.isInteger(a) && a >= 5 && a % 5 === 0 &&
+    Number.isInteger(a) && a >= 1 &&
     Number.isInteger(m) && m >= 2 && m <= 30 &&
-    Number.isInteger(r) && r >= 1 && r <= m &&
-    hasRate && Number.isFinite(rate) && rate >= 0 && rate <= 20;
+    Number.isInteger(r) && r >= 1 && r <= m;
 
   const [savingState, setSavingState] = useState({ status: 'idle', data: null, error: '' });
 
@@ -46,8 +41,8 @@ export default function Simulator() {
     return () => { alive = false; };
   }, [m]);
 
-  const total = a * m, shift = finance.payoutShift(a, m, r, rate);
-  const expectedPayout = total + shift;
+  const total = a * m;   // 받는 돈 = 월 납입액 × 인원 (이자 보정 없음)
+  const expectedPayout = total;
   const saving = savingState.data;
   const avgMaturity = saving?.available && saving.avgBasicRate != null
     ? finance.savingMaturity(a, m, saving.avgBasicRate)
@@ -56,21 +51,15 @@ export default function Simulator() {
     ? finance.savingMaturity(a, m, saving.topMaxRate)
     : null;
 
-  const applyRate = (nextRate) => {
-    if (!Number.isFinite(Number(nextRate))) return;
-    setUi({ sim: { ...s, rate: String(snapHalfPercent(nextRate)) } });
-  };
-
   const F = (label, key, props) => (
-    <div className="field">
-      <label>{label}</label>
-      <input
-        type="number"
-        value={s[key]}
-        onChange={(e) => setUi({ sim: { ...s, [key]: e.target.value } })}
-        {...props}
-      />
-    </div>
+    <Input
+      label={label}
+      name={`sim-${key}`}
+      type="number"
+      value={s[key]}
+      onChange={(e) => setUi({ sim: { ...s, [key]: e.target.value } })}
+      {...props}
+    />
   );
 
   return (
@@ -78,60 +67,27 @@ export default function Simulator() {
       <PageHead
         kicker="PAYOUT SIMULATOR"
         title="계모임 시뮬레이터"
-        sub="월 납입액은 5만 원 단위, 결과는 원 단위로 표시하며 시중 적금 금리와도 비교할 수 있어요."
+        sub="월 납입액은 1만 원 단위, 결과는 원 단위로 표시하며 시중 적금 금리와도 비교할 수 있어요."
       />
       <Card>
         <div className="form-grid">
-          {F('월 납입액 (만 원)', 'amount', { min: 5, step: 5 })}
-          {F('참여 인원', 'members', { min: 2, max: 30 })}
-          {F('희망 수령 회차', 'round', { min: 1, max: m })}
-          {F('가정 연이율 (%)', 'rate', { min: 0, max: 20, step: 0.5 })}
+          {F('월 납입액', 'amount', { min: 1, step: 1, unit: '만 원' })}
+          {F('참여 인원', 'members', { min: 2, max: 30, unit: '명' })}
+          {F('희망 수령 회차', 'round', { min: 1, max: m, unit: '회차' })}
         </div>
         <p className="muted mini">
           {valid
-            ? '가정 계산 결과이며 실제 지급액이나 은행 이자가 아닙니다.'
-            : '월 납입액은 5만 원 단위, 인원 2~30명, 회차는 인원 이내, 이율 0~20%로 입력하세요.'}
+            ? '단순 계산 결과이며 실제 지급액이 아닙니다.'
+            : '월 납입액은 1만 원 단위(최소 1만 원), 인원 2~30명, 회차는 인원 이내로 입력하세요.'}
         </p>
         {valid && (
           <>
-            <div className="grid cols3 section">
-              {[
-                ['기본 수령액', krw(total)],
-                ['보정액', signed(shift, krw)],
-                ['예상 수령액', krw(expectedPayout)],
-              ].map(([t, v]) => (
-                <Card key={t}>
-                  <small>{t}</small>
-                  <div className="metric" style={{ fontVariantNumeric: 'tabular-nums' }}>{v}</div>
-                </Card>
-              ))}
-            </div>
+            {/* 결과: 숫자 카드 세 개 대신 받는 돈 + 달력 줄 + 한 문장 (모임 정보의 간단 시뮬레이션과 같은 모양, MOA-105) */}
+            <div className="section"><SimResult amount={a} members={m} round={r} total={total} /></div>
 
             <div className="section">
               <div className="item-head" style={{ marginBottom: 8 }}>
                 <h3>시중 적금 금리 비교</h3>
-                {saving?.available && (
-                  <div className="actions" style={{ marginTop: 0 }}>
-                    {saving.avgBasicRate != null && (
-                      <button
-                        type="button"
-                        className="btn small soft"
-                        onClick={() => applyRate(saving.avgBasicRate)}
-                      >
-                        평균 금리 적용 ({snapHalfPercent(saving.avgBasicRate)}%)
-                      </button>
-                    )}
-                    {saving.topMaxRate != null && (
-                      <button
-                        type="button"
-                        className="btn small soft"
-                        onClick={() => applyRate(saving.topMaxRate)}
-                      >
-                        최고 금리 적용 ({snapHalfPercent(saving.topMaxRate)}%)
-                      </button>
-                    )}
-                  </div>
-                )}
               </div>
 
               {savingState.status === 'loading' && !saving && (
@@ -156,7 +112,7 @@ export default function Simulator() {
                   </p>
                   <div className="grid cols3">
                     <Card>
-                      <small>계모임 예상 ({r}회차 · 연 {rate}%)</small>
+                      <small>계모임 ({r}회차에 받는 돈)</small>
                       <div className="metric" style={{ fontVariantNumeric: 'tabular-nums' }}>
                         {krw(expectedPayout)}
                       </div>
@@ -220,34 +176,7 @@ export default function Simulator() {
               )}
             </div>
 
-            <p className="info">실제 금융 이자 또는 계약 지급액이 아닌 예상 수치입니다.</p>
-            <div className="tablewrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>회차</th>
-                    <th>기본 수령액</th>
-                    <th>보정액</th>
-                    <th>예상 수령액</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {Array.from({ length: m }, (_, i) => {
-                    const rr = i + 1, adj = finance.payoutShift(a, m, rr, rate);
-                    return (
-                      <tr key={rr}>
-                        <td>
-                          {rr}회차 {rr === r ? <span className="pill mine" style={{ marginLeft: 6 }}>희망 회차</span> : ''}
-                        </td>
-                        <td>{krw(total)}</td>
-                        <td>{signed(adj, krw)}</td>
-                        <td>{krw(total + adj)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            {/* 회차별 표는 뺐다 (MOA-105): 이율이 없어 모든 회차의 받는 돈이 같고, 받는 달은 위 달력 줄로 보인다 */}
           </>
         )}
       </Card>

@@ -120,13 +120,13 @@ export default function GroupPayoutReceiptPanel({ groupId, onMarked }) {
         {!isOrderConfirmed ? (
           <div className="policy-lock" style={{ marginTop: 10 }}>
             <p style={{ margin: 0 }}>
-              수령 순서가 아직 확정되지 않은 모임이에요. 모임 절차에서 모든 회원의 수령 순서를 확정한 뒤 수령 완료를 표시할 수 있어요.
+              수령 순서가 아직 확정되지 않은 모임이에요. 모임 관리에서 모든 회원의 수령 순서를 확정한 뒤 수령 완료를 표시할 수 있어요.
             </p>
             <div className="actions" style={{ marginTop: 10 }}>
               <button
                 type="button"
                 className="btn small soft"
-                onClick={() => nav(`/procedures?groupId=${groupId}`)}
+                onClick={() => nav(`/procedures?groupId=${groupId}&tab=order`)}
               >
                 수령 순서로 이동 →
               </button>

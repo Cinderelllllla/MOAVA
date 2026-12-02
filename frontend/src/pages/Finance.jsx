@@ -14,7 +14,7 @@ export function Finance() {
   const nav = useNavigate(); const f = finance.getFinance(), a = finance.affordability();
   const assessment = finance.getMlAssessment();
   const hasProfile = finance.hasFinanceProfile(f);
-  const expense = Number(f.fixed) + Number(f.variable), setAside = Number(f.saving) + Number(f.reserve);
+  const expense = Number(f.fixed) + Number(f.variable), setAside = Number(f.saving);   // 비상예비금은 매달 나가는 돈이 아니라 빼지 않는다
   // 금융정보 수정: 맞춤 추천 1단계로 (신용 질문은 저장하지 않으므로 다시 답한다)
   const editProfile = () => { finance.setJourneyStep(1).finally(() => nav('/journey')); };
 
@@ -35,7 +35,7 @@ export function Finance() {
             <p className="fin-summary-goal">{goalText(f.goal, a)}</p>
           </div>
           <div className="fin-summary-risk">
-            <small>위험 등급</small>
+            <small>연체 위험 등급</small>
             <div><RiskBadge risk={assessment.risk} />{assessment.risk.safety_factor != null && <span className="muted mini"> 안전계수 {assessment.risk.safety_factor}</span>}</div>
           </div>
         </div>
@@ -49,7 +49,7 @@ export function Finance() {
 
     {/* 2. 숫자 한 줄 */}
     {hasProfile && <div className="fin-stats section">
-      {[['월수입', won(f.income)], ['월지출', won(expense)], ['저축·비상금', won(setAside)], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전']].map(([t, v]) =>
+      {[['월수입', won(f.income)], ['월지출', won(expense)], ['월 저축', won(setAside)], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전']].map(([t, v]) =>
         <div key={t} className="fin-stat"><small>{t}</small><b>{v}</b></div>)}
     </div>}
 
@@ -58,7 +58,7 @@ export function Finance() {
       <div className="item-head" style={{ alignItems: 'center', marginBottom: 6 }}><h2 style={{ margin: 0 }}>월별 수입 · 지출</h2><button className="btn small soft" onClick={() => nav('/finance/monthly')}>월별 데이터 입력 →</button></div>
       <MonthlyChart />
     </Card>
-    <p className="muted mini" style={{ marginTop: 12 }}>추천액과 위험 등급은 입력한 금융정보를 AI가 분석한 참고 결과예요. 실제 신용평가와 다를 수 있어요.</p></>;
+    <p className="muted mini" style={{ marginTop: 12 }}>추천액과 연체 위험 등급은 입력한 금융정보를 AI가 분석한 참고 결과예요. 실제 신용평가와 다를 수 있어요.</p></>;
 }
 
 /** 희망 납입액과 추천액 비교 한 줄 */
@@ -91,7 +91,7 @@ export function FinanceMonthly() {
   };
 
   return <><PageHead kicker="MONTHLY DATA" title="월별 금융 데이터 관리" sub="월별 수입·지출 데이터를 추가하고 저장합니다." />
-    <Card><form className="form-grid" onSubmit={submit}><Select label="대상 월" name="month" options={months.map(m => [m.yearMonth, m.label])} value={v.month} onChange={e => setV({ ...v, month: e.target.value })} /><Input label="월수입 (만 원)" name="income" type="number" min={0} required value={v.income} onChange={e => setV({ ...v, income: e.target.value })} /><Input label="월지출 (만 원)" name="expense" type="number" min={0} required value={v.expense} onChange={e => setV({ ...v, expense: e.target.value })} /><div className="field"><label>데이터 저장</label><button className="btn primary">이 월 데이터 저장</button></div></form>
+    <Card><form className="form-grid" onSubmit={submit}><Select label="대상 월" name="month" options={months.map(m => [m.yearMonth, m.label])} value={v.month} onChange={e => setV({ ...v, month: e.target.value })} /><Input label="월수입" unit="만 원" name="income" type="number" min={0} required value={v.income} onChange={e => setV({ ...v, income: e.target.value })} /><Input label="월지출" unit="만 원" name="expense" type="number" min={0} required value={v.expense} onChange={e => setV({ ...v, expense: e.target.value })} /><div className="field"><label>데이터 저장</label><button className="btn primary">이 월 데이터 저장</button></div></form>
       <p className="info mini">같은 달을 다시 저장하면 덮어써요. 오늘 기준 최근 12개월({months[0].label} ~ {months[months.length - 1].label})만 저장할 수 있어요.</p>
       <MonthlyBatchInput months={months} items={monthly.items} />
     </Card>

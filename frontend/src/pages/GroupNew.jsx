@@ -1,4 +1,4 @@
-/* S09 계모임 만들기 — /groups/new · F15 F19 (납입일 필수 · 5만 원 단위 · 2~30명 · 모임 계좌 필수) */
+/* S09 계모임 만들기 — /groups/new · F15 F19 (납입일 필수 · 1만 원 단위(최소 1만 원) · 2~30명 · 모임 계좌 필수) */
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
@@ -7,6 +7,10 @@ import { PageHead, Card, Input, Select, Field } from '../components/ui';
 import RegionSelector from '../components/RegionSelector';
 import { parseRegionFromServer } from '../common/regions';
 import { FALLBACK_BANKS } from '../common/banks';
+import { invalidateMyGroups } from '../common/useMyGroups';
+import { LimitedInput, LimitedTextarea, GROUP_TEXT_LIMIT as LIMIT } from '../components/LimitedField';
+
+// 글자 수 한도는 LimitedField 의 GROUP_TEXT_LIMIT (운영 규칙 수정 화면과 같은 값, MOA-105)
 
 export default function GroupNew() {
   const { user, run } = useApp();
@@ -30,7 +34,7 @@ export default function GroupNew() {
       payDay: 5,
       max: 6,
       months: 6,
-      rate: 3,
+      rate: 0,   // 가정 이율은 화면에서 없앴다(MOA-105). 서버가 값을 요구해서 0 을 보낸다
       rulesTitle: '우리 모임 운영 규칙',
       description: '',
       rules: '',
@@ -77,15 +81,16 @@ export default function GroupNew() {
       return;
     }
 
-    // 새 모임의 모임 상세로 바로 이동 (MOA-105)
-    nav(r.value?.id != null ? `/operations?groupId=${r.value.id}` : '/my-groups');
+    // 만든 뒤에는 모임 홈(내 계모임 목록)으로 간다 (MOA-105). 목록 캐시를 비워 새로고침 없이 새 모임이 보이게 한다
+    invalidateMyGroups();
+    nav('/my-groups');
   };
   return <><PageHead kicker="CREATE A GROUP" title="계모임 만들기" sub="일반 회원도 모임을 만들 수 있고, 생성 즉시 해당 모임의 모임장이 됩니다." />
     <Card><form onSubmit={submit}>
       <section className="group-create-section" aria-labelledby="group-basic-info-heading">
         <h2 id="group-basic-info-heading">1. 모임 기본 정보</h2>
         <div className="form-grid group-create-grid-two">
-          <Input label="모임 이름" name="title" required value={f.title} onChange={on('title')} />
+          <LimitedInput label="모임 이름" name="title" maxChars={LIMIT.title.chars} maxBytes={LIMIT.title.bytes} required value={f.title} onChange={on('title')} />
           <Select label="모임 목적" name="purpose" options={['목돈 마련', '재테크', '친목', '창업', '여행']} value={f.purpose} onChange={on('purpose')} />
         </div>
         <RegionSelector
@@ -102,30 +107,32 @@ export default function GroupNew() {
           }
         />
         <div className="group-create-full-field">
-          <Field label="모임 소개"><textarea required placeholder="모임 소개를 입력해 주세요." value={f.description} onChange={on('description')} /></Field>
+          <LimitedTextarea label="모임 소개" name="description" maxChars={LIMIT.description.chars} maxBytes={LIMIT.description.bytes} required placeholder="모임 소개를 입력해 주세요." value={f.description} onChange={on('description')} />
         </div>
       </section>
 
       <section className="group-create-section" aria-labelledby="group-payment-info-heading">
         <h2 id="group-payment-info-heading">2. 납입 및 운영 조건</h2>
         <div className="form-grid group-create-grid-two">
-          <Input label="월 납입액 (만 원 · 5만 원 단위)" name="amount" type="number" min={5} step={5} required value={f.amount} onChange={on('amount')} />
-          <Input label="매월 납입일 (1~28일)" name="payDay" type="number" min={1} max={28} required value={f.payDay} onChange={on('payDay')} />
+          {/* 단위는 칸 안에, 규칙은 칸 아래 도움말로 나눠 적는다 (MOA-105) */}
+          <Input label="월 납입액" name="amount" type="number" min={1} step={1} required unit="만 원"
+            hint={Number(f.amount) >= 1 ? `매달 ${(Number(f.amount) * 10000).toLocaleString('ko-KR')}원씩 내요 · 1만 원 단위, 최소 1만 원` : '1만 원 단위로, 최소 1만 원부터 입력해요'}
+            value={f.amount} onChange={on('amount')} />
+          <Input label="매월 납입일" name="payDay" type="number" min={1} max={28} required unit="일" hint="1일부터 28일 중에서 정해요" value={f.payDay} onChange={on('payDay')} />
         </div>
-        <div className="form-grid group-create-grid-three">
-          <Input label="최대 인원 (2~30명)" name="max" type="number" min={2} max={30} required value={f.max} onChange={on('max')} />
-          <Input label="운영 기간 (개월)" name="months" type="number" min={2} max={36} required value={f.months} onChange={on('months')} />
-          <Input label="가정 연이율 (%) · 시뮬레이터용" name="rate" type="number" min={0} max={20} step={0.5} value={f.rate} onChange={on('rate')} />
+        <div className="form-grid group-create-grid-two group-create-gap">
+          <Input label="최대 인원" name="max" type="number" min={2} max={30} required unit="명" hint="2명부터 30명까지" value={f.max} onChange={on('max')} />
+          <Input label="운영 기간" name="months" type="number" min={2} max={36} required unit="개월" hint="2개월부터 36개월까지" value={f.months} onChange={on('months')} />
         </div>
       </section>
 
       <section className="group-create-section" aria-labelledby="group-rule-heading">
         <h2 id="group-rule-heading">3. 운영 규칙</h2>
         <div className="group-create-full-field">
-          <Input label="운영 규칙 제목" name="rulesTitle" required value={f.rulesTitle} onChange={on('rulesTitle')} />
+          <LimitedInput label="운영 규칙 제목" name="rulesTitle" maxChars={LIMIT.rulesTitle.chars} maxBytes={LIMIT.rulesTitle.bytes} required value={f.rulesTitle} onChange={on('rulesTitle')} />
         </div>
         <div className="group-create-full-field">
-          <Field label="운영 규칙"><textarea required placeholder="채팅에서 협의한 규칙을 정리해 주세요." value={f.rules} onChange={on('rules')} /></Field>
+          <LimitedTextarea label="운영 규칙" name="rules" maxChars={LIMIT.rules.chars} required placeholder="채팅에서 협의한 규칙을 정리해 주세요." value={f.rules} onChange={on('rules')} />
         </div>
       </section>
       <div className="policy-panel"><h3>모임 계좌 등록 · 모임장 전용</h3><p className="muted mini">본인 명의 계좌를 등록합니다. 모임 생성 후 오픈뱅킹에서 1원 인증을 완료하고 모임 상세에서 '계좌 소유 인증하기'를 누르면 인증 완료 상태로 전환돼요.</p>

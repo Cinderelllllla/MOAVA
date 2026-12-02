@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../common/store';
 import { groups } from '../api';
 import { PageHead, Card, Select, Input } from '../components/ui';
-import { GroupInfo, InlineSimulator, LoadState } from '../components/shared';
+import { GroupInfo, InlineSimulator, LoadState, groupMemberCounts } from '../components/shared';
 import KakaoGroupMap, { resolvePinMeta } from '../components/map/KakaoGroupMap';
 import RegionSelector from '../components/RegionSelector';
+import Icon from '../components/Icon';
 import { buildServerRegionQuery, matchesRegionFilter } from '../common/regions';
 
 const PURPOSE_OPTIONS = ['전체', '목돈 마련', '재테크', '친목', '창업', '여행'];
@@ -16,6 +17,7 @@ export default function Groups() {
   const [pinGroupIndex, setPinGroupIndex] = useState(0);
   const [mapFocusRequest, setMapFocusRequest] = useState(0);
   const [showDetails, setShowDetails] = useState(false);
+  const detailsRef = useRef(null);
   const [sim, setSim] = useState(null);
 
   const [allGroups, setAllGroups] = useState([]);
@@ -210,6 +212,11 @@ export default function Groups() {
     setSim(null);
   };
 
+  // 상세정보가 열리면 그 자리로 스크롤해서 바로 보이게 한다 (목록·지도 어디서 열어도 같음, MOA-105)
+  useEffect(() => {
+    if (showDetails && chosen) detailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [showDetails, chosen?.id]);
+
   const handlePinGroupChange = (index) => {
     const nextGroup = pinGroups[index];
     if (!nextGroup) return;
@@ -281,11 +288,14 @@ export default function Groups() {
                   <>
                     <section className="filtered-group-panel" aria-label="검색된 모임">
                       <div className="filtered-group-heading">
-                        <span>모임을 선택하면 지도에서 해당 지역으로 이동해요.</span>
+                        <span>모임을 누르면 지도에서 위치를 보여 주고, 아래에 상세정보가 열려요.</span>
                         <span>{list.length}개</span>
                       </div>
                       <div className="filtered-group-list">
-                        {list.map((g) => (
+                        {list.map((g) => {
+                          // 모집 중인 모임만 목록에 뜨므로 상태 칩은 빼고, 참여 인원을 모임명 옆에 둔다 (MOA-105)
+                          const { current, max } = groupMemberCounts(g);
+                          return (
                           <button
                             key={g.id}
                             type="button"
@@ -293,17 +303,24 @@ export default function Groups() {
                             aria-pressed={chosen?.id === g.id}
                             onClick={() => selectFromList(g)}
                           >
-                            <span className="filtered-group-option-title">
-                              <strong>{g.title}</strong>
-                              <span className="pill">{g.status}</span>
+                            <span className="filtered-group-option-main">
+                              <span className="filtered-group-option-title">
+                                <strong>{g.title}</strong>
+                                <span className="filtered-group-count">{current}/{max}명</span>
+                              </span>
+                              <span className="muted mini">{g.region} · {g.purpose}</span>
                             </span>
-                            <span className="muted mini">{g.region} · {g.purpose}</span>
+                            <span className="filtered-group-more">
+                              {chosen?.id === g.id && showDetails ? '보는 중' : '상세 보기'}
+                              <Icon name="right" size={14} />
+                            </span>
                           </button>
-                        ))}
+                          );
+                        })}
                       </div>
                     </section>
                     {showDetails && chosen && (
-                      <section className="selected-group-details" aria-label="선택한 모임 상세정보">
+                      <section ref={detailsRef} className="selected-group-details" aria-label="선택한 모임 상세정보">
                         <div className="selected-group-details-heading">
                           <h3>모임 상세정보</h3>
                           <button

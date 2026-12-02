@@ -6,9 +6,11 @@ import { useInitialGroupId } from '../common/useInitialGroupId';
 import { groups, proofs } from '../api';
 import { getAccessTokenMemberId } from '../api/auth';
 import { PageHead, Card, Empty, Field, Input } from '../components/ui';
+import ManageTabs, { ManageGate } from '../components/ManageTabs';
 import { ProofAttachment } from '../components/shared';
 import DatePicker from '../components/DatePicker';
 import { krw, todayStr, won } from '../common/format';
+import SelectBox from '../components/SelectBox';
 
 const STATUS_FROM_BE = {
   PENDING: '확인 대기',
@@ -285,6 +287,9 @@ export default function Evidence() {
       title="납입 증빙"
       sub="회원은 납입 증빙을 올리고, 모임장은 올라온 증빙을 확인·심사해요."
     />
+    {/* 모임 관리 탭 줄 (MOA-105) */}
+    <ManageTabs current="evidence" />
+    <ManageGate groupId={selectedGroupId || undefined}>
     <Card>
       {groupsLoading ? <p className="muted">모임 목록을 불러오는 중입니다.</p>
         : groupsError ? <div className="warning" role="alert">
@@ -303,7 +308,7 @@ export default function Evidence() {
                 </p>}
                 <div className="form-grid">
                   <Field label={redo ? '납입 귀속 월 (변경 불가)' : '납입 귀속 월'}>
-                    <select
+                    <SelectBox
                       value={redo ? redo.period : form.period}
                       disabled={!!redo}
                       onChange={(event) => setForm((current) => ({ ...current, period: event.target.value }))}
@@ -311,12 +316,13 @@ export default function Evidence() {
                       {(redo ? [redo.period] : periodOptions(selectedGroup)).map((period) => (
                         <option key={period} value={period}>{period.replace('-', '년 ')}월분</option>
                       ))}
-                    </select>
+                    </SelectBox>
                   </Field>
                   <Input
                     label={redo ? '납입 회차 (변경 불가)' : '납입 회차'}
                     name="round"
                     type="number"
+                    unit="회차"
                     min={1}
                     max={selectedGroup.months || 36}
                     required
@@ -482,5 +488,6 @@ export default function Evidence() {
                     </div>}
             </>}
     </Card>
+    </ManageGate>
   </>;
 }
