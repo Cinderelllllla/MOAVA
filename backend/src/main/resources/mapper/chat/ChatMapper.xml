@@ -56,10 +56,10 @@
                   FROM CHAT_MESSAGE unread
                  WHERE unread.GROUP_ID = g.GROUP_ID
                    AND unread.MESSAGE_ID &gt; NVL(crs.LAST_READ_MESSAGE_ID,
-                       (SELECT NVL(MAX(prior.MESSAGE_ID), 0)
-                          FROM CHAT_MESSAGE prior
-                         WHERE prior.GROUP_ID = g.GROUP_ID
-                           AND prior.SENT_AT &lt;= gm.JOINED_AT))
+                       (SELECT NVL(MAX(before_join.MESSAGE_ID), 0)
+                          FROM CHAT_MESSAGE before_join
+                         WHERE before_join.GROUP_ID = g.GROUP_ID
+                           AND before_join.SENT_AT &lt;= gm.JOINED_AT))
                    AND (unread.MEMBER_ID IS NULL OR unread.MEMBER_ID &lt;&gt; #{memberId})) AS UNREAD_COUNT
           FROM GYE_MEMBER gm
           JOIN GYE_GROUP g ON g.GROUP_ID = gm.GROUP_ID
