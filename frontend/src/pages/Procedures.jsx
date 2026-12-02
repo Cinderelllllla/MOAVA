@@ -20,7 +20,7 @@ import LeaderTransferPanel from '../components/LeaderTransferPanel';
 import { askText, askConfirm } from '../components/PromptDialog';
 import SelectBox from '../components/SelectBox';
 import { LimitedInput, LimitedTextarea, GROUP_TEXT_LIMIT } from '../components/LimitedField';
-import ManageTabs from '../components/ManageTabs';
+import ManageTabs, { ManageGate } from '../components/ManageTabs';
 
 const REASON_LABELS = {
   ECONOMIC: '경제적 사정',
@@ -167,12 +167,16 @@ export default function Procedures() {
   const tabBar = <ManageTabs current={currentTab} counts={Object.fromEntries(tabs.map(([k, , n]) => [k, n]))} onSelect={k => setUi({ procTab: k })} />;
 
 
+  // 탭마다 화면 머리(영문 머리말·제목·설명)를 바꾼다 — 납입 증빙·경고 화면과 같은 모양 (MOA-105)
+  const head = {
+    order: ['PAYOUT ORDER', '수령 순서', '누가 몇 번째 달에 곗돈을 받을지 정하고, 바꾸고 싶으면 요청해요.'],
+    leader: ['LEADER TRANSFER', '모임장 승계', '모임장 권한과 모임 계좌를 다른 회원에게 넘겨요. 모임원 전원이 동의해야 해요.'],
+    withdraw: ['WITHDRAWAL', '탈퇴 · 정산', '중도 탈퇴를 신청하고, 낸 돈과 받은 돈을 정산해요. 다른 회원의 동의가 필요해요.'],
+    dissolve: ['DISSOLUTION', '해산', '모임을 끝낼 때 사유를 적어 신청해요. 관리자가 정산을 확인한 뒤 승인해요.'],
+  }[currentTab];
+
   return <>
-    <PageHead
-      kicker="GROUP MANAGEMENT"
-      title="모임 관리"
-      sub="수령 순서 · 탈퇴 정산 · 해산 · 모임장 승계 · 납입 증빙 · 경고를 한곳에서 관리해요."
-    />
+    <PageHead kicker={head[0]} title={head[1]} sub={head[2]} />
 
     {/* 모임 선택은 상단 모임 탭(GroupTabs)에서 한다 (MOA-105) */}
 
@@ -184,24 +188,29 @@ export default function Procedures() {
       // 모임장 승계 탭은 수령 순서·탈퇴·해산 데이터와 따로 불러온다
       <>
         {tabBar}
-        <LeaderTransferPanel key={activeGroupId} groupId={Number(activeGroupId)} />
+        <ManageGate groupId={activeGroupId}>
+          <LeaderTransferPanel key={activeGroupId} groupId={Number(activeGroupId)} />
+        </ManageGate>
       </>
     ) : dataState.status !== 'ready' ? (
       <>
         {tabBar}
-        <Card>
-          <LoadState
-            status={dataState.status === 'idle' ? 'loading' : dataState.status}
-            error={dataState.error}
-            onRetry={reload}
-            loadingText="모임 관리 정보를 불러오는 중이에요."
-          />
-        </Card>
+        <ManageGate groupId={activeGroupId}>
+          <Card>
+            <LoadState
+              status={dataState.status === 'idle' ? 'loading' : dataState.status}
+              error={dataState.error}
+              onRetry={reload}
+              loadingText="모임 관리 정보를 불러오는 중이에요."
+            />
+          </Card>
+        </ManageGate>
       </>
     ) : (
       <>
         {tabBar}
 
+        <ManageGate groupId={activeGroupId}>
         {currentTab === 'order' && (
           <OrderTab
             groupId={Number(activeGroupId)}
@@ -230,6 +239,7 @@ export default function Procedures() {
             onChanged={reload}
           />
         )}
+        </ManageGate>
       </>
     )}
   </>;

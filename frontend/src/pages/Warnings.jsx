@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { groups as G } from '../api';
 import { PageHead, Card, Empty } from '../components/ui';
-import ManageTabs from '../components/ManageTabs';
+import ManageTabs, { ManageGate } from '../components/ManageTabs';
 import { LoadState } from '../components/shared';
 import { WarningCard } from './Procedures';
 
@@ -32,7 +32,9 @@ export default function Warnings() {
     {/* 모임 관리 탭 줄 (MOA-105) */}
     <ManageTabs current="warnings" />
     {!groupId ? <Card><Empty>위쪽에서 모임을 골라 주세요.</Empty></Card>
-      : state.status !== 'ready' ? <Card><LoadState status={state.status} error={state.error} onRetry={() => setKey(k => k + 1)} loadingText="경고 정보를 불러오는 중이에요." /></Card>
-        : <WarningCard key={groupId} groupId={groupId} leader={!!info?.leader} dissolved={['DISSOLVED', 'DISSOLVE_PENDING'].includes(info?.groupStatus)} />}
+      : <ManageGate groupId={groupId}>
+        {state.status !== 'ready' ? <Card><LoadState status={state.status} error={state.error} onRetry={() => setKey(k => k + 1)} loadingText="경고 정보를 불러오는 중이에요." /></Card>
+          : <WarningCard key={groupId} groupId={groupId} leader={!!info?.leader} dissolved={['DISSOLVED', 'DISSOLVE_PENDING'].includes(info?.groupStatus)} />}
+      </ManageGate>}
   </>;
 }
