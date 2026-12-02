@@ -1163,3 +1163,8 @@ html{scrollbar-gutter:stable}
 :root[data-theme="v9meeting"] .input-unit>input{color:var(--t-blue-text)!important}
 /* 단위 없는 숫자 칸(모임 번호 등)은 오른쪽 여백을 보통으로, 단위 있는 칸만 단위 자리를 비운다 */
 :root[data-theme] .input-unit:not(.has-unit)>input[type=number]{padding-right:16px!important}
+/* AI 금융 분석 숫자도 입력칸 숫자와 같은 남색으로 (어두운 테마는 밝은 강조색) (MOA-105) */
+:root[data-theme] .fin-stat b,:root[data-theme] .fin-summary-amount{color:#1d3f7c!important;font-variant-numeric:tabular-nums}
+:root[data-theme="v9meeting"] .fin-stat b,:root[data-theme="v9meeting"] .fin-summary-amount{color:var(--t-blue-text)!important}
+/* 계좌 등록 상자: '모임 공개 설정' 위에 여백 (MOA-105) */
+:root[data-theme] .policy-visibility-field{margin-top:14px!important}
