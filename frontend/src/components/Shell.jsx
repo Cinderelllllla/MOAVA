@@ -14,7 +14,7 @@ import { PromptHost } from './PromptDialog';
 export const MENU = [
   ['/dashboard', '◈', '마이 홈'], ['/journey', '✧', '맞춤 추천'], ['/finance', '◉', 'AI 금융 분석'], ['/finance/monthly', '▤', '월별 금융 데이터'], ['/openbanking', '₩', '오픈뱅킹 · 계좌'],
   ['/groups', '⌖', '계모임 찾기'], ['/simulator', '◷', '계모임 시뮬레이터'], ['/my-groups', '☁', '모임 홈'], ['/groups/new', '✦', '계모임 만들기'], ['/invite', '🔒', '초대받은 계모임'],
-  ['/operations', '⚙', '모임 상세'], ['/procedures', '≡', '모임 관리'], ['/chat', '☏', '모임 채팅'], ['/evidence', '▣', '납입 증빙'], ['/warnings', '⚑', '경고'], ['/support', '☏', '고객센터 · 신고'],
+  ['/operations', '⚙', '모임 상세'], ['/procedures', '≡', '모임 관리'], ['/chat', '☏', '모임 채팅'], ['/evidence', '▣', '납입 증빙'], ['/warnings', '⚑', '경고'], ['/support/faq', '?', '자주 묻는 질문'], ['/support', '☏', '신고하기'],
 ];
 export const ADMIN_MENU = [
   ['/admin', '◈', '관리자 대시보드'], ['/admin/groups', '▤', '계모임 관리 · 이력'], ['/admin/sanctions', '⚑', '신고 · 제재 관리'], ['/admin/dissolve', '◇', '해산 승인'],
@@ -24,13 +24,15 @@ export const ADMIN_MENU = [
    모임 상세·모임 관리·채팅은 모임 하위 기능이라 메뉴 대신 모임 공통 탭(GroupTabs)으로 오간다 */
 const GROUPS = [
   { key: 'money', title: '금융', icon: '◉', pages: SECTION_TABS.money.map(([p]) => p) },
+  // 고객센터: 자주 묻는 질문 · 신고하기 (MOA-105)
+  { key: 'support', title: '고객센터', icon: '☏', pages: SECTION_TABS.support.map(([p]) => p) },
   // 모임 홈: 내 계모임 목록 + 모임 하위 화면 + 계모임 찾기·만들기 (상단 '계모임' 메뉴는 없앰, MOA-105)
   // pages = 드롭다운에 보일 화면, also = 드롭다운엔 없지만 '모임 홈'을 켜 둘 화면. 하위 화면은 최근 본 모임으로 연다
   { key: 'mine', title: '모임 홈', icon: '☁', pages: ['/my-groups', '/operations', '/evidence', '/chat', ...GROUP_LIST_TABS.map(([p]) => p)],
     also: [...GROUP_TAB_PATHS, '/invite'], withGroup: true },
 ];
 /** 회원 상단 메뉴 순서 (그룹은 'group:key') */
-const MEMBER_TOP = ['/dashboard', '/journey', 'group:money', 'group:mine', '/support'];
+const MEMBER_TOP = ['/dashboard', '/journey', 'group:money', 'group:mine', 'group:support'];
 /** 드롭다운 안에서만 쓰는 이름 */
 const DROP_LABEL = { '/my-groups': '모임 홈', '/chat': '채팅', '/evidence': '모임 관리' };   // 모임 관리는 첫 탭(납입 증빙)으로 연다
 /** 상단 메뉴에 보이는 짧은 이름 (화면 제목·드롭다운은 MENU 의 원래 이름을 쓴다) */

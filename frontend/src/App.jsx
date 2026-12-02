@@ -24,6 +24,7 @@ const Warnings = lazy(() => import('./pages/Warnings'));
 const Notifications = lazy(() => import('./pages/Misc').then((module) => ({ default: module.Notifications })));
 const Account = lazy(() => import('./pages/Misc').then((module) => ({ default: module.Account })));
 const SupportReportPage = lazy(() => import('./pages/SupportReportPage'));
+const Faq = lazy(() => import('./pages/Faq'));
 const OpenBanking = lazy(() => import('./pages/OpenBanking'));
 const OpenBankingBankAuth = lazy(() => import('./pages/OpenBankingBankAuth'));
 const loadAdminPages = () => import('./pages/admin/AdminPages');
@@ -74,6 +75,7 @@ export default function App() {
       <Route path="/warnings" element={<Warnings />} />
       <Route path="/notifications" element={<Notifications />} />
       <Route path="/account" element={<Account />} />
+      <Route path="/support/faq" element={<Faq />} />
       <Route path="/support" element={<SupportReportPage />} />
     </Route>
     {/* 관리자 (A01~A08) */}
