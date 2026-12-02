@@ -318,6 +318,7 @@ export default function Evidence() {
                     label={redo ? '납입 회차 (변경 불가)' : '납입 회차'}
                     name="round"
                     type="number"
+                    unit="회차"
                     min={1}
                     max={selectedGroup.months || 36}
                     required

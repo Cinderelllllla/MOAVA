@@ -349,6 +349,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
                 label="희망 수령 회차"
                 name="orderRound"
                 type="number"
+                unit="회차"
                 min={1}
                 value={roundNo}
                 onChange={e => setRoundNo(e.target.value)}

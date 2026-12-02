@@ -514,11 +514,12 @@ export default function OpenBanking() {
                 {showQuickAdvanced && (
                   <div className="form-grid">
                     <Input
-                      label="초기 잔액 (원 · 신규 미입력 시 100만 원 / 재연결 시 기존 유지)"
+                      label="초기 잔액"
                       name="quickInitialBalance"
                       type="number"
+                      unit="원"
+                      hint="비우면 새 계좌는 100만 원, 다시 연결한 계좌는 지금 잔액 그대로예요"
                       min={0}
-                      placeholder="비우면 신규 100만 원 / 기존 잔액 유지"
                       value={quickForm.initialMockBalance}
                       onChange={e => setQuickForm(f => ({ ...f, initialMockBalance: e.target.value }))}
                     />
@@ -729,9 +730,10 @@ export default function OpenBanking() {
                   />
                   <div className="form-grid">
                     <Input
-                      label="충전 금액 (원)"
+                      label="충전 금액"
                       name="depositAmt"
                       type="number"
+                      unit="원"
                       min={1}
                       max={100000000}
                       required
@@ -791,9 +793,10 @@ export default function OpenBanking() {
                   />
                   <div className="form-grid">
                     <Input
-                      label="가상 잔액 직접 지정 (선택 · 원)"
+                      label="가상 잔액 직접 지정 (선택)"
                       name="syncInitBal"
                       type="number"
+                      unit="원"
                       min={0}
                       placeholder="비우면 현재 잔액 유지"
                       value={syncForm.initialMockBalance}
@@ -1044,9 +1047,10 @@ export default function OpenBanking() {
                   onChange={e => setTransferForm(f => ({ ...f, toFintechUseNum: e.target.value }))}
                 />
                 <Input
-                  label="이체 금액 (원)"
+                  label="이체 금액"
                   name="transferAmt"
                   type="number"
+                  unit="원"
                   min={1}
                   max={100000000}
                   required

@@ -7,6 +7,16 @@ import { PageHead, Card, Input, Select, Field } from '../components/ui';
 import RegionSelector from '../components/RegionSelector';
 import { parseRegionFromServer } from '../common/regions';
 import { FALLBACK_BANKS } from '../common/banks';
+import { LimitedInput, LimitedTextarea } from '../components/LimitedField';
+
+// 글자 수 한도 (MOA-105): DB 컬럼 크기(GYE_GROUP, 바이트) ÷ 3(한글 1자) 을 10 단위로 내림. bytes 는 DB 크기 그대로(안전장치)
+// 운영 규칙 본문은 CLOB 이라 DB 한도가 없어 화면에서만 1000자로 막는다
+const LIMIT = {
+  title: { chars: 30, bytes: 100 },
+  description: { chars: 330, bytes: 1000 },
+  rulesTitle: { chars: 30, bytes: 100 },
+  rules: { chars: 1000 },
+};
 
 export default function GroupNew() {
   const { user, run } = useApp();
@@ -85,7 +95,7 @@ export default function GroupNew() {
       <section className="group-create-section" aria-labelledby="group-basic-info-heading">
         <h2 id="group-basic-info-heading">1. 모임 기본 정보</h2>
         <div className="form-grid group-create-grid-two">
-          <Input label="모임 이름" name="title" required value={f.title} onChange={on('title')} />
+          <LimitedInput label="모임 이름" name="title" maxChars={LIMIT.title.chars} maxBytes={LIMIT.title.bytes} required value={f.title} onChange={on('title')} />
           <Select label="모임 목적" name="purpose" options={['목돈 마련', '재테크', '친목', '창업', '여행']} value={f.purpose} onChange={on('purpose')} />
         </div>
         <RegionSelector
@@ -102,29 +112,32 @@ export default function GroupNew() {
           }
         />
         <div className="group-create-full-field">
-          <Field label="모임 소개"><textarea required placeholder="모임 소개를 입력해 주세요." value={f.description} onChange={on('description')} /></Field>
+          <LimitedTextarea label="모임 소개" name="description" maxChars={LIMIT.description.chars} maxBytes={LIMIT.description.bytes} required placeholder="모임 소개를 입력해 주세요." value={f.description} onChange={on('description')} />
         </div>
       </section>
 
       <section className="group-create-section" aria-labelledby="group-payment-info-heading">
         <h2 id="group-payment-info-heading">2. 납입 및 운영 조건</h2>
         <div className="form-grid group-create-grid-two">
-          <Input label="월 납입액 (만 원 · 최소 1만 원)" name="amount" type="number" min={1} step={1} required value={f.amount} onChange={on('amount')} />
-          <Input label="매월 납입일 (1~28일)" name="payDay" type="number" min={1} max={28} required value={f.payDay} onChange={on('payDay')} />
+          {/* 단위는 칸 안에, 규칙은 칸 아래 도움말로 나눠 적는다 (MOA-105) */}
+          <Input label="월 납입액" name="amount" type="number" min={1} step={1} required unit="만 원"
+            hint={Number(f.amount) >= 1 ? `매달 ${(Number(f.amount) * 10000).toLocaleString('ko-KR')}원씩 내요 · 1만 원 단위, 최소 1만 원` : '1만 원 단위로, 최소 1만 원부터 입력해요'}
+            value={f.amount} onChange={on('amount')} />
+          <Input label="매월 납입일" name="payDay" type="number" min={1} max={28} required unit="일" hint="1일부터 28일 중에서 정해요" value={f.payDay} onChange={on('payDay')} />
         </div>
         <div className="form-grid group-create-grid-two group-create-gap">
-          <Input label="최대 인원 (2~30명)" name="max" type="number" min={2} max={30} required value={f.max} onChange={on('max')} />
-          <Input label="운영 기간 (개월)" name="months" type="number" min={2} max={36} required value={f.months} onChange={on('months')} />
+          <Input label="최대 인원" name="max" type="number" min={2} max={30} required unit="명" hint="2명부터 30명까지" value={f.max} onChange={on('max')} />
+          <Input label="운영 기간" name="months" type="number" min={2} max={36} required unit="개월" hint="2개월부터 36개월까지" value={f.months} onChange={on('months')} />
         </div>
       </section>
 
       <section className="group-create-section" aria-labelledby="group-rule-heading">
         <h2 id="group-rule-heading">3. 운영 규칙</h2>
         <div className="group-create-full-field">
-          <Input label="운영 규칙 제목" name="rulesTitle" required value={f.rulesTitle} onChange={on('rulesTitle')} />
+          <LimitedInput label="운영 규칙 제목" name="rulesTitle" maxChars={LIMIT.rulesTitle.chars} maxBytes={LIMIT.rulesTitle.bytes} required value={f.rulesTitle} onChange={on('rulesTitle')} />
         </div>
         <div className="group-create-full-field">
-          <Field label="운영 규칙"><textarea required placeholder="채팅에서 협의한 규칙을 정리해 주세요." value={f.rules} onChange={on('rules')} /></Field>
+          <LimitedTextarea label="운영 규칙" name="rules" maxChars={LIMIT.rules.chars} required placeholder="채팅에서 협의한 규칙을 정리해 주세요." value={f.rules} onChange={on('rules')} />
         </div>
       </section>
       <div className="policy-panel"><h3>모임 계좌 등록 · 모임장 전용</h3><p className="muted mini">본인 명의 계좌를 등록합니다. 모임 생성 후 오픈뱅킹에서 1원 인증을 완료하고 모임 상세에서 '계좌 소유 인증하기'를 누르면 인증 완료 상태로 전환돼요.</p>

@@ -1144,3 +1144,22 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .filtered-group-count{flex:0 0 auto;font-size:13px;font-weight:600;color:var(--t-text3);font-variant-numeric:tabular-nums}
 /* 계모임 찾기 필터의 초기화 버튼: 입력칸과 같은 높이(50px)·모서리·글자 크기로 맞춰 아래 끝을 나란히 (MOA-105) */
 :root[data-theme] .reset-map-filters{align-self:flex-end!important;height:50px!important;min-height:50px!important;margin:0!important;padding:0 20px!important;border-radius:14px!important;font-size:14px!important;display:inline-flex!important;align-items:center;justify-content:center}
+/* 길이 제한 입력칸 (LimitedField, MOA-105): 오른쪽 아래 '지금/최대' 표시, 여러 줄 칸은 손잡이 없이 글 길이에 맞춰 높이 자동 */
+:root[data-theme] .limit-counter{align-self:flex-end;margin-top:-2px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--t-text5)!important}
+:root[data-theme] .limit-counter.full{color:var(--t-blue)!important}
+:root[data-theme] .field textarea.auto-grow{resize:none!important;overflow:hidden;min-height:110px;line-height:1.6}
+/* 칸 안 단위 표시(Input unit, MOA-105): 숫자 오른쪽, 위아래 화살표 왼쪽에 회색 단위. 칸 아래 회색 도움말(field-hint) */
+:root[data-theme] .input-unit{position:relative;display:block}
+:root[data-theme] .input-unit>input{width:100%;padding-right:84px!important}
+:root[data-theme] .input-unit-text{position:absolute;top:50%;right:44px;transform:translateY(-50%);font-size:15px;font-weight:600;color:var(--t-text4);pointer-events:none}
+:root[data-theme] .field-hint{display:block;margin-top:2px;font-size:13px;line-height:1.5}
+/* 단위 붙은 숫자 칸은 위아래 화살표(스피너)를 없애고, 단위를 칸 오른쪽 끝으로 (MOA-105) */
+:root[data-theme] .input-unit>input[type=number]{-moz-appearance:textfield!important;appearance:textfield!important;padding-right:64px!important}
+:root[data-theme] .input-unit>input[type=number]::-webkit-inner-spin-button,:root[data-theme] .input-unit>input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none!important;display:none!important;margin:0!important}
+:root[data-theme] .input-unit-text{right:18px}
+:root[data-theme] .input-unit>input{font-size:18px!important;font-weight:700!important;font-variant-numeric:tabular-nums}
+/* 단위 칸 숫자 색: 남색 (어두운 테마 v9meeting 에서는 배경이 남색이라 밝은 강조색) */
+:root[data-theme] .input-unit>input{color:#1d3f7c!important}
+:root[data-theme="v9meeting"] .input-unit>input{color:var(--t-blue-text)!important}
+/* 단위 없는 숫자 칸(모임 번호 등)은 오른쪽 여백을 보통으로, 단위 있는 칸만 단위 자리를 비운다 */
+:root[data-theme] .input-unit:not(.has-unit)>input[type=number]{padding-right:16px!important}

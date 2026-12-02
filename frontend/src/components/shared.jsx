@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
 import { finance, groups, joined, leader } from '../api';
 import { won, krw } from '../common/format';
-import { Empty } from './ui';
+import { Empty, Input } from './ui';
 import Icon from './Icon';
 
 /** 차트 아래 라벨: 위에 "12월", 해가 바뀌는 칸(첫 칸·1월)에만 아래 작은 글씨로 "2025년" (MOA-102·105) */
@@ -160,9 +160,9 @@ export function InlineSimulator({ g, onClose }) {
   const bankTop = saving?.available && saving.topMaxRate != null
     ? finance.savingMaturity(a, n, saving.topMaxRate)
     : null;
-  const F = (label, key, props) => <div className="field"><label>{label}</label><input type="number" value={v[key]} onChange={e => setV({ ...v, [key]: e.target.value })} {...props} /></div>;
+  const F = (label, key, props) => <Input label={label} name={`inline-sim-${key}`} type="number" value={v[key]} onChange={e => setV({ ...v, [key]: e.target.value })} {...props} />;
   return <div className="inline-sim"><p className="muted mini">{g.title} · 추천 단계와 금융 정보는 그대로 유지돼요.</p>
-    <div className="inline-sim-fields">{F('월 납입액 (만 원)', 'amount', { min: 1, step: 1 })}{F('참여 인원', 'members', { min: 2, max: 30 })}{F('수령 회차', 'round', { min: 1, max: n })}</div>
+    <div className="inline-sim-fields">{F('월 납입액', 'amount', { min: 1, step: 1, unit: '만 원' })}{F('참여 인원', 'members', { min: 2, max: 30, unit: '명' })}{F('수령 회차', 'round', { min: 1, max: n, unit: '회차' })}</div>
     {valid ? <>
       {/* 결과 (MOA-105): 숫자 칸 세 개 대신 '언제 얼마 받는지' 한 줄 + 달력 줄 (몇 번째 달에 받는지 그림으로) */}
       <SimResult amount={a} members={n} round={r} total={total} />

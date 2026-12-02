@@ -12,7 +12,18 @@ export function Field({ label, children }) { return <div className="field"><labe
 /** 칸 아래 안내 (MOA-105): error 에 문구를 넘기면 칸 바로 아래에 보여 주고, 화면 낭독기도 그 칸의 설명으로 읽는다 */
 const errorProps = (name, error) => (error ? { 'aria-invalid': true, 'aria-describedby': `${name}-error` } : {});
 const FieldError = ({ name, error }) => (error ? <small id={`${name}-error`} className="field-error">{error}</small> : null);
-export function Input({ label, error, ...props }) { return <div className="field"><label htmlFor={props.name}>{label}</label><input id={props.name} {...props} {...errorProps(props.name, error)} /><FieldError name={props.name} error={error} /></div>; }
+/** unit: 칸 안 오른쪽에 붙는 단위(예: '만 원'), hint: 칸 아래 회색 도움말 (MOA-105)
+    숫자 칸(type=number)은 단위가 없어도 같은 모양(화살표 없음 · 큰 남색 숫자)으로 감싼다 */
+export function Input({ label, error, unit, hint, ...props }) {
+  const hintId = hint ? `${props.name}-hint` : undefined;
+  const input = <input id={props.name} aria-describedby={hintId} {...props} {...errorProps(props.name, error)} />;
+  return <div className="field"><label htmlFor={props.name}>{label}</label>
+    {unit || props.type === 'number'
+      ? <span className={`input-unit${unit ? ' has-unit' : ''}`}>{input}{unit && <span className="input-unit-text" aria-hidden="true">{unit}</span>}</span>
+      : input}
+    {hint && !error && <small id={hintId} className="field-hint">{hint}</small>}
+    <FieldError name={props.name} error={error} /></div>;
+}
 /** 드롭다운: 브라우저 기본 select 대신 앱 디자인 목록(SelectBox, MOA-105). 쓰는 법은 예전과 같다 (onChange 의 e.target.value) */
 export function Select({ label, options, error, name, value, onChange, onBlur, disabled }) {
   return <div className="field"><label htmlFor={name}>{label}</label>

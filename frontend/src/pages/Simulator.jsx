@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../common/store';
 import { finance } from '../api';
-import { PageHead, Card } from '../components/ui';
+import { PageHead, Card, Input } from '../components/ui';
 import { krw, signed } from '../common/format';
 import { SimResult } from '../components/shared';
 
@@ -52,15 +52,14 @@ export default function Simulator() {
     : null;
 
   const F = (label, key, props) => (
-    <div className="field">
-      <label>{label}</label>
-      <input
-        type="number"
-        value={s[key]}
-        onChange={(e) => setUi({ sim: { ...s, [key]: e.target.value } })}
-        {...props}
-      />
-    </div>
+    <Input
+      label={label}
+      name={`sim-${key}`}
+      type="number"
+      value={s[key]}
+      onChange={(e) => setUi({ sim: { ...s, [key]: e.target.value } })}
+      {...props}
+    />
   );
 
   return (
@@ -72,9 +71,9 @@ export default function Simulator() {
       />
       <Card>
         <div className="form-grid">
-          {F('월 납입액 (만 원)', 'amount', { min: 1, step: 1 })}
-          {F('참여 인원', 'members', { min: 2, max: 30 })}
-          {F('희망 수령 회차', 'round', { min: 1, max: m })}
+          {F('월 납입액', 'amount', { min: 1, step: 1, unit: '만 원' })}
+          {F('참여 인원', 'members', { min: 2, max: 30, unit: '명' })}
+          {F('희망 수령 회차', 'round', { min: 1, max: m, unit: '회차' })}
         </div>
         <p className="muted mini">
           {valid
