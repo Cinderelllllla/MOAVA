@@ -1168,3 +1168,7 @@ html{scrollbar-gutter:stable}
 :root[data-theme="v9meeting"] .fin-stat b,:root[data-theme="v9meeting"] .fin-summary-amount{color:var(--t-blue-text)!important}
 /* 계좌 등록 상자: '모임 공개 설정' 위에 여백 (MOA-105) */
 :root[data-theme] .policy-visibility-field{margin-top:14px!important}
+/* 모임 홈 (MOA-105): 부담률 숫자와 '○% 초과' 칩 사이 띄우기, 모임 소개를 모임명 밑에 진하게 · 기본 정보는 그 아래 연하게 */
+:root[data-theme] .mg-burden{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+:root[data-theme] .mg-group-card .mg-desc{margin:8px 0 6px!important;color:var(--t-text)!important;font-size:15px!important;font-weight:600}
+:root[data-theme] .mg-group-card .mg-meta{margin:0 0 16px!important;font-size:13px}

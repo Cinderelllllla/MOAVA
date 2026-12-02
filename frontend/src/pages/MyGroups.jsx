@@ -104,7 +104,7 @@ export default function MyGroups() {
         <Card>
           <small>개인 납입 부담률 (참고)</small>
 
-          <div className="metric">
+          <div className="metric mg-burden">
             {myGroups.status !== 'ready' || burden == null
               ? '-'
               : `${burden}%`}
@@ -139,7 +139,7 @@ export default function MyGroups() {
             // 내가 만든 모임과 참여 중인 모임을 나눠 보여 준다 (MOA-105)
             const part = list.filter(g => (role === 'OWNER') === (g.role === 'OWNER'));
             return part.length ? <div key={role} className="list mg-section">
-              <h2 className="mg-section-title">{label} <small>{part.length}</small></h2>
+              <h2 className="mg-section-title">{label}</h2>
             {part.map(g => (
               <Card key={g.groupId} className={`mg-group-card${g.status === 'DISSOLVED' ? ' is-dissolved' : ''}`}>
 
@@ -166,6 +166,9 @@ export default function MyGroups() {
                   </span>
                 </div>
 
+                {/* 모임 소개: 모임명 바로 밑, 기본 정보보다 진하게 (MOA-105) */}
+                {g.description && <p className="mg-desc">{g.description}</p>}
+
                 {/* 모임 기본 정보 */}
                 <p className="muted mg-meta">
                   {formatRegionFromServer(g)}
@@ -179,8 +182,7 @@ export default function MyGroups() {
                   {' · '}{g.currentMembers ?? '-'} / {g.maxMembers}명
                 </p>
 
-                {/* 모임 소개 한 줄 + 모임 상세 (펼치기 패널은 위 정보와 겹쳐서 뺌, MOA-105) */}
-                {g.description && <p className="mg-desc">{g.description}</p>}
+                {/* 모임 상세 (펼치기 패널은 위 정보와 겹쳐서 뺌, MOA-105) */}
                 <div className="actions">
                   <button
                     type="button"
