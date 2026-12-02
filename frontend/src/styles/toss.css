@@ -51,6 +51,8 @@
 :root[data-theme] h2{font-size:20px;letter-spacing:-.02em}
 :root[data-theme] h3{font-size:17px;letter-spacing:-.02em}
 :root[data-theme] small,:root[data-theme] .muted{color:var(--t-text4)!important}
+/* hidden 속성을 단 요소는 다른 규칙(display:flex 등)이 있어도 항상 숨긴다 (MOA-105) */
+[hidden]{display:none!important}
 :root[data-theme] a{color:var(--t-blue)}
 :root[data-theme] b,:root[data-theme] strong{font-weight:700}
 :root[data-theme] ::selection{background:var(--t-blue-pale2)}
@@ -1159,7 +1161,8 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .input-unit>input[type=number]{-moz-appearance:textfield!important;appearance:textfield!important;padding-right:64px!important}
 :root[data-theme] .input-unit>input[type=number]::-webkit-inner-spin-button,:root[data-theme] .input-unit>input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none!important;display:none!important;margin:0!important}
 :root[data-theme] .input-unit-text{right:18px}
-:root[data-theme] .input-unit>input{font-size:18px!important;font-weight:700!important;font-variant-numeric:tabular-nums}
+/* 큰 숫자(18px)여도 칸 높이는 다른 입력칸과 같은 50px 로 고정 (위아래 여백 대신 높이로) */
+:root[data-theme] .input-unit>input{box-sizing:border-box;height:50px;min-height:50px;padding-top:0!important;padding-bottom:0!important;font-size:18px!important;font-weight:700!important;font-variant-numeric:tabular-nums}
 /* 단위 없는 숫자 칸(모임 번호 등)은 오른쪽 여백을 보통으로, 단위 있는 칸만 단위 자리를 비운다 */
 :root[data-theme] .input-unit:not(.has-unit)>input[type=number]{padding-right:16px!important}
 /* 계좌 등록 상자: '모임 공개 설정' 위에 여백 (MOA-105) */

@@ -22,13 +22,20 @@ const currentPeriod = () => {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 };
-const periodOptions = (group) => {
-  const now = new Date();
-  return Array.from({ length: Math.max(2, Math.min(group.months || 6, 36)) }, (_, index) => {
-    const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-  });
-};
+/** 'YYYY-MM-DD…' → 'YYYY-MM-DD' (서버 날짜 문자열 앞 10자리) */
+const dayOf = (v) => (v ? String(v).slice(0, 10) : '');
+/** '2026-12' → '2026년 12월분' */
+const periodLabel = (period) => `${String(period).replace('-', '년 ')}월분`;
+/** 회차 → 납입 귀속 월 'YYYY-MM'. 서버 PaymentProofService.validateRoundPayMonth 와 같은 계산 (MOA-105):
+ *  운영 시작 달의 납입일이 시작일보다 앞이면 첫 회차는 다음 달, 아니면 시작 달. 그 뒤 회차마다 한 달씩 */
+function periodOfRound(startedAt, payDay, round) {
+  if (!startedAt || !payDay || !(Number(round) >= 1)) return '';
+  const [y, m, d] = startedAt.split('-').map(Number);
+  const lastDay = new Date(y, m, 0).getDate();
+  const firstOffset = Math.min(Number(payDay), lastDay) < d ? 1 : 0;
+  const date = new Date(y, m - 1 + firstOffset + Number(round) - 1, 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
 
 export default function Evidence() {
   const { run, toast } = useApp();
@@ -45,12 +52,18 @@ export default function Evidence() {
   const [proofsError, setProofsError] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [form, setForm] = useState({ period: currentPeriod(), round: 1, date: todayStr() });
+  // 고른 증빙 파일: { name: 파일 이름, data: data URL } (이름은 화면 표시용, 서버에는 data 만 보낸다)
   const [files, setFiles] = useState([]);
+  const fileInputRef = useRef(null);
   const [redo, setRedo] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [reviewingId, setReviewingId] = useState(null);
   const [attachmentsByProof, setAttachmentsByProof] = useState({});
   const objectUrlsRef = useRef([]);
+  // 증빙 목록 필터: 납입 귀속 월 ('' = 전체, MOA-105)
+  const [periodFilter, setPeriodFilter] = useState('');
+  // 파일을 끌어다 놓는 중인지 (드롭 영역 테두리 강조)
+  const [dragging, setDragging] = useState(false);
 
   const revokeAllObjectUrls = () => {
     objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
@@ -86,6 +99,11 @@ export default function Evidence() {
   );
   const isOwner = selectedGroup?.role === 'OWNER';   // 승인·보완 요청은 모임장만 (서버도 403으로 막음)
   const isActiveGroup = selectedGroup?.status === 'ACTIVE';
+  // 실제 납입일은 모집이 끝난(운영 시작) 날부터 오늘까지만 고를 수 있다 (MOA-105).
+  // 시작일은 내 계모임 목록 응답의 startedAt (모집 중이면 없음 → 오늘 이후만 막음)
+  const minPayDate = dayOf(selectedGroup?.startedAt);
+  // 이번 증빙의 귀속 월: 회차로 정해진다 (재제출이면 원래 귀속 월)
+  const roundPeriod = redo ? redo.period : periodOfRound(minPayDate, selectedGroup?.payDay, form.round);
   const amountInManwon = Number(selectedGroup?.amount || 0) / 10000;
 
   useEffect(() => {
@@ -228,11 +246,12 @@ export default function Evidence() {
     setForm({ period: currentPeriod(), round: 1, date: todayStr() });
     setFiles([]);
     setRedo(null);
+    setPeriodFilter('');
   };
 
-  const pickFiles = async (event) => {
-    const selected = [...event.target.files];
-    event.target.value = '';
+  /** 파일 추가 (파일 선택 버튼 · 끌어다 놓기 공통) */
+  const addFiles = async (fileList) => {
+    const selected = [...(fileList || [])];
     if (!selected.length) return;
     if (selected.length + files.length > 5) {
       toast('증빙은 최대 5개까지 선택할 수 있어요.');
@@ -250,14 +269,27 @@ export default function Evidence() {
         reader.onerror = () => reject(new Error('증빙 파일을 읽지 못했습니다.'));
         reader.readAsDataURL(file);
       })));
-      if (data.some((item) => files.includes(item)) || new Set(data).size !== data.length) {
+      if (data.some((item) => files.some((f) => f.data === item)) || new Set(data).size !== data.length) {
         toast('동일한 증빙 파일은 중복으로 추가할 수 없습니다.');
         return;
       }
-      setFiles((current) => [...current, ...data]);
+      setFiles((current) => [...current, ...data.map((d, i) => ({ name: selected[i].name, data: d }))]);
     } catch (error) {
       toast(error.message);
     }
+  };
+  const pickFiles = (event) => {
+    const list = event.target.files;
+    void addFiles(list).finally(() => { event.target.value = ''; });
+  };
+  // 끌어다 놓기: dragover 에서 preventDefault 를 해야 drop 이 동작하고,
+  // drop 에서도 preventDefault 를 해야 브라우저가 파일을 새 탭으로 열지 않는다
+  const onDragOver = (event) => { event.preventDefault(); if (!dragging) setDragging(true); };
+  const onDragLeave = (event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); };
+  const onDrop = (event) => {
+    event.preventDefault();
+    setDragging(false);
+    void addFiles(event.dataTransfer.files);
   };
 
   const submitProof = async (event) => {
@@ -267,8 +299,9 @@ export default function Evidence() {
     try {
       const result = await run(
         () => redo
-          ? proofs.resubmitProofOnServer(selectedGroup.groupId, redo.id, form.date, files)
-          : proofs.registerProofOnServer(selectedGroup.groupId, selectedGroup, form, files),
+          ? proofs.resubmitProofOnServer(selectedGroup.groupId, redo.id, form.date, files.map((f) => f.data))
+          // 귀속 월은 따로 고르지 않고 회차로 계산해 보낸다 (서버 검사와 같은 식). 시작일을 모르면 납입일의 달
+          : proofs.registerProofOnServer(selectedGroup.groupId, selectedGroup, { ...form, period: roundPeriod || form.date.slice(0, 7) }, files.map((f) => f.data)),
         redo ? '보완 증빙을 재제출했어요.' : '증빙이 등록됐어요.'
       );
       if (result.ok) {
@@ -307,22 +340,21 @@ export default function Evidence() {
                   귀속 월·회차·약정액은 변경할 수 없습니다.
                 </p>}
                 <div className="form-grid">
-                  <Field label={redo ? '납입 귀속 월 (변경 불가)' : '납입 귀속 월'}>
-                    <SelectBox
-                      value={redo ? redo.period : form.period}
-                      disabled={!!redo}
-                      onChange={(event) => setForm((current) => ({ ...current, period: event.target.value }))}
-                    >
-                      {(redo ? [redo.period] : periodOptions(selectedGroup)).map((period) => (
-                        <option key={period} value={period}>{period.replace('-', '년 ')}월분</option>
-                      ))}
-                    </SelectBox>
-                  </Field>
+                  {/* 실제 납입일 (귀속 월 자리로 옮김). 모집 마감(운영 시작) 전 날짜와 미래 날짜는 고를 수 없다 (MOA-105) */}
+                  <DatePicker
+                    label="실제 납입일"
+                    name="date"
+                    value={form.date}
+                    min={minPayDate || undefined}
+                    max={todayStr()}
+                    onChange={(date) => setForm((current) => ({ ...current, date }))}
+                  />
                   <Input
                     label={redo ? '납입 회차 (변경 불가)' : '납입 회차'}
                     name="round"
                     type="number"
                     unit="회차"
+                    hint={roundPeriod ? `${periodLabel(roundPeriod)} 납입이에요` : undefined}
                     min={1}
                     max={selectedGroup.months || 36}
                     required
@@ -333,33 +365,42 @@ export default function Evidence() {
                   <Field label="약정 납입액 (변경 불가)">
                     <div className="control">{won(amountInManwon)}</div>
                   </Field>
-                  {/* 브라우저 기본 달력 대신 앱 디자인 달력 (MOA-105) */}
-                  <DatePicker
-                    label="실제 납입일"
-                    name="date"
-                    value={form.date}
-                    onChange={(date) => setForm((current) => ({ ...current, date }))}
-                  />
                   <Field label="거래 증빙 파일 (JPG/PNG/WebP/PDF · 최대 5개 · 파일당 1MB)">
-                    <input
-                      type="file"
-                      multiple
-                      accept="image/png,image/jpeg,image/webp,application/pdf,.pdf"
-                      onChange={pickFiles}
-                    />
+                    {/* 파일 선택 + 끌어다 놓기 영역 (MOA-105) */}
+                    <div
+                      className={`proof-drop${dragging ? ' dragging' : ''}`}
+                      onDragOver={onDragOver}
+                      onDragLeave={onDragLeave}
+                      onDrop={onDrop}
+                    >
+                      {/* 브라우저 기본 파일 칸은 '선택된 파일 없음' 글자를 지울 수 없어 숨기고, 버튼으로 연다 */}
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        hidden
+                        accept="image/png,image/jpeg,image/webp,application/pdf,.pdf"
+                        onChange={pickFiles}
+                      />
+                      <button type="button" className="btn small soft" onClick={() => fileInputRef.current?.click()}>파일 선택</button>
+                      {/* 평소엔 버튼만, 끌고 있을 때만 안내 */}
+                      {dragging && <span className="proof-drop-hint">여기에 놓으면 추가돼요</span>}
+                    </div>
                   </Field>
                   <Field label="선택한 증빙">
-                    <div className="info mini">
+                    <div className="info mini proof-selected">
                       {files.length ? <div className="proof-multi-preview">
                         {files.map((file, index) => (
-                          <div className="proof-preview-item" key={`${index}-${file.slice(-12)}`}>
-                            <small>증빙 {index + 1}</small>{' '}
+                          <div className="proof-preview-item" key={`${index}-${file.data.slice(-12)}`}>
+                            {/* 상자 오른쪽 위 X = 이 파일 빼기 (사진 크기와 상관없이 같은 자리, MOA-105) */}
                             <button
                               type="button"
-                              className="btn small soft"
+                              className="proof-remove"
+                              aria-label={`${file.name} 빼기`}
                               onClick={() => setFiles((current) => current.filter((_, fileIndex) => fileIndex !== index))}
-                            >삭제</button>
-                            <ProofAttachment data={file} />
+                            >×</button>
+                            <small className="proof-file-name" title={file.name}>{file.name}</small>
+                            <ProofAttachment data={file.data} />
                           </div>
                         ))}
                       </div> : '증빙 파일을 선택해 주세요.'}
@@ -400,8 +441,25 @@ export default function Evidence() {
                 </p>
                   : items.length === 0 ? <Empty>이 모임에 등록된 납입 증빙이 없습니다.</Empty>
                     : <div className="section">
-                      <h2>증빙 목록 · {selectedGroup?.title}</h2>
-                      {items.map((proof) => {
+                      {/* 증빙 목록 + 납입 귀속 월 필터 (낸 달만 골라 보기, MOA-105) */}
+                      <div className="item-head proof-list-head">
+                        <h2>증빙 목록 · {selectedGroup?.title}</h2>
+                        <div className="proof-period-filter">
+                          <SelectBox
+                            value={periodFilter}
+                            aria-label="납입 귀속 월로 거르기"
+                            onChange={(event) => setPeriodFilter(event.target.value)}
+                          >
+                            <option value="">전체 기간</option>
+                            {[...new Set(items.map((proof) => proof.period).filter(Boolean))].sort().reverse().map((period) => (
+                              <option key={period} value={period}>{periodLabel(period)}</option>
+                            ))}
+                          </SelectBox>
+                        </div>
+                      </div>
+                      {items.filter((proof) => !periodFilter || proof.period === periodFilter).length === 0 &&
+                        <Empty>{periodLabel(periodFilter)} 증빙이 없어요.</Empty>}
+                      {items.filter((proof) => !periodFilter || proof.period === periodFilter).map((proof) => {
                         const att = attachmentsByProof[proof.id];
                         return (
                         <div className="list-item" key={proof.id}>
