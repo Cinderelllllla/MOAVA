@@ -849,13 +849,14 @@ function DissolveTab({ groupId, isOwner, dissolution, onChanged }) {
 /* F31 운영 규칙 카드 (모임 상세 화면에서 쓴다, MOA-105) — 모든 회원: 최신 규칙 + 채팅으로 이동 / 모임장: 화면 안 수정 폼
    규칙은 JSX 텍스트로만 그린다(React 기본 이스케이프). dangerouslySetInnerHTML 금지. */
 export function GroupRulesCard({ groupId }) {
-  const nav = useNavigate();
   const { toast } = useApp();
   const [state, setState] = useState({ status: 'loading', data: null, error: '' });
   const [form, setForm] = useState({ rulesTitle: '', rulesBody: '' });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  // 수정 칸은 '규칙 수정하기'를 눌러야 펼친다 (MOA-105)
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -893,6 +894,7 @@ export function GroupRulesCard({ groupId }) {
       setState({ status: 'ready', data: saved, error: '' });
       setForm({ rulesTitle: saved?.rulesTitle || '', rulesBody: saved?.rulesBody || '' });
       toast('운영 규칙을 저장했어요. 모임 회원에게 알림과 채팅 안내가 전송돼요.');
+      setEditing(false);
     } catch (err) {
       setSaveError(err?.message || '운영 규칙을 저장하지 못했어요.');
     } finally {
@@ -916,13 +918,16 @@ export function GroupRulesCard({ groupId }) {
               {rules.rulesBody || '등록된 규칙 내용이 없어요.'}
             </p>
           </div>
-          <div className="actions" style={{ marginTop: 12 }}>
-            <button type="button" className="btn soft" onClick={() => nav(`/chat?groupId=${groupId}`)}>채팅으로 이동</button>
-          </div>
+          {/* '채팅으로 이동'은 위쪽 탭 줄에 채팅이 있어 뺐다 (MOA-105) */}
+          {canEdit && !editing && (
+            <div className="actions" style={{ marginTop: 12 }}>
+              <button type="button" className="btn primary" onClick={() => setEditing(true)}>규칙 수정하기</button>
+            </div>
+          )}
 
-          {canEdit ? (
+          {canEdit ? (editing && (
             <form onSubmit={save} style={{ marginTop: 20 }}>
-              <h3>규칙 수정 (모임장)</h3>
+              <h3>규칙 수정</h3>
               <p className="muted mini">저장하면 모임 회원에게 알림이 가고, 채팅방에 변경 안내가 남아요. 수정 이력은 모임 운영 기록에 남아요.</p>
               {/* 계모임 만들기와 같은 길이 제한 칸: 글자 수 표시 · 한도 넘으면 입력 안 됨 · 내용 칸은 높이 자동 (MOA-105) */}
               <LimitedInput
@@ -947,16 +952,16 @@ export function GroupRulesCard({ groupId }) {
                 <button type="submit" className="btn primary" disabled={saving || empty || titleTooLong || unchanged}>
                   {saving ? '저장 중…' : '규칙 저장'}
                 </button>
-                {!saving && !unchanged && (
-                  <button type="button" className="btn soft" onClick={() => {
-                    setForm({ rulesTitle: rules.rulesTitle || '', rulesBody: rules.rulesBody || '' });
-                    setSaveError('');
-                  }}>되돌리기</button>
-                )}
+                {/* 취소: 고친 내용을 버리고 수정 칸을 닫는다 */}
+                <button type="button" className="btn soft" disabled={saving} onClick={() => {
+                  setForm({ rulesTitle: rules.rulesTitle || '', rulesBody: rules.rulesBody || '' });
+                  setSaveError('');
+                  setEditing(false);
+                }}>취소</button>
               </div>
               {empty && <p className="muted mini">제목과 내용을 모두 입력해야 저장할 수 있어요.</p>}
             </form>
-          ) : rules.leader && dissolved ? (
+          )) : rules.leader && dissolved ? (
               <p className="muted mini" style={{ marginTop: 12 }}>해산 진행 중이거나 해산된 모임이라 규칙을 수정할 수 없어요.</p>
           ) : (
               <p className="muted mini" style={{ marginTop: 12 }}>운영 규칙은 모임장만 수정할 수 있어요.</p>
