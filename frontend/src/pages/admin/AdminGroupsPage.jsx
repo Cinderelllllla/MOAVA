@@ -304,7 +304,6 @@ export default function AdminGroupsPage() {
               </p>
               <p className="muted mini">
                 월 납입액: {formatKrw(detail.amount)} · 기간: {detail.months}개월 · 매월 {detail.payDay}일 ·
-                가정 이율: {detail.assumedRate ?? 0}% ·
                 수령 순서: {detail.orderConfirmed ? '확정' : '미확정'} ·
                 미납 정책: {OVERDUE_POLICY_LABEL[detail.overduePolicy] || detail.overduePolicy}
               </p>

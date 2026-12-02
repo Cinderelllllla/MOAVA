@@ -30,7 +30,7 @@ export default function GroupNew() {
       payDay: 5,
       max: 6,
       months: 6,
-      rate: 3,
+      rate: 0,   // 가정 이율은 화면에서 없앴다(MOA-105). 서버가 값을 요구해서 0 을 보낸다
       rulesTitle: '우리 모임 운영 규칙',
       description: '',
       rules: '',
@@ -112,10 +112,9 @@ export default function GroupNew() {
           <Input label="월 납입액 (만 원 · 최소 1만 원)" name="amount" type="number" min={1} step={1} required value={f.amount} onChange={on('amount')} />
           <Input label="매월 납입일 (1~28일)" name="payDay" type="number" min={1} max={28} required value={f.payDay} onChange={on('payDay')} />
         </div>
-        <div className="form-grid group-create-grid-three">
+        <div className="form-grid group-create-grid-two group-create-gap">
           <Input label="최대 인원 (2~30명)" name="max" type="number" min={2} max={30} required value={f.max} onChange={on('max')} />
           <Input label="운영 기간 (개월)" name="months" type="number" min={2} max={36} required value={f.months} onChange={on('months')} />
-          <Input label="가정 연이율 (%) · 시뮬레이터용" name="rate" type="number" min={0} max={20} step={0.5} value={f.rate} onChange={on('rate')} />
         </div>
       </section>
 

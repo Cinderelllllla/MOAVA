@@ -81,7 +81,6 @@ export function noRecommendReason(a) {
     : `매달 남는 돈 ${Number(a.free).toLocaleString('ko-KR')}만 원에 안전계수를 적용하면 최소 납입 단위(${unit}만 원)보다 적어요.`;
 }
 
-export const payoutShift = (amount, n, r, rate) => (r - (n + 1) / 2) * amount * n * (rate / 100) / n;
 
 /** F14 시중 정기적금 세전 단리 만기 예상액 계산 (단위: 만 원) */
 export function savingMaturity(amountManwon, months, annualRatePercent) {

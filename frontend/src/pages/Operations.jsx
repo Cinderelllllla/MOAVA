@@ -106,13 +106,13 @@ function ServerOperations() {
           */}
           <div key={`operations-${selectedId}`}>
 
-            {/* 1. 모임 정보: 핵심 숫자 4칸 + 공개·이율 한 줄 + 소개 (MOA-105) */}
+            {/* 1. 모임 정보: 핵심 숫자 4칸 + 공개 여부 한 줄 + 소개 (MOA-105, 가정 이율은 표시 안 함) */}
             <div className="fin-stats ops-facts">
               {[['월 납입액', wonFromKrw(g.amount)], ['납입일', `매월 ${g.payDay}일`], ['참여 인원', `${g.currentMembers ?? '-'} / ${g.maxMembers}명`], ['운영 기간', `${g.months}개월`]].map(([label, value]) =>
                 <div key={label} className="fin-stat"><small>{label}</small><b>{value}</b></div>)}
             </div>
             <p className="ops-meta">
-              {g.visibility === 'PRIVATE' ? '비공개 모임' : '공개 모임'} · 가정 이율 연 {g.assumedRate ?? '-'}%
+              {g.visibility === 'PRIVATE' ? '비공개 모임' : '공개 모임'}
               {g.description && <><span className="ops-meta-sep" aria-hidden="true">|</span>{g.description}</>}
             </p>
 

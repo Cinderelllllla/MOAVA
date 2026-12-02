@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
 import { finance, groups, joined, leader } from '../api';
-import { won, krw, signed } from '../common/format';
+import { won, krw } from '../common/format';
 import { Empty } from './ui';
 import Icon from './Icon';
 
@@ -54,7 +54,7 @@ function groupParticipation(g) {
   return { isJoined: joined(g), isLeader: leader(g) };
 }
 
-function groupMemberCounts(g) {
+export function groupMemberCounts(g) {
   const current = Number.isFinite(Number(g?.currentMembers))
     ? Number(g.currentMembers)
     : (g?.members?.length ?? 0);
@@ -107,7 +107,6 @@ export function GroupInfo({ g, onSim }) {
     ['납입일', `매월 ${g.payDay}일`],
     ['운영 기간', `${g.months}개월`],
     ['참여 인원', `${current} / ${max}명`],
-    ['가정 이율', `연 ${Number(g.rate || 0)}%`],
     ...(g.healthScore != null ? [['모임 건강도', `${g.healthScore}점`]] : []),
   ];
   return <div className="group-info-full"><span className={`pill ${isJoined ? 'mine' : ''}`}>{isJoined ? (isLeader ? '내 모임 · 모임장' : '참여 중 · ' + g.status) : g.status}</span><h2>{g.title}</h2><p>{g.description || '모임 소개가 등록되지 않았습니다.'}</p>
@@ -119,16 +118,31 @@ export function GroupInfo({ g, onSim }) {
     }<button type="button" className="btn soft" onClick={() => onSim(g)}>시뮬레이션</button></div></div>;
 }
 
+/** 시뮬레이션 결과 카드: 받는 돈(크게) + 달력 줄(1~n번째 달, 받는 달 강조) + 풀어 쓴 한 문장 */
+export function SimResult({ amount, members, round, total }) {
+  return <div className="sim-result">
+    <small className="sim-result-label">{round}번째 달에 받는 돈</small>
+    <strong className="sim-result-value">{krw(total)}</strong>
+    <ol className="sim-timeline" aria-label={`${members}개월 중 ${round}번째 달에 받아요`}>
+      {Array.from({ length: members }, (_, i) => i + 1).map(m => (
+        <li key={m} className={m === round ? 'get' : m < round ? 'before' : ''}>
+          <span>{m}</span>{m === round && <em>받는 달</em>}
+        </li>
+      ))}
+    </ol>
+    <p className="sim-result-desc">매달 {krw(amount)}씩 {members}번 내고, {round}번째 달에 {krw(total)}을 받아요.</p>
+  </div>;
+}
+
 export function InlineSimulator({ g, onClose }) {
-  const [v, setV] = useState({ amount: g.amount, members: g.max, round: Math.max(1, Math.min(g.max, Math.ceil(g.max / 2))), rate: g.rate });
+  // 가정 이율·보정액은 MOA-105 에서 뺐다: 몇 회차에 얼마 받고, 그때까지 얼마 냈는지만
+  const [v, setV] = useState({ amount: g.amount, members: g.max, round: Math.max(1, Math.min(g.max, Math.ceil(g.max / 2))) });
   const [saving, setSaving] = useState(null);
-  const a = Number(v.amount), n = Number(v.members), r = Number(v.round), rate = Number(v.rate);
-  const hasRate = String(v.rate ?? '').trim() !== '';
+  const a = Number(v.amount), n = Number(v.members), r = Number(v.round);
   const valid =
     Number.isInteger(a) && a >= 1 &&
     Number.isInteger(n) && n >= 2 && n <= 30 &&
-    Number.isInteger(r) && r >= 1 && r <= n &&
-    hasRate && Number.isFinite(rate) && rate >= 0 && rate <= 20;
+    Number.isInteger(r) && r >= 1 && r <= n;
 
   useEffect(() => {
     if (!Number.isInteger(n) || n < 2 || n > 30) {
@@ -142,22 +156,23 @@ export function InlineSimulator({ g, onClose }) {
     return () => { alive = false; };
   }, [n]);
 
-  const total = a * n, shift = finance.payoutShift(a, n, r, rate);
+  const total = a * n;
   const bankTop = saving?.available && saving.topMaxRate != null
     ? finance.savingMaturity(a, n, saving.topMaxRate)
     : null;
   const F = (label, key, props) => <div className="field"><label>{label}</label><input type="number" value={v[key]} onChange={e => setV({ ...v, [key]: e.target.value })} {...props} /></div>;
   return <div className="inline-sim"><p className="muted mini">{g.title} · 추천 단계와 금융 정보는 그대로 유지돼요.</p>
-    <div className="inline-sim-fields">{F('월 납입액 (만 원)', 'amount', { min: 5, step: 5 })}{F('참여 인원', 'members', { min: 2, max: 30 })}{F('수령 회차', 'round', { min: 1, max: n })}{F('가정 연이율 (%)', 'rate', { min: 0, max: 20, step: 0.5 })}</div>
+    <div className="inline-sim-fields">{F('월 납입액 (만 원)', 'amount', { min: 1, step: 1 })}{F('참여 인원', 'members', { min: 2, max: 30 })}{F('수령 회차', 'round', { min: 1, max: n })}</div>
     {valid ? <>
-      <div className="quick-results"><div><small>기본 수령액</small><strong>{krw(total)}</strong></div><div><small>{shift < 0 ? '차감액' : '가산액'}</small><strong>{signed(shift, krw)}</strong></div><div className="quick-total"><small>가정 수령액 · {r}회차</small><strong>{krw(total + shift)}</strong></div></div>
+      {/* 결과 (MOA-105): 숫자 칸 세 개 대신 '언제 얼마 받는지' 한 줄 + 달력 줄 (몇 번째 달에 받는지 그림으로) */}
+      <SimResult amount={a} members={n} round={r} total={total} />
       {bankTop && (
         <p className="info mini" style={{ marginTop: 10 }}>
           시중 {saving.matchedTermMonths ?? n}개월 적금 비교: 평균 기본 <b>{saving.avgBasicRate?.toFixed(2)}%</b> · 최고 우대 <b>{saving.topMaxRate?.toFixed(2)}%</b> (동일 납입 만기 예상 <b>{krw(bankTop.maturity)}</b>, 세전)
         </p>
       )}
-    </> : <p className="warning mini">월 납입액은 1만 원 단위(최소 1만 원), 인원 2~30명, 회차는 인원 이내, 이율 0~20%로 입력하세요.</p>}
-    <p className="muted mini">수령 순서에 따른 가상 보정 계산이며 실제 이자나 지급액이 아닙니다.</p><div className="actions"><button type="button" className="btn soft" onClick={onClose}>← 모임 상세로 돌아가기</button></div></div>;
+    </> : <p className="warning mini">월 납입액은 1만 원 단위(최소 1만 원), 인원 2~30명, 회차는 인원 이내로 입력하세요.</p>}
+    <p className="muted mini">단순 계산 결과이며 실제 지급액이 아닙니다.</p><div className="actions"><button type="button" className="btn soft" onClick={onClose}>← 모임 상세로 돌아가기</button></div></div>;
 }
 
 const manwon1 = v => `${Math.round(v * 10) / 10}만 원`;   // 소수 첫째 자리까지 (예: 47.3만 원)
