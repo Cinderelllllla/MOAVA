@@ -63,13 +63,14 @@ public final class GroupCreateValidator {
             );
         }
 
-        // 5. 월 납입액 (NUMBER(12), 5만 원 단위)
+        // 5. 월 납입액 (NUMBER(12), 최소 1만 원 · 1만 원 단위 — MOA-105 에서 5만 원 → 1만 원)
+        //    맞춤 추천의 희망 납입액·추천액(RiskPolicy.ROUND_UNIT)과 같은 단위
         if (request.amount() == null
-                || request.amount() < 50000
+                || request.amount() < 10000
                 || request.amount() > 999999999999L
-                || request.amount() % 50000 != 0) {
+                || request.amount() % 10000 != 0) {
             throw new IllegalArgumentException(
-                    "월 납입액은 5만 원 단위로 입력해 주세요."
+                    "월 납입액은 1만 원 이상, 1만 원 단위로 입력해 주세요."
             );
         }
 

@@ -32,8 +32,9 @@ RISK_LEVELS: tuple[RiskLevel, ...] = (
     RiskLevel("RISK", "위험", DANGER_FROM, _f("MOAVA_FACTOR_DANGER", 0.2)),
 )
 
-# 추천 납입액 절사 단위(원). 기획서 예시: 52만 x 0.5 = 26만 -> 25만, 52만 x 0.35 = 18.2만 -> 15만
-ROUND_UNIT = int(os.getenv("MOAVA_ROUND_UNIT", 50_000))
+# 추천 납입액 절사 단위(원). 계모임 월 납입액 단위와 같은 1만 원 (MOA-105 에서 5만 원 -> 1만 원)
+# 예시: 52만 x 0.5 = 26만 -> 26만, 52만 x 0.35 = 18.2만 -> 18만
+ROUND_UNIT = int(os.getenv("MOAVA_ROUND_UNIT", 10_000))
 if ROUND_UNIT <= 0:
     raise ValueError("MOAVA_ROUND_UNIT 은 1 이상이어야 합니다.")
 

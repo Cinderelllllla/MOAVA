@@ -12,5 +12,5 @@ export const RISK = {
 /** 추천 납입액 상한: 월수입의 12% */
 export const INCOME_CAP_RATIO = 0.12;
 
-/** 납입액 단위: 5만 원 (추천액은 이 단위로 내림) */
-export const AMOUNT_UNIT_MANWON = 5;
+/** 납입액 단위: 1만 원 (계모임 월 납입액 최소·단위, 추천액도 이 단위로 내림. MOA-105 에서 5만 원 → 1만 원) */
+export const AMOUNT_UNIT_MANWON = 1;

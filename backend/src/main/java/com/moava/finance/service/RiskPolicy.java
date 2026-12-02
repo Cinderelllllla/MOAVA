@@ -14,8 +14,8 @@ public final class RiskPolicy {
     private RiskPolicy() {
     }
 
-    /** 추천액 절사 단위(원) */
-    public static final long ROUND_UNIT = 50_000L;
+    /** 추천액 절사 단위(원). 계모임 월 납입액 단위와 같은 1만 원 (MOA-105 에서 5만 원 → 1만 원) */
+    public static final long ROUND_UNIT = 10_000L;
     /** 추천액 상한: 월수입 대비 비율 */
     public static final BigDecimal INCOME_CAP_RATIO = new BigDecimal("0.12");
 
@@ -53,7 +53,7 @@ public final class RiskPolicy {
 
     /**
      * 가용액 = 월수입 − 월지출 − 저축 − 비상예비금.
-     * 추천액 = min(가용액 × 안전계수, 월수입 × 12%) 를 5만 원 단위로 내림. 가용액이 0 이하면 0.
+     * 추천액 = min(가용액 × 안전계수, 월수입 × 12%) 를 1만 원 단위로 내림. 가용액이 0 이하면 0.
      */
     public static Recommendation recommend(long income, long expense, long saving, long reserve, BigDecimal safetyK) {
         long available = income - expense - saving - reserve;

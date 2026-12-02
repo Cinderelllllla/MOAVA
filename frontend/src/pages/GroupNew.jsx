@@ -1,4 +1,4 @@
-/* S09 계모임 만들기 — /groups/new · F15 F19 (납입일 필수 · 5만 원 단위 · 2~30명 · 모임 계좌 필수) */
+/* S09 계모임 만들기 — /groups/new · F15 F19 (납입일 필수 · 1만 원 단위(최소 1만 원) · 2~30명 · 모임 계좌 필수) */
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
@@ -109,7 +109,7 @@ export default function GroupNew() {
       <section className="group-create-section" aria-labelledby="group-payment-info-heading">
         <h2 id="group-payment-info-heading">2. 납입 및 운영 조건</h2>
         <div className="form-grid group-create-grid-two">
-          <Input label="월 납입액 (만 원 · 5만 원 단위)" name="amount" type="number" min={5} step={5} required value={f.amount} onChange={on('amount')} />
+          <Input label="월 납입액 (만 원 · 최소 1만 원)" name="amount" type="number" min={1} step={1} required value={f.amount} onChange={on('amount')} />
           <Input label="매월 납입일 (1~28일)" name="payDay" type="number" min={1} max={28} required value={f.payDay} onChange={on('payDay')} />
         </div>
         <div className="form-grid group-create-grid-three">

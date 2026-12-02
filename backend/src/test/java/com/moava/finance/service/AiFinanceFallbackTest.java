@@ -64,7 +64,7 @@ class AiFinanceFallbackTest {
         assertEquals("위험", risk(res).get("risk_label"));
         assertEquals(0.2, risk(res).get("safety_factor"));
         assertEquals(1_100_000L, res.get("available_amount"));
-        assertEquals(200_000L, res.get("recommended_amount"));   // 110만 × 0.2 = 22만 → 20만
+        assertEquals(220_000L, res.get("recommended_amount"));   // 110만 × 0.2 = 22만 → 1만 원 단위 내림 22만
         assertEquals(false, res.get("capped"));
         verify(mapper).insertRiskScoreCopyOfLatest(7L);
         verify(mapper, never()).insertRiskScore(anyLong(), any(), any(), any(), any());
@@ -82,10 +82,10 @@ class AiFinanceFallbackTest {
         assertEquals("CAUTION", risk(res).get("risk_level"));
         assertEquals("주의", risk(res).get("risk_label"));
         assertEquals(0.35, risk(res).get("safety_factor"));
-        // 110만 × 0.35 = 38.5만 > 월수입 12% 24만 → 상한 24만 → 20만
-        assertEquals(200_000L, res.get("recommended_amount"));
+        // 110만 × 0.35 = 38.5만 > 월수입 12% 24만 → 상한 24만 → 1만 원 단위 내림 24만
+        assertEquals(240_000L, res.get("recommended_amount"));
         assertEquals(true, res.get("capped"));
-        assertEquals(50_000L, res.get("round_unit"));
+        assertEquals(10_000L, res.get("round_unit"));
         assertEquals(0.12, res.get("income_cap_ratio"));
         verify(mapper, never()).insertRiskScoreCopyOfLatest(anyLong());
         verify(mapper, never()).insertRiskScore(anyLong(), any(), any(), any(), any());
@@ -159,7 +159,7 @@ class AiFinanceFallbackTest {
         Map<String, Object> res = service.contribution(7L, req());
 
         assertEquals("PREVIOUS", res.get("fallback_source"));
-        assertEquals(200_000L, res.get("recommended_amount"));
+        assertEquals(240_000L, res.get("recommended_amount"));   // 상한 24만 → 24만
     }
 
     // ---- 공용 계산식 RiskPolicy.recommend ----
@@ -180,18 +180,18 @@ class AiFinanceFallbackTest {
     void 상한_12퍼센트가_적용되면_capped_true() {
         RiskPolicy.Recommendation r = RiskPolicy.recommend(2_000_000L, 300_000L, 300_000L, 300_000L, new BigDecimal("0.5"));
         assertTrue(r.capped());
-        assertEquals(200_000L, r.recommended());   // 상한 24만 → 20만
+        assertEquals(240_000L, r.recommended());   // 상한 24만 → 1만 원 단위 내림 24만
     }
 
     @Test
-    void 추천액은_항상_5만원의_배수() {
+    void 추천액은_항상_1만원의_배수() {
         long[] incomes = {1_230_000L, 2_870_000L, 3_200_000L, 5_550_000L, 9_999_999L};
         String[] ks = {"0.5", "0.35", "0.2"};
         for (long income : incomes) {
             for (String k : ks) {
                 for (long expense = 0; expense < income; expense += 370_000L) {
                     long rec = RiskPolicy.recommend(income, expense, 110_000L, 90_000L, new BigDecimal(k)).recommended();
-                    assertEquals(0L, rec % 50_000L, () -> "income=" + income + " k=" + k);
+                    assertEquals(0L, rec % RiskPolicy.ROUND_UNIT, () -> "income=" + income + " k=" + k);
                     assertTrue(rec >= 0);
                 }
             }

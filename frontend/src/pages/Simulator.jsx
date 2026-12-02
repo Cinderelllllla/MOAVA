@@ -1,4 +1,4 @@
-/* S07 계모임 시뮬레이터 — /simulator · F14 (5만 원 단위 · 2~30명 · 원 단위 결과 · 시중 적금 금리 비교) */
+/* S07 계모임 시뮬레이터 — /simulator · F14 (1만 원 단위 · 2~30명 · 원 단위 결과 · 시중 적금 금리 비교) */
 import { useEffect, useState } from 'react';
 import { useApp } from '../common/store';
 import { finance } from '../api';
@@ -16,7 +16,7 @@ export default function Simulator() {
   const a = Number(s.amount), m = Number(s.members), r = Number(s.round), rate = Number(s.rate);
   const hasRate = String(s.rate ?? '').trim() !== '';
   const valid =
-    Number.isInteger(a) && a >= 5 && a % 5 === 0 &&
+    Number.isInteger(a) && a >= 1 &&
     Number.isInteger(m) && m >= 2 && m <= 30 &&
     Number.isInteger(r) && r >= 1 && r <= m &&
     hasRate && Number.isFinite(rate) && rate >= 0 && rate <= 20;
@@ -78,7 +78,7 @@ export default function Simulator() {
       <PageHead
         kicker="PAYOUT SIMULATOR"
         title="계모임 시뮬레이터"
-        sub="월 납입액은 5만 원 단위, 결과는 원 단위로 표시하며 시중 적금 금리와도 비교할 수 있어요."
+        sub="월 납입액은 1만 원 단위, 결과는 원 단위로 표시하며 시중 적금 금리와도 비교할 수 있어요."
       />
       <Card>
         <div className="form-grid">
@@ -90,7 +90,7 @@ export default function Simulator() {
         <p className="muted mini">
           {valid
             ? '가정 계산 결과이며 실제 지급액이나 은행 이자가 아닙니다.'
-            : '월 납입액은 5만 원 단위, 인원 2~30명, 회차는 인원 이내, 이율 0~20%로 입력하세요.'}
+            : '월 납입액은 1만 원 단위(최소 1만 원), 인원 2~30명, 회차는 인원 이내, 이율 0~20%로 입력하세요.'}
         </p>
         {valid && (
           <>

@@ -179,13 +179,13 @@ class AiFinanceControllerTest {
         when(ml.contribution(anyMap())).thenThrow(new FinanceException(HttpStatus.SERVICE_UNAVAILABLE,
                 "ML_UNAVAILABLE", "분석 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요."));
 
-        // 3,200,000 − 2,080,000 − 350,000 − 250,000 = 520,000 × 0.35 = 182,000 → 150,000 (기록 없음 → 기본 '주의')
+        // 3,200,000 − 2,080,000 − 350,000 − 250,000 = 520,000 × 0.35 = 182,000 → 1만 원 단위 내림 180,000 (기록 없음 → 기본 '주의')
         mvc.perform(post("/api/v1/finance/ai/contribution").principal(member(7))
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.fallback").value(true))
                 .andExpect(jsonPath("$.data.fallback_source").value("DEFAULT"))
-                .andExpect(jsonPath("$.data.recommended_amount").value(150000))
+                .andExpect(jsonPath("$.data.recommended_amount").value(180000))
                 .andExpect(jsonPath("$.data.risk.risk_level").value("CAUTION"))
                 .andExpect(jsonPath("$.data.risk.default_probability").doesNotExist())
                 .andExpect(jsonPath("$.data.risk.factors").doesNotExist());   // 대체값은 요인을 알 수 없음
@@ -259,7 +259,7 @@ class AiFinanceControllerTest {
 
         mvc.perform(get("/api/v1/finance/ai/policy").principal(member(7)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.round_unit").value(50000))
+                .andExpect(jsonPath("$.data.round_unit").value(10000))   // 로컬 상수 RiskPolicy.ROUND_UNIT (1만 원)
                 .andExpect(jsonPath("$.data.income_cap_ratio").value(0.12))
                 .andExpect(jsonPath("$.data.risk_levels[0].code").value("STABLE"))
                 .andExpect(jsonPath("$.data.risk_levels[2].code").value("RISK"))

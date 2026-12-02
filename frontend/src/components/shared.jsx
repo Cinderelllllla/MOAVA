@@ -125,7 +125,7 @@ export function InlineSimulator({ g, onClose }) {
   const a = Number(v.amount), n = Number(v.members), r = Number(v.round), rate = Number(v.rate);
   const hasRate = String(v.rate ?? '').trim() !== '';
   const valid =
-    Number.isInteger(a) && a >= 5 && a % 5 === 0 &&
+    Number.isInteger(a) && a >= 1 &&
     Number.isInteger(n) && n >= 2 && n <= 30 &&
     Number.isInteger(r) && r >= 1 && r <= n &&
     hasRate && Number.isFinite(rate) && rate >= 0 && rate <= 20;
@@ -156,7 +156,7 @@ export function InlineSimulator({ g, onClose }) {
           시중 {saving.matchedTermMonths ?? n}개월 적금 비교: 평균 기본 <b>{saving.avgBasicRate?.toFixed(2)}%</b> · 최고 우대 <b>{saving.topMaxRate?.toFixed(2)}%</b> (동일 납입 만기 예상 <b>{krw(bankTop.maturity)}</b>, 세전)
         </p>
       )}
-    </> : <p className="warning mini">월 납입액은 5만 원 단위, 인원 2~30명, 회차는 인원 이내, 이율 0~20%로 입력하세요.</p>}
+    </> : <p className="warning mini">월 납입액은 1만 원 단위(최소 1만 원), 인원 2~30명, 회차는 인원 이내, 이율 0~20%로 입력하세요.</p>}
     <p className="muted mini">수령 순서에 따른 가상 보정 계산이며 실제 이자나 지급액이 아닙니다.</p><div className="actions"><button type="button" className="btn soft" onClick={onClose}>← 모임 상세로 돌아가기</button></div></div>;
 }
 

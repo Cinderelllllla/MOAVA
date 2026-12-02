@@ -262,13 +262,12 @@ export async function createGroup(f) {
     fail('모임 필수 정보를 입력해 주세요.');
   }
 
-  // 2. 월 납입액 검증 (5만 원 단위)
+  // 2. 월 납입액 검증 (최소 1만 원 · 1만 원 단위)
   if (
       !Number.isInteger(amount) ||
-      amount < 5 ||
-      amount % 5 !== 0
+      amount < 1
   ) {
-    fail('월 납입액은 5만 원 단위로 입력해 주세요.');
+    fail('월 납입액은 1만 원 이상, 1만 원 단위로 입력해 주세요.');
   }
 
   // 3. 납입일 검증
