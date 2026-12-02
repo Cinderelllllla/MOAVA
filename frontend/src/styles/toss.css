@@ -1197,6 +1197,7 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .ops-flat :not(.list)>.list-item+.list-item{margin-top:0}
 /* 고객센터 · 자주 묻는 질문 (Faq.jsx, MOA-105): 대표 질문(faq-topic) → 하위 질문(faq-item) → 답 */
 :root[data-theme] .faq-search{width:100%;min-height:50px;margin-bottom:18px}
+:root[data-theme] .faq-search::placeholder{color:var(--t-text4)!important}   /* 검색칸 안내 글자만 밝게 */
 :root[data-theme] .faq-list{display:grid;gap:12px}
 :root[data-theme] .faq-topic{border:1px solid var(--t-line);border-radius:var(--t-radius-m);background:var(--t-surface);box-shadow:var(--t-shadow);transition:border-color .15s}
 :root[data-theme] .faq-topic[open]{border-color:var(--t-blue-pale2)}
@@ -1227,3 +1228,14 @@ html{scrollbar-gutter:stable}
    contain:size = 안의 내용 길이가 상자 크기에 영향을 주지 않게 → 목록·상세정보는 상자 안에서 스크롤 */
 @media(min-width:951px){:root[data-theme] .matching-layout-two>.matching-info>.card{contain:size}}
 :root[data-theme] .matching-info .selected-group-details{margin-top:0!important;padding-top:0!important;border-top:0!important}
+/* 모임 홈: 내 계모임 분류 알약 · 가입 신청한 모임 안내 (MOA-105) */
+:root[data-theme] .mg-tabs{margin-bottom:16px;flex-wrap:wrap}
+:root[data-theme] .mg-pending-note{margin:0}
+/* 모임 상세정보 아래 버튼 줄(가입 신청·시뮬레이션): 조금 더 띄우고, 두 버튼 높이·세로 위치를 똑같이 (MOA-105) */
+:root[data-theme] .group-info-actions{margin-top:22px;align-items:center}
+:root[data-theme] .group-info-actions>.btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:48px}
+:root[data-theme] .group-info-actions>.btn.primary{border:1px solid transparent}   /* 테두리 있는 옆 버튼과 두께를 맞춰 높이 차이 없앰 */
+/* 검색된 모임 상자: 스크롤은 되지만 스크롤 막대(슬라이드 바)는 숨긴다 (MOA-105) */
+:root[data-theme] .matching-info .group-browser-body,:root[data-theme] .matching-info .filtered-group-list{scrollbar-width:none;-ms-overflow-style:none}
+:root[data-theme] .matching-info .group-browser-body::-webkit-scrollbar,:root[data-theme] .matching-info .filtered-group-list::-webkit-scrollbar{display:none}
+:root[data-theme] .mg-pending-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
