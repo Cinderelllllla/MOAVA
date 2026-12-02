@@ -126,7 +126,7 @@ export default function GroupPayoutReceiptPanel({ groupId, onMarked }) {
               <button
                 type="button"
                 className="btn small soft"
-                onClick={() => nav(`/procedures?groupId=${groupId}`)}
+                onClick={() => nav(`/procedures?groupId=${groupId}&tab=order`)}
               >
                 수령 순서로 이동 →
               </button>
