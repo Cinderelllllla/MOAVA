@@ -303,14 +303,34 @@ class ChatServiceTest {
     @Test
     void 방_목록의_보내기_가능_여부() {
         when(mapper.selectRooms(ME)).thenReturn(List.of(
-                new ChatRoomRow(1, "정상", "ACTIVE", 3, null, "N", null),
-                new ChatRoomRow(2, "해산", "DISSOLVED", 3, null, "N", null),
-                new ChatRoomRow(3, "미납 제재", "ACTIVE", 3, null, "Y", null),
-                new ChatRoomRow(4, "관리자 제재", "RECRUITING", 3, null, "N", "CHAT_RESTRICT")));
+                new ChatRoomRow(1, "정상", "ACTIVE", 3, null, "N", null, 2),
+                new ChatRoomRow(2, "해산", "DISSOLVED", 3, null, "N", null, 0),
+                new ChatRoomRow(3, "미납 제재", "ACTIVE", 3, null, "Y", null, 0),
+                new ChatRoomRow(4, "관리자 제재", "RECRUITING", 3, null, "N", "CHAT_RESTRICT", 1)));
         var rooms = service.rooms(ME);
         assertTrue(rooms.get(0).canSend());
         assertFalse(rooms.get(1).canSend());
         assertFalse(rooms.get(2).canSend());
         assertFalse(rooms.get(3).canSend());
+        assertEquals(2, rooms.get(0).unreadCount());
+        assertEquals(1, rooms.get(3).unreadCount());
+    }
+
+    @Test
+    void 회원은_읽을_수_있는_채팅방을_마지막_메시지까지_읽음_처리한다() {
+        access("ACTIVE", "ACTIVE", "N", null);
+
+        service.markRead(ME, GROUP, 55L);
+
+        verify(mapper).markRead(GROUP, ME, 55L);
+    }
+
+    @Test
+    void 비회원은_채팅방을_읽음_처리할_수_없다() {
+        access("ACTIVE", null, null, null);
+
+        assertThrows(ChatException.class, () -> service.markRead(ME, GROUP, 55L));
+
+        verify(mapper, never()).markRead(anyLong(), anyLong(), anyLong());
     }
 }

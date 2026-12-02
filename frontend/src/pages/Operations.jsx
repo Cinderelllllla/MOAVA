@@ -47,11 +47,14 @@ function ServerOperations() {
   const selectedId = g ? String(g.groupId) : '';
 
   useEffect(() => {
-    if (requestedSection !== 'account-consent' || myGroups.status !== 'ready') return;
+    if (!['account-consent', 'account-change'].includes(requestedSection) || myGroups.status !== 'ready') return;
+    const targetId = requestedSection === 'account-consent' || g?.role !== 'OWNER'
+      ? 'account-change-consent'
+      : 'account-change-status';
     document
-      .getElementById('account-change-consent')
+      .getElementById(targetId)
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [requestedSection, myGroups.status, selectedId]);
+  }, [requestedSection, myGroups.status, selectedId, g?.role]);
 
   const roleLabel = role =>
     role === 'OWNER' ? '모임장' : '회원';
@@ -156,10 +159,12 @@ function ServerOperations() {
                     g={g}
                   />
                   {/* F20 계좌 변경 진행 상태 */}
-                  <GroupAccountChangePanel
-                    key={`account-change-${g.groupId}`}
-                    g={g}
-                  />
+                  <div id="account-change-status">
+                    <GroupAccountChangePanel
+                      key={`account-change-${g.groupId}`}
+                      g={g}
+                    />
+                  </div>
                 </Card>
               </div>
             )}

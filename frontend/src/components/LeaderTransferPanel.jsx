@@ -14,11 +14,16 @@ import {
   cancelLeaderTransfer
 } from '../api/leaderTransfers';
 import { askConfirm } from './PromptDialog';
+import { openbanking } from '../api';
 
 export default function LeaderTransferPanel({ groupId }) {
 
   const [data, setData] = useState(null);
   const [targetId, setTargetId] = useState('');
+  const [accounts, setAccounts] = useState([]);
+  const [accountsLoading, setAccountsLoading] = useState(false);
+  const [selectedFintechUseNum, setSelectedFintechUseNum] = useState('');
+  const [accountError, setAccountError] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -172,6 +177,43 @@ export default function LeaderTransferPanel({ groupId }) {
     data?.status === 'PENDING' &&
     !!data?.transferId;
 
+  useEffect(() => {
+    if (!pending || !data?.isTarget || data.targetAccepted) {
+      setAccounts([]);
+      setAccountsLoading(false);
+      setSelectedFintechUseNum('');
+      setAccountError('');
+      return undefined;
+    }
+
+    let active = true;
+    setAccountsLoading(true);
+    setAccounts([]);
+    setSelectedFintechUseNum('');
+    setAccountError('');
+    openbanking.fetchOverview()
+      .then(overview => {
+        if (!active) return;
+        const ownedActiveAccounts = Array.isArray(overview?.accounts)
+          ? overview.accounts.filter(account => account.status === 'ACTIVE')
+          : [];
+        setAccounts(ownedActiveAccounts);
+        setSelectedFintechUseNum(current =>
+          ownedActiveAccounts.some(account => account.fintechUseNum === current)
+            ? current
+            : ownedActiveAccounts[0]?.fintechUseNum || '',
+        );
+      })
+      .catch(error => {
+        if (active) setAccountError(error?.message || '내 인증 계좌를 불러오지 못했습니다.');
+      })
+      .finally(() => {
+        if (active) setAccountsLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [data?.isTarget, data?.targetAccepted, data?.transferId, groupId, pending]);
+
   const candidates =
     Array.isArray(data?.candidates)
       ? data.candidates
@@ -201,8 +243,7 @@ export default function LeaderTransferPanel({ groupId }) {
       </div>
 
       <p className="muted">
-        승계 대상 회원 수락과 활성 회원 전원 동의가
-        완료되면 기존 모임장이 권한을 이전할 수 있습니다.
+        새 모임장이 본인 인증 계좌를 선택하면, 모임원 전원 동의 후 모임장 권한과 모임 계좌를 함께 인계합니다.
       </p>
 
       {error && (
@@ -310,9 +351,9 @@ export default function LeaderTransferPanel({ groupId }) {
           </h4>
 
           <p>
-            현재 모임장 #{data.fromMemberId}
+            현재 모임장 {data.fromMemberName || `회원 #${data.fromMemberId}`}
             {' → '}
-            대상 회원 #{data.toMemberId}
+            대상 회원 {data.toMemberName || `회원 #${data.toMemberId}`}
           </p>
 
           <p>
@@ -324,6 +365,23 @@ export default function LeaderTransferPanel({ groupId }) {
                 : '대기 중'}
             </strong>
           </p>
+
+          {data.targetAccepted && data.accountBankName && data.accountMasked && (
+            <div className="detail-panel">
+              <strong>인계될 모임 계좌</strong>
+              <p className="mini" style={{ margin: '6px 0 0' }}>
+                {data.accountBankName} {data.accountMasked}
+                <br />
+                최종 확정 시 기존 모임 계좌의 모의 잔액 전액이 이 계좌로 이전됩니다.
+              </p>
+            </div>
+          )}
+
+          {data.targetAccepted && (!data.accountBankName || !data.accountMasked) && (
+            <p role="alert" style={{ color: '#b91c1c' }}>
+              승계 계좌 정보를 확인할 수 없어 진행할 수 없습니다. 기존 모임장이 신청을 취소한 뒤 다시 요청해야 합니다.
+            </p>
+          )}
 
           <p>
             활성 회원 동의:
@@ -357,48 +415,72 @@ export default function LeaderTransferPanel({ groupId }) {
 
           {data.isTarget &&
             !data.targetAccepted && (
-              <div className="actions">
+              <div>
+                <div className="field" style={{ marginTop: 12, maxWidth: 480 }}>
+                  <label htmlFor={`transfer-account-${groupId}`}>승계받을 모임 계좌</label>
+                  <select
+                    id={`transfer-account-${groupId}`}
+                    value={selectedFintechUseNum}
+                    disabled={sending || loading || accountsLoading || accounts.length === 0}
+                    onChange={event => setSelectedFintechUseNum(event.target.value)}
+                  >
+                    <option value="">인증된 본인 계좌를 선택해 주세요</option>
+                    {accounts.map(account => (
+                      <option key={account.fintechUseNum} value={account.fintechUseNum}>
+                        {account.bankName} {account.accountMasked} · 잔액 {Number(account.balanceAmt || 0).toLocaleString('ko-KR')}원
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {accountError && <p role="alert" style={{ color: '#b91c1c' }}>{accountError}</p>}
+                {accountsLoading && <p className="muted">내 인증 계좌를 불러오는 중입니다.</p>}
+                {accounts.length === 0 && !accountsLoading && !accountError && (
+                  <p className="muted">
+                    선택할 수 있는 활성 인증 계좌가 없습니다. <a href="/openbanking">오픈뱅킹에서 계좌를 먼저 연결해 주세요.</a>
+                  </p>
+                )}
+                <div className="actions">
+                  <button
+                    type="button"
+                    className="btn primary"
+                    disabled={sending || loading || accountsLoading || !selectedFintechUseNum}
+                    onClick={() =>
+                      perform(
+                        () =>
+                          decideLeaderTransfer(
+                            groupId,
+                            data.transferId,
+                            true,
+                            selectedFintechUseNum
+                          ),
+                        '선택한 계좌와 모임장 권한 인계에 동의하시겠습니까? 모임원 전원 동의 후 최종 확정됩니다.',
+                        '계좌를 포함한 승계를 수락했습니다.'
+                      )
+                    }
+                  >
+                    승계 대상 수락
+                  </button>
 
-                <button
-                  type="button"
-                  className="btn primary"
-                  disabled={sending}
-                  onClick={() =>
-                    perform(
-                      () =>
-                        decideLeaderTransfer(
-                          groupId,
-                          data.transferId,
-                          true
-                        ),
-                      '모임장 승계를 수락하시겠습니까?',
-                      '승계를 수락했습니다.'
-                    )
-                  }
-                >
-                  승계 대상 수락
-                </button>
-
-                <button
-                  type="button"
-                  className="btn soft"
-                  disabled={sending}
-                  onClick={() =>
-                    perform(
-                      () =>
-                        decideLeaderTransfer(
-                          groupId,
-                          data.transferId,
-                          false
-                        ),
-                      '거절하면 현재 승계 신청이 종료됩니다. 진행할까요?',
-                      '승계 신청을 거절했습니다.'
-                    )
-                  }
-                >
-                  승계 대상 거절
-                </button>
-
+                  <button
+                    type="button"
+                    className="btn soft"
+                    disabled={sending}
+                    onClick={() =>
+                      perform(
+                        () =>
+                          decideLeaderTransfer(
+                            groupId,
+                            data.transferId,
+                            false
+                          ),
+                        '거절하면 현재 승계 신청이 종료됩니다. 진행할까요?',
+                        '승계 신청을 거절했습니다.'
+                      )
+                    }
+                  >
+                    승계 대상 거절
+                  </button>
+                </div>
               </div>
             )}
 
@@ -422,8 +504,8 @@ export default function LeaderTransferPanel({ groupId }) {
                           data.transferId,
                           true
                         ),
-                      '이 모임장 승계에 동의하시겠습니까? 동의 후 변경할 수 없습니다.',
-                      '동의했습니다.'
+                      `모임장과 모임 계좌(${data.accountBankName || ''} ${data.accountMasked || ''}) 인계에 동의하시겠습니까? 동의 후 변경할 수 없습니다.`,
+                      '모임장·계좌 인계에 동의했습니다.'
                     )
                   }
                 >
@@ -476,8 +558,8 @@ export default function LeaderTransferPanel({ groupId }) {
                         groupId,
                         data.transferId
                       ),
-                    '활성 회원 전원 동의가 완료됐습니다.\n모임장 권한을 실제로 변경할까요?',
-                    '모임장 승계가 확정됐습니다. 모임 목록을 새로고침해 주세요.'
+                    `활성 회원 전원 동의가 완료됐습니다.\n모의 잔액을 ${data.accountBankName || ''} ${data.accountMasked || ''} 계좌로 이전하고 모임장 승계를 확정할까요?`,
+                    '모임장과 모임 계좌 승계가 확정됐습니다. 모임 목록을 새로고침해 주세요.'
                   )
                 }
               >

@@ -10,8 +10,15 @@ import { apiFetch, getToken } from './client';
 
 export const MAX_LENGTH = 500;
 
-/** 내 채팅방(승인된 회원인 모임) 목록 → [{groupId, title, status, memberCount, lastSentAt, canSend}] */
+/** 내 채팅방 목록 → [{groupId, title, status, memberCount, lastSentAt, canSend, unreadCount}] */
 export const fetchRooms = () => apiFetch('/api/v1/chat/rooms');
+
+/** 채팅방을 지정한 메시지까지 읽음 처리 */
+export async function markRead(groupId, messageId) {
+  const result = await apiFetch(`/api/v1/chat/groups/${groupId}/read?messageId=${messageId}`, { method: 'PUT' });
+  window.dispatchEvent(new Event('moava:chat-read-state-changed'));
+  return result;
+}
 
 /** 이전 메시지 (오래된 것 → 최신 순) → {items:[{messageId, groupId, memberId, senderName, body, sentAt, system}], hasMore, canSend}
     system=true 면 운영 규칙 변경 안내 같은 시스템 메시지 (memberId·senderName 은 null). 실시간(/topic)도 같은 모양 */

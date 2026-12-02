@@ -37,9 +37,13 @@ export default function Chat() {
   const [notice, setNotice] = useState('');
   const [people, setPeople] = useState({ status: 'idle', items: [], error: '' });
   const [showPeople, setShowPeople] = useState(false);
+  const [rulesPreview, setRulesPreview] = useState(null);
   const socket = useRef(null);
   const log = useRef(null);
   const stickBottom = useRef(true);
+  const rulesRequest = useRef(0);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
 
   const selectedId = Number(params.get('groupId')) || rooms.items[0]?.groupId || null;
   const room = rooms.items.find(r => r.groupId === selectedId) || null;
@@ -65,14 +69,45 @@ export default function Chat() {
     setNotice('');
     stickBottom.current = true;
     let alive = true;
+    const markRoomRead = messageId => {
+      if (!messageId || document.visibilityState !== 'visible') return;
+      chat.markRead(room.groupId, messageId)
+        .then(() => {
+          if (alive) setRooms(current => ({
+            ...current,
+            items: current.items.map(item => item.groupId === room.groupId ? { ...item, unreadCount: 0 } : item),
+          }));
+        })
+        .catch(error => { if (alive) setNotice(error?.message || '읽음 상태를 저장하지 못했어요.'); });
+    };
     const unsubscribe = conn === 'open'
-      ? socket.current.subscribeRoom(room.groupId, m => { if (alive) setMessages(prev => merge(prev, [m])); })
+      ? socket.current.subscribeRoom(room.groupId, m => {
+        if (alive) {
+          setMessages(prev => merge(prev, [m]));
+          markRoomRead(m.messageId);
+        }
+      })
       : () => {};
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        markRoomRead(messagesRef.current.at(-1)?.messageId);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     setHistory(h => ({ ...h, status: 'loading', error: '' }));
     chat.fetchMessages(room.groupId)
-      .then(res => { if (!alive) return; setMessages(prev => merge(res.items || [], prev)); setHistory({ status: 'ready', hasMore: res.hasMore, canSend: res.canSend, error: '' }); })
+      .then(res => {
+        if (!alive) return;
+        setMessages(prev => merge(res.items || [], prev));
+        setHistory({ status: 'ready', hasMore: res.hasMore, canSend: res.canSend, error: '' });
+        markRoomRead(res.items?.at(-1)?.messageId);
+      })
       .catch(e => { if (alive) setHistory(h => ({ ...h, status: 'error', error: e.message })); });
-    return () => { alive = false; unsubscribe(); };
+    return () => {
+      alive = false;
+      unsubscribe();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [room?.groupId, conn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 참여자 목록: 방이 바뀔 때마다 새로 불러온다
@@ -108,6 +143,38 @@ export default function Chat() {
     else setNotice('채팅 서버에 연결되지 않았어요. 잠시 후 다시 시도해 주세요.');
   };
 
+  const openRulesPreview = async () => {
+    const requestId = ++rulesRequest.current;
+    setRulesPreview({ status: 'loading', rules: null, error: '' });
+    try {
+      const rules = await groups.fetchRules(room.groupId);
+      if (typeof rules?.rulesTitle !== 'string' || typeof rules?.rulesBody !== 'string') {
+        throw new Error('운영 규칙 내용을 확인할 수 없어요.');
+      }
+      if (requestId === rulesRequest.current) {
+        setRulesPreview({ status: 'ready', rules, error: '' });
+      }
+    } catch (error) {
+      if (requestId === rulesRequest.current) {
+        setRulesPreview({ status: 'error', rules: null, error: error?.message || '운영 규칙을 불러오지 못했어요.' });
+      }
+    }
+  };
+
+  const closeRulesPreview = () => {
+    rulesRequest.current += 1;
+    setRulesPreview(null);
+  };
+
+  useEffect(() => {
+    if (!rulesPreview) return undefined;
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') closeRulesPreview();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [rulesPreview]);
+
   const lockText = room?.status === 'DISSOLVED' ? '해산된 모임이라 이전 대화만 볼 수 있어요.' : '채팅이 제한되어 있어 메시지를 보낼 수 없어요. 읽기는 가능해요.';
 
   return <><PageHead kicker="GROUP CHAT" title="모임 채팅" sub="모임 회원과 자유롭게 이야기해요. 수령 순서·탈퇴 같은 공식 동의는 모임 절차 탭에서 진행해요." />
@@ -120,6 +187,7 @@ export default function Chat() {
             {rooms.items.length ? rooms.items.map(r => <button type="button" key={r.groupId} className={`chat-room ${r.groupId === selectedId ? 'active' : ''}`} onClick={() => setParams({ groupId: String(r.groupId) })}>
               <span className="chat-room-icon"><Icon name="users" /></span>
               <span className="chat-room-copy"><b>{r.title}</b><small>{groups.groupStatusLabel(r.status)} · {r.memberCount}명{r.lastSentAt ? ` · ${timeText(r.lastSentAt)}` : ''}</small></span>
+              {r.unreadCount > 0 && <span className="chat-unread-count" aria-label={`안 읽은 메시지 ${r.unreadCount}개`}>{r.unreadCount > 99 ? '99+' : r.unreadCount}</span>}
               <span className="chat-room-arrow"><Icon name="right" size={16} /></span>
             </button>) : <div className="empty">가입한 계모임이 없어요.</div>}
           </LoadState>
@@ -153,7 +221,12 @@ export default function Chat() {
               : messages.length ? messages.map(m => m.system
                 // 시스템 메시지(운영 규칙 변경 안내 등): 보낸 사람 없이 가운데 회색 안내 줄
                 ? <div key={m.messageId} className="chat-system" role="note">
-                  <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.body}</span>
+                  {String(m.body || '').includes('운영 규칙') && String(m.body || '').includes('업데이트') ? (
+                    <>
+                      <span>운영 규칙이 업데이트 됐어요.</span>
+                      <button type="button" className="chat-rules-preview-link" onClick={openRulesPreview}>업데이트된 규칙 보기</button>
+                    </>
+                  ) : <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.body}</span>}
                   <small>{timeText(m.sentAt)}</small>
                 </div>
                 : <div key={m.messageId} className={`bubble ${isMine(m, myId) ? 'mine' : ''}`}>
@@ -172,6 +245,20 @@ export default function Chat() {
           </form>
           : <div className="policy-lock">{lockText}</div>}
       </> : <div className="empty chat-no-room">{rooms.status === 'ready' && !rooms.items.length ? '계모임에 가입하면 채팅방이 생겨요.' : '채팅방을 선택해 주세요.'}</div>}
+        {rulesPreview && <div className="chat-rules-backdrop" role="presentation" onClick={event => { if (event.target === event.currentTarget) closeRulesPreview(); }}>
+          <section className="chat-rules-dialog" role="dialog" aria-modal="true" aria-labelledby="chat-rules-title">
+            <header className="chat-rules-dialog-head">
+              <div><small>UPDATED GROUP RULES</small><h2 id="chat-rules-title">운영 규칙</h2></div>
+              <button type="button" className="chat-rules-close" aria-label="운영 규칙 미리보기 닫기" onClick={closeRulesPreview}>×</button>
+            </header>
+            {rulesPreview.status === 'loading' ? <p className="muted">최신 운영 규칙을 불러오는 중이에요.</p>
+              : rulesPreview.status === 'error' ? <p className="chat-rules-error" role="alert">{rulesPreview.error}</p>
+                : <div className="chat-rules-content">
+                  <h3>{rulesPreview.rules.rulesTitle}</h3>
+                  <p>{rulesPreview.rules.rulesBody}</p>
+                </div>}
+          </section>
+        </div>}
       </section>
     </div></>;
 }

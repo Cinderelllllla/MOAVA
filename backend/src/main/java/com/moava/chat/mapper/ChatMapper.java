@@ -24,6 +24,10 @@ public interface ChatMapper {
     /** 내가 승인된(ACTIVE) 회원인 모임 목록 (해산 완료 포함 — 읽기 전용). */
     List<ChatRoomRow> selectRooms(@Param("memberId") long memberId);
 
+    /** 회원이 이 모임에서 마지막으로 읽은 메시지까지 읽음 처리한다. */
+    int markRead(@Param("groupId") long groupId, @Param("memberId") long memberId,
+                 @Param("messageId") long messageId);
+
     /** beforeId 보다 오래된 메시지를 최신부터 limit 개 (beforeId 가 null 이면 가장 최신부터). */
     List<ChatMessageRow> selectMessages(@Param("groupId") long groupId, @Param("beforeId") Long beforeId,
                                         @Param("limit") int limit);

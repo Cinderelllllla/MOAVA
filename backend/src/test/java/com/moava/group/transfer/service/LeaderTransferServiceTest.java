@@ -217,12 +217,18 @@ class LeaderTransferServiceTest {
     void confirmRetiresPendingAccountChangeAndPublishesSearchSync() {
         org.springframework.context.ApplicationEventPublisher publisher =
                 mock(org.springframework.context.ApplicationEventPublisher.class);
-        LeaderTransferService serviceWithPublisher = new LeaderTransferService(mapper, publisher);
+        LeaderTransferAccountService accountService =
+                mock(LeaderTransferAccountService.class);
+        LeaderTransferService serviceWithPublisher =
+                new LeaderTransferService(mapper, accountService, publisher, null);
 
         Map<String, Object> request = Map.of(
                 "TRANSFER_ID", 9L,
                 "FROM_MEMBER_ID", 11L,
                 "TO_MEMBER_ID", 12L,
+                "TO_FINTECH_USE_NUM", "FIN12345678901234567890",
+                "TO_BANK_NAME", "모의은행",
+                "TO_ACCOUNT_MASKED", "*****1234",
                 "ACCEPTED_YN", "Y"
         );
         when(mapper.findPending(7L)).thenReturn(request);
@@ -230,12 +236,14 @@ class LeaderTransferServiceTest {
         when(mapper.countAgreed(7L, 9L)).thenReturn(2);
         when(mapper.countRejected(7L, 9L)).thenReturn(0);
         when(mapper.changeOwner(7L, 11L, 12L)).thenReturn(1);
-        when(mapper.requireCurrentAccountReverification(7L)).thenReturn(1);
         when(mapper.confirm(9L, 7L)).thenReturn(1);
         when(mapper.audit(anyLong(), anyLong(), any(), anyString(), anyString())).thenReturn(1);
 
         serviceWithPublisher.confirm(7L, 9L, 11L);
 
+        verify(accountService).transferGroupAccount(
+                7L, 9L, 11L, 12L, "FIN12345678901234567890"
+        );
         verify(mapper).retirePendingAccountChange(7L);
         verify(publisher).publishEvent(new com.moava.group.search.event.GroupSearchSyncEvent(7L));
     }

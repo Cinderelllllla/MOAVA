@@ -373,15 +373,17 @@ export default function Evidence() {
                 <p className="muted mini">
                   약정액(매월 {selectedGroup.payDay}일 · {won(amountInManwon)})에 맞는 증빙만 등록할 수 있습니다.
                 </p>
-                <button className="btn primary" disabled={submitting || !files.length || !isActiveGroup}>
-                  {submitting ? '처리 중...' : (redo ? '보완 증빙 재제출' : '증빙 등록')}
-                </button>
-                {redo && <button
-                  type="button"
-                  className="btn soft"
-                  disabled={submitting}
-                  onClick={() => setRedo(null)}
-                >재제출 취소</button>}
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <button className="btn primary" disabled={submitting || !files.length || !isActiveGroup}>
+                    {submitting ? '처리 중...' : (redo ? '보완 증빙 재제출' : '증빙 등록')}
+                  </button>
+                  {redo && (<button
+                    type="button"
+                    className="btn soft"
+                    disabled={submitting}
+                    onClick={() => setRedo(null)}
+                  >재제출 취소</button>)}
+                </div>
               </form>
               {proofsLoading ? <p className="muted section">증빙 목록을 불러오는 중입니다.</p>
                 : proofsError ? <p className="warning section" role="alert">

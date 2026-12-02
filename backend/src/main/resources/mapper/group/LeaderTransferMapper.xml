@@ -22,17 +22,32 @@
 
     <!-- 진행 중인 승계 신청 -->
     <select id="findPending" resultType="map">
-        SELECT
-            TRANSFER_ID,
-            GROUP_ID,
-            FROM_MEMBER_ID,
-            TO_MEMBER_ID,
-            ACCEPTED_YN,
-            STATUS
-        FROM LEADER_TRANSFER_REQUEST
-        WHERE GROUP_ID = #{groupId}
-          AND STATUS = 'PENDING'
-        ORDER BY TRANSFER_ID DESC
+        SELECT LTR.TRANSFER_ID,
+               LTR.GROUP_ID,
+               LTR.FROM_MEMBER_ID,
+               LTR.TO_MEMBER_ID,
+               M_FROM.NAME AS FROM_MEMBER_NAME,
+               M_TO.NAME AS TO_MEMBER_NAME,
+               LTR.TO_FINTECH_USE_NUM,
+               LTR.ACCEPTED_YN,
+               LTR.STATUS,
+               MKA.BANK_NAME AS TO_BANK_NAME,
+               CASE
+                   WHEN MKA.ACCOUNT_NO IS NOT NULL
+                   THEN '*****' || SUBSTR(MKA.ACCOUNT_NO, -4)
+                   ELSE NULL
+               END AS TO_ACCOUNT_MASKED
+        FROM LEADER_TRANSFER_REQUEST LTR
+        JOIN MEMBER M_FROM
+          ON M_FROM.MEMBER_ID = LTR.FROM_MEMBER_ID
+        JOIN MEMBER M_TO
+          ON M_TO.MEMBER_ID = LTR.TO_MEMBER_ID
+        LEFT JOIN MOCK_KFTC_ACCOUNT MKA
+          ON MKA.FINTECH_USE_NUM = LTR.TO_FINTECH_USE_NUM
+         AND MKA.STATUS = 'ACTIVE'
+        WHERE LTR.GROUP_ID = #{groupId}
+          AND LTR.STATUS = 'PENDING'
+        ORDER BY LTR.TRANSFER_ID DESC
         FETCH FIRST 1 ROWS ONLY
     </select>
 
@@ -98,6 +113,36 @@
         </constructor>
     </resultMap>
 
+    <resultMap id="leaderTransferAccount"
+               type="com.moava.group.transfer.dto.LeaderTransferAccount">
+        <constructor>
+            <idArg column="FINTECH_USE_NUM" javaType="java.lang.String"/>
+            <arg column="BANK_CODE" javaType="java.lang.String"/>
+            <arg column="BANK_NAME" javaType="java.lang.String"/>
+            <arg column="ACCOUNT_NO" javaType="java.lang.String"/>
+            <arg column="HOLDER_NAME" javaType="java.lang.String"/>
+            <arg column="USER_SEQ_NO" javaType="java.lang.String"/>
+            <arg column="BALANCE" javaType="java.math.BigDecimal"/>
+            <arg column="STATUS" javaType="java.lang.String"/>
+            <arg column="LEADER_YN" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="transferCurrentAccount"
+               type="com.moava.group.account.dto.GroupAccountVerificationTarget">
+        <constructor>
+            <idArg column="GYE_ACCOUNT_ID" javaType="java.lang.Long"/>
+            <arg column="GROUP_ID" javaType="java.lang.Long"/>
+            <arg column="OWNER_ID" javaType="java.lang.Long"/>
+            <arg column="BANK_NAME" javaType="java.lang.String"/>
+            <arg column="ACCOUNT_NO_ENC" javaType="java.lang.String"/>
+            <arg column="ACCOUNT_NO_LAST4" javaType="java.lang.String"/>
+            <arg column="KEY_VER" javaType="java.lang.Integer"/>
+            <arg column="VERIFY_STATUS" javaType="java.lang.String"/>
+            <arg column="ACCOUNT_STATUS" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
     <select id="candidates" resultMap="memberOption">
         SELECT GM.MEMBER_ID, M.NAME
         FROM GYE_MEMBER GM
@@ -120,6 +165,60 @@
         SELECT SEQ_LEADER_TRANSFER_REQUEST.NEXTVAL
         FROM DUAL
     </select>
+
+    <select id="findOwnedTransferAccount" resultMap="leaderTransferAccount">
+        SELECT FINTECH_USE_NUM, BANK_CODE, BANK_NAME, ACCOUNT_NO,
+               HOLDER_NAME, USER_SEQ_NO, BALANCE, STATUS, LEADER_YN
+        FROM MOCK_KFTC_ACCOUNT
+        WHERE FINTECH_USE_NUM = #{fintechUseNum}
+          AND USER_SEQ_NO = #{userSeqNo}
+          AND STATUS = 'ACTIVE'
+    </select>
+
+    <select id="lockOwnedTransferAccount" resultMap="leaderTransferAccount">
+        SELECT FINTECH_USE_NUM, BANK_CODE, BANK_NAME, ACCOUNT_NO,
+               HOLDER_NAME, USER_SEQ_NO, BALANCE, STATUS, LEADER_YN
+        FROM MOCK_KFTC_ACCOUNT
+        WHERE FINTECH_USE_NUM = #{fintechUseNum}
+          AND USER_SEQ_NO = #{userSeqNo}
+          AND STATUS = 'ACTIVE'
+        FOR UPDATE
+    </select>
+
+    <select id="findCurrentAccountForTransfer" resultMap="transferCurrentAccount">
+        SELECT A.GYE_ACCOUNT_ID, A.GROUP_ID, G.OWNER_ID, A.BANK_NAME,
+               A.ACCOUNT_NO_ENC, A.ACCOUNT_NO_LAST4, A.KEY_VER,
+               A.VERIFY_STATUS, A.ACCOUNT_STATUS
+        FROM GYE_ACCOUNT A
+        JOIN GYE_GROUP G ON G.GROUP_ID = A.GROUP_ID
+        WHERE A.GROUP_ID = #{groupId}
+          AND G.OWNER_ID = #{ownerId}
+          AND A.ACCOUNT_STATUS = 'CURRENT'
+    </select>
+
+    <select id="nextAccountId" resultType="long">
+        SELECT SEQ_GYE_ACCOUNT.NEXTVAL FROM DUAL
+    </select>
+
+    <select id="countActiveAccountHash" resultType="int">
+        SELECT COUNT(*) FROM GYE_ACCOUNT
+        WHERE ACCOUNT_NO_HASH = #{accountHash}
+          AND ACCOUNT_STATUS IN ('CURRENT', 'PENDING')
+    </select>
+
+    <insert id="insertTransferAccount">
+        INSERT INTO GYE_ACCOUNT (
+            GYE_ACCOUNT_ID, GROUP_ID, BANK_NAME, HOLDER_NAME_ENC,
+            ACCOUNT_NO_ENC, ACCOUNT_NO_LAST4, ACCOUNT_NO_HASH, KEY_VER,
+            VERIFY_STATUS, VERIFIED_BY, VERIFIED_AT, REGISTERED_BY,
+            ACCOUNT_STATUS, REQUESTED_AT, CONFIRMED_AT, CREATED_AT
+        ) VALUES (
+            #{accountId}, #{groupId}, #{bankName}, #{holderNameEnc},
+            #{accountNoEnc}, #{last4}, #{accountHash}, #{keyVer},
+            'VERIFIED', NULL, SYSDATE, #{memberId},
+            'CURRENT', NULL, SYSDATE, SYSDATE
+        )
+    </insert>
 
     <!-- 승계 신청 -->
     <insert id="create">
@@ -147,7 +246,8 @@
     <update id="accept">
         UPDATE LEADER_TRANSFER_REQUEST
         SET ACCEPTED_YN = 'Y',
-            ACCEPTED_AT = SYSDATE
+            ACCEPTED_AT = SYSDATE,
+            TO_FINTECH_USE_NUM = #{fintechUseNum}
         WHERE TRANSFER_ID = #{transferId}
           AND GROUP_ID = #{groupId}
           AND STATUS = 'PENDING'
@@ -193,15 +293,6 @@
             UPDATED_AT = SYSDATE
         WHERE GROUP_ID = #{groupId}
           AND OWNER_ID = #{oldId}
-    </update>
-
-    <update id="requireCurrentAccountReverification">
-        UPDATE GYE_ACCOUNT
-        SET VERIFY_STATUS = 'REVERIFY_REQUIRED',
-            VERIFIED_BY = NULL,
-            VERIFIED_AT = NULL
-        WHERE GROUP_ID = #{groupId}
-          AND ACCOUNT_STATUS = 'CURRENT'
     </update>
 
     <select id="countActiveWithdrawal" resultType="int">

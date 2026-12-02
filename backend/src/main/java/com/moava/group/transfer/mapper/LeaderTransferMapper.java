@@ -7,6 +7,8 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import com.moava.group.transfer.dto.LeaderTransferDtos.MemberOption;
+import com.moava.group.account.dto.GroupAccountVerificationTarget;
+import com.moava.group.transfer.dto.LeaderTransferAccount;
 
 @Mapper
 public interface LeaderTransferMapper {
@@ -64,7 +66,39 @@ public interface LeaderTransferMapper {
 
     int accept(
             @Param("transferId") Long transferId,
-            @Param("groupId") Long groupId
+            @Param("groupId") Long groupId,
+            @Param("fintechUseNum") String fintechUseNum
+    );
+
+    LeaderTransferAccount findOwnedTransferAccount(
+            @Param("fintechUseNum") String fintechUseNum,
+            @Param("userSeqNo") String userSeqNo
+    );
+
+    LeaderTransferAccount lockOwnedTransferAccount(
+            @Param("fintechUseNum") String fintechUseNum,
+            @Param("userSeqNo") String userSeqNo
+    );
+
+    GroupAccountVerificationTarget findCurrentAccountForTransfer(
+            @Param("groupId") Long groupId,
+            @Param("ownerId") Long ownerId
+    );
+
+    Long nextAccountId();
+
+    int countActiveAccountHash(@Param("accountHash") String accountHash);
+
+    int insertTransferAccount(
+            @Param("accountId") Long accountId,
+            @Param("groupId") Long groupId,
+            @Param("bankName") String bankName,
+            @Param("holderNameEnc") String holderNameEnc,
+            @Param("accountNoEnc") String accountNoEnc,
+            @Param("last4") String last4,
+            @Param("accountHash") String accountHash,
+            @Param("keyVer") Integer keyVer,
+            @Param("memberId") Long memberId
     );
 
     int cancel(
@@ -83,10 +117,6 @@ public interface LeaderTransferMapper {
             @Param("groupId") Long groupId,
             @Param("oldId") Long oldId,
             @Param("newId") Long newId
-    );
-
-    int requireCurrentAccountReverification(
-            @Param("groupId") Long groupId
     );
 
     int confirm(

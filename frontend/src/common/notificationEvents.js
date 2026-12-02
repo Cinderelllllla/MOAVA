@@ -7,21 +7,40 @@ export const notifyNotificationsChanged = () => window.dispatchEvent(new Event(N
 export const isInternalLink = link =>
   typeof link === 'string' && link.startsWith('/') && !link.startsWith('//') && !link.includes('\\');
 
-/** 기존 계좌 변경 동의 알림은 저장된 링크가 /procedures일 수 있어 목적지를 보정한다. */
+/** 알림 목적지가 모임 절차라면 관련 상세 탭으로 보정한다. */
 export const resolveNotificationLink = notification => {
   const link = notification?.linkPage;
   if (!isInternalLink(link)) return null;
 
   const type = notification?.type || notification?.notifType;
-  if (type !== 'CONSENT_REQ' || !String(notification?.body || '').includes('계좌 변경 동의 요청')) {
-    return link;
-  }
-
+  const body = String(notification?.body || '');
+  const title = String(notification?.title || '');
+  const isAccountChangeRequest =
+    type === 'CONSENT_REQ' && body.includes('계좌 변경 동의 요청');
+  const isAccountChangeResult =
+    type === 'CONSENT_RESULT' && `${title} ${body}`.includes('계좌 변경');
   const query = link.includes('?') ? link.slice(link.indexOf('?') + 1) : '';
-  const groupId = new URLSearchParams(query).get('groupId');
-  if (!/^[1-9]\d*$/.test(groupId || '') || !Number.isSafeInteger(Number(groupId))) {
+  const params = new URLSearchParams(query);
+  const groupId = params.get('groupId');
+  const validGroupId = /^[1-9]\d*$/.test(groupId || '') && Number.isSafeInteger(Number(groupId));
+
+  if ((isAccountChangeRequest || isAccountChangeResult) && validGroupId) {
+    const section = isAccountChangeResult ? 'account-change' : 'account-consent';
+    return `/operations?groupId=${groupId}&section=${section}`;
+  }
+
+  if (!link.startsWith('/procedures?') || !validGroupId || params.has('tab')) {
     return link;
   }
 
-  return `/operations?groupId=${groupId}&section=account-consent`;
+  const content = `${title} ${body}`;
+  const tab = type === 'DISSOLVE_REJECTED' || content.includes('해산') ? 'dissolve'
+    : content.includes('모임장 승계') ? 'leader'
+      : type === 'WITHDRAW_REQUEST' || /탈퇴|정산/.test(content) ? 'withdraw'
+        : type === 'ORDER_REQUEST' || content.includes('수령 순서') ? 'order'
+          : null;
+
+  if (!tab) return link;
+  params.set('tab', tab);
+  return `/procedures?${params.toString()}`;
 };

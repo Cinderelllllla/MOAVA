@@ -963,7 +963,7 @@ function GroupAccountChangeContent({ groupId, onReload }) {
 
           {readiness && (
             <div
-              className="policy-lock"
+              className="policy-lock account-change-readiness account-change-compact"
               style={{ marginTop: 16 }}
             >
               <h4>계좌 변경 사전 확인</h4>
