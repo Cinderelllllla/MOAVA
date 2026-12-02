@@ -1111,3 +1111,36 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .matching-layout-two>.matching-info,:root[data-theme] .matching-layout-two>.matching-map{grid-row:auto!important;grid-column:auto!important;align-self:stretch}
 :root[data-theme] .matching-layout-two .matching-info .card{position:static!important}
 @media(max-width:950px){:root[data-theme] .matching-layout-two>.matching-info,:root[data-theme] .matching-layout-two>.matching-map{grid-column:1!important}}
+/* 계모임 만들기: 가정 이율 칸을 없애 3칸 → 2칸 줄이 된 곳 (위 줄과 같은 간격) */
+:root[data-theme] .group-create-gap{margin-top:18px}
+
+/* 계모임 시뮬레이션 결과 (MOA-105, SimResult) — 받는 돈(크게) + 달력 줄(받는 달 강조) + 풀어 쓴 한 문장 */
+:root[data-theme] .inline-sim-fields{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media(max-width:480px){:root[data-theme] .inline-sim-fields{grid-template-columns:1fr!important}}
+:root[data-theme] .sim-result{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding:22px 22px 20px;border-radius:var(--t-radius-m);background:var(--t-surface);border:1px solid var(--t-line)}
+:root[data-theme] .sim-result-label{font-size:13px;font-weight:700}
+:root[data-theme] .sim-result-value{font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--t-blue-text);font-variant-numeric:tabular-nums}
+:root[data-theme] .sim-timeline{display:flex;flex-wrap:wrap;gap:12px 16px;margin:14px 0 8px;padding:0;list-style:none}
+:root[data-theme] .sim-timeline li{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:34px}
+:root[data-theme] .sim-timeline span{display:grid;place-items:center;width:34px;height:34px;font-size:13px;border-radius:50%;background:var(--t-fill);color:var(--t-text4);font-weight:700;font-variant-numeric:tabular-nums}
+:root[data-theme] .sim-timeline li.before span{background:var(--t-blue-pale);color:var(--t-blue-text)}
+:root[data-theme] .sim-timeline li.get span{background:var(--t-blue);color:#fff;box-shadow:0 0 0 3px var(--t-blue-pale)}
+:root[data-theme] .sim-timeline em{font-style:normal;font-size:11px;font-weight:700;color:var(--t-blue-text);white-space:nowrap}
+:root[data-theme] .sim-result-desc{margin:4px 0 0;font-size:14px;line-height:1.6;color:var(--t-text2)}
+/* 검색된 모임 목록 (MOA-105): 목록 칸 여백을 없애 카드 테두리가 제목·안내 문구와 같은 줄에서 시작·끝나게 한다.
+   포커스 테두리는 안쪽(outline-offset 음수)에 그려 잘리지 않게. 카드 오른쪽 아래에 "상세 보기 ›" 표시 */
+:root[data-theme] .matching-info .group-browser-body{padding-right:0!important}
+:root[data-theme] .matching-info .filtered-group-list{padding:0!important;margin:0!important;gap:8px!important}
+:root[data-theme] .filtered-group-option{padding:14px 16px!important;gap:6px!important;cursor:pointer}
+:root[data-theme] .filtered-group-option:focus-visible{outline:2px solid var(--t-blue);outline-offset:-2px}
+:root[data-theme] .filtered-group-more{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:700;color:var(--t-blue-text)}
+:root[data-theme] .filtered-group-option:hover .filtered-group-more .moa-icon{transform:translateX(2px)}
+:root[data-theme] .filtered-group-more .moa-icon{transition:transform .15s}
+/* 카드: 왼쪽(모임명·인원 / 지역·목적) + 오른쪽 "상세 보기"를 세로 가운데에 */
+:root[data-theme] .filtered-group-option{grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:14px!important}
+:root[data-theme] .filtered-group-option-main{display:grid;gap:6px;min-width:0}
+:root[data-theme] .filtered-group-option-title{justify-content:flex-start!important;gap:8px!important}
+:root[data-theme] .filtered-group-option-main .muted{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-theme] .filtered-group-count{flex:0 0 auto;font-size:13px;font-weight:600;color:var(--t-text3);font-variant-numeric:tabular-nums}
+/* 계모임 찾기 필터의 초기화 버튼: 입력칸과 같은 높이(50px)·모서리·글자 크기로 맞춰 아래 끝을 나란히 (MOA-105) */
+:root[data-theme] .reset-map-filters{align-self:flex-end!important;height:50px!important;min-height:50px!important;margin:0!important;padding:0 20px!important;border-radius:14px!important;font-size:14px!important;display:inline-flex!important;align-items:center;justify-content:center}
