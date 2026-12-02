@@ -4,6 +4,11 @@ import { getAccessToken } from '../api/auth';
 
 let myGroupsCache = null;
 
+/** 모임을 만들거나 가입·탈퇴한 뒤 부른다: 다음에 목록을 쓰는 화면이 서버에서 새로 받아 오게 한다 (MOA-105) */
+export function invalidateMyGroups() {
+  myGroupsCache = null;
+}
+
 function fetchMyGroups(force = false) {
   const token = getAccessToken();
   if (!token) {

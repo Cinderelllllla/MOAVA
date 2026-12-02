@@ -7,6 +7,7 @@ import { PageHead, Card, Input, Select, Field } from '../components/ui';
 import RegionSelector from '../components/RegionSelector';
 import { parseRegionFromServer } from '../common/regions';
 import { FALLBACK_BANKS } from '../common/banks';
+import { invalidateMyGroups } from '../common/useMyGroups';
 import { LimitedInput, LimitedTextarea } from '../components/LimitedField';
 
 // 글자 수 한도 (MOA-105): DB 컬럼 크기(GYE_GROUP, 바이트) ÷ 3(한글 1자) 을 10 단위로 내림. bytes 는 DB 크기 그대로(안전장치)
@@ -87,8 +88,9 @@ export default function GroupNew() {
       return;
     }
 
-    // 새 모임의 모임 상세로 바로 이동 (MOA-105)
-    nav(r.value?.id != null ? `/operations?groupId=${r.value.id}` : '/my-groups');
+    // 만든 뒤에는 모임 홈(내 계모임 목록)으로 간다 (MOA-105). 목록 캐시를 비워 새로고침 없이 새 모임이 보이게 한다
+    invalidateMyGroups();
+    nav('/my-groups');
   };
   return <><PageHead kicker="CREATE A GROUP" title="계모임 만들기" sub="일반 회원도 모임을 만들 수 있고, 생성 즉시 해당 모임의 모임장이 됩니다." />
     <Card><form onSubmit={submit}>

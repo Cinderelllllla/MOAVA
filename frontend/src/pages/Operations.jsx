@@ -1,6 +1,6 @@
 /* S10 모임 홈(예전 운영 홈) — /operations · 모임장은 '운영 관리'까지 보인다 · F16 F18 F19 F20 F25 F28 F33 */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PaymentStatusPanel from '../components/PaymentStatusPanel';
 import GroupManagementPanel from '../components/GroupManagementPanel';
 import GroupAccountPanel from '../components/GroupAccountPanel';
@@ -36,6 +36,16 @@ function ServerOperations() {
 
   const requestedGroupId = params.get('groupId');
   const requestedSection = params.get('section');
+
+  // 주소에 있는 모임이 목록에 없으면(방금 만들었거나 가입 승인된 모임) 서버에서 한 번 다시 받아 온다 (MOA-105)
+  const retriedFor = useRef(null);
+  useEffect(() => {
+    if (myGroups.status !== 'ready' || !requestedGroupId) return;
+    if (items.some(item => String(item.groupId) === requestedGroupId)) return;
+    if (retriedFor.current === requestedGroupId) return;
+    retriedFor.current = requestedGroupId;
+    myGroups.reload();
+  }, [myGroups.status, requestedGroupId, items, myGroups.reload]);
 
   // URL에 지정된 모임을 선택하고,
   // 해당 모임이 없으면 첫 번째 모임을 선택한다.
