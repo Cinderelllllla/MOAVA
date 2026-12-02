@@ -16,6 +16,9 @@ public interface GroupCapacityMapper {
     /** 지금 ACTIVE 회원 수 (모임장 포함) */
     int countActiveMembers(@Param("groupId") long groupId);
 
+    /** 가입 신청 대기(PENDING) 회원 번호 — 정원 변경 알림 대상 */
+    java.util.List<Long> findPendingApplicantIds(@Param("groupId") long groupId);
+
     /** 모집 중일 때만 정원을 바꾼다. 바뀐 행 수(0 이면 그사이 상태가 바뀜) */
     int updateMaxMembers(@Param("groupId") long groupId, @Param("maxMembers") int maxMembers);
 

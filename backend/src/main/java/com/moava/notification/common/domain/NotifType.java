@@ -40,6 +40,8 @@ public enum NotifType {
     /** F31 모임장이 운영 규칙 수정 → 모임장 제외 ACTIVE 회원. title: 새 규칙 제목. tab=rules 로 규칙 탭을 바로 연다 */
     RULE_UPDATED(Receiver.MEMBER, "운영 규칙이 바뀌었어요", "{group} 운영 규칙이 '{title}'(으)로 업데이트됐어요.", "/procedures?groupId={groupId}&tab=rules", false),
     /** F28 모임장이 곗돈 수령 완료 표시 → 대상 회원. round: 회차 안내 문구 (없으면 "") */
+    /** 모집 중 모임장이 정원 수정 (MOA-105) → 모임장 제외 ACTIVE 회원 + 가입 신청 대기(PENDING) 회원. 인앱만, SMS 없음 */
+    CAPACITY_CHANGED(Receiver.MEMBER, "모임 정원이 바뀌었어요", "{group} 정원이 {from}명에서 {to}명으로 바뀌었어요.", "/my-groups", false),
     PAYOUT_RECEIVED(Receiver.MEMBER, "곗돈 수령 완료가 기록됐어요", "{group}{round} 곗돈 수령 완료로 기록됐어요. 실제 송금은 발생하지 않는 기록용 표시이며, 이후 일반 탈퇴는 제한돼요.", "/operations?groupId={groupId}", false),
 
     // ── 유저(모임장) ──────────────────────────────────────────

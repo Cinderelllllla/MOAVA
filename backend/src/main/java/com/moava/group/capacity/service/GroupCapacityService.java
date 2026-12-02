@@ -4,14 +4,20 @@ import com.moava.group.capacity.dto.GroupCapacityRequest;
 import com.moava.group.capacity.dto.GroupCapacityResponse;
 import com.moava.group.capacity.dto.GroupCapacityRow;
 import com.moava.group.capacity.mapper.GroupCapacityMapper;
+import com.moava.notification.common.domain.NotifType;
+import com.moava.notification.common.service.NotificationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * 모집 중 정원(최대 인원) 수정 (MOA-105).
  * 규칙: 모임장만 · 모집 중(RECRUITING)일 때만 · 2~30명(DDL CK_GYE_GROUP_2) · 지금 참여 인원보다 적게는 못 줄인다.
- * 바뀌면 AUDIT_LOG 에 CAPACITY_CHANGE 로 남긴다 (EVENT_TYPE 은 CHECK 제약 없음).
+ *       정원의 절반 이상이 모이면(= 모집 마감을 할 수 있게 되면) 더는 바꿀 수 없다. 마감 기준은 화면과 같은 max(2, ⌈정원/2⌉).
+ * 바뀌면 AUDIT_LOG 에 CAPACITY_CHANGE 로 남기고, 모임장 제외 ACTIVE 회원과 가입 신청 대기 회원에게 CAPACITY_CHANGED 알림을 보낸다.
  */
 @Service
 public class GroupCapacityService {
@@ -21,9 +27,16 @@ public class GroupCapacityService {
     static final String EVENT_TYPE = "CAPACITY_CHANGE";
 
     private final GroupCapacityMapper mapper;
+    private final NotificationService notifications;
 
-    public GroupCapacityService(GroupCapacityMapper mapper) {
+    public GroupCapacityService(GroupCapacityMapper mapper, NotificationService notifications) {
         this.mapper = mapper;
+        this.notifications = notifications;
+    }
+
+    /** 모집 마감이 가능해지는 인원 (화면 GroupManagementPanel 의 minCloseMembers 와 같은 식) */
+    static int closableMembers(int maxMembers) {
+        return Math.max(2, (maxMembers + 1) / 2);
     }
 
     @Transactional
@@ -49,6 +62,10 @@ public class GroupCapacityService {
         }
 
         int active = mapper.countActiveMembers(groupId);
+        if (active >= closableMembers(group.maxMembers())) {
+            throw new GroupCapacityException(HttpStatus.CONFLICT, "HALF_REACHED",
+                    "정원의 절반 이상이 모여 정원을 바꿀 수 없어요. 모집을 마감해 주세요.");
+        }
         if (next < active) {
             throw new GroupCapacityException(HttpStatus.BAD_REQUEST, "BELOW_CURRENT_MEMBERS",
                     "지금 참여 인원(" + active + "명)보다 적게 줄일 수 없어요.");
@@ -62,6 +79,19 @@ public class GroupCapacityService {
         }
         mapper.insertAuditLog(groupId, memberId, EVENT_TYPE,
                 "정원 변경: " + group.maxMembers() + "명 → " + next + "명");
+
+        // 알림: 모임장 제외 ACTIVE 회원 + 가입 신청 대기 회원
+        Map<String, Object> params = Map.of("group", group.title(), "groupId", groupId,
+                "from", group.maxMembers(), "to", next);
+        notifications.notifyGroup(groupId, NotifType.CAPACITY_CHANGED, groupId, params, List.of(memberId));
+        List<Long> applicants = mapper.findPendingApplicantIds(groupId);
+        if (applicants != null) {
+            for (Long applicant : applicants) {
+                if (applicant != null && applicant != memberId) {
+                    notifications.notifyMember(applicant, NotifType.CAPACITY_CHANGED, groupId, params);
+                }
+            }
+        }
         return new GroupCapacityResponse(groupId, next, active);
     }
 }

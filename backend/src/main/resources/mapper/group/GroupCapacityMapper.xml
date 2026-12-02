@@ -6,6 +6,7 @@
     <resultMap id="capacityMap" type="com.moava.group.capacity.dto.GroupCapacityRow">
         <constructor>
             <arg column="GROUP_ID"       javaType="_long"/>
+            <arg column="TITLE"          javaType="java.lang.String"/>
             <arg column="OWNER_ID"       javaType="_long"/>
             <arg column="STATUS"         javaType="java.lang.String"/>
             <arg column="MAX_MEMBERS"    javaType="_int"/>
@@ -17,6 +18,7 @@
          FOR UPDATE 는 집계 함수와 같이 못 써서 회원 수는 0 으로 두고 countActiveMembers 로 따로 센다 -->
     <select id="selectForUpdate" resultMap="capacityMap">
         SELECT g.GROUP_ID,
+               g.TITLE,
                g.OWNER_ID,
                g.STATUS,
                g.MAX_MEMBERS,
@@ -31,6 +33,14 @@
           FROM GYE_MEMBER
          WHERE GROUP_ID = #{groupId}
            AND STATUS = 'ACTIVE'
+    </select>
+
+    <!-- 가입 신청 대기 중인 회원 (정원 변경 알림 대상) -->
+    <select id="findPendingApplicantIds" resultType="long">
+        SELECT DISTINCT MEMBER_ID
+          FROM JOIN_REQUEST
+         WHERE GROUP_ID = #{groupId}
+           AND STATUS = 'PENDING'
     </select>
 
     <update id="updateMaxMembers">

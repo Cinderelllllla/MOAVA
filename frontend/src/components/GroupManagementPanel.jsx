@@ -586,8 +586,8 @@ function GroupManagement({ g, onReload }) {
             : '가입 신청 관리'}
         </button>
 
-        {/* 정원 수정 — 모집 중일 때만 */}
-        {isRecruiting && !editingMax && (
+        {/* 정원 수정 — 모집 중이고, 아직 정원의 절반이 안 모였을 때만 (절반이 모이면 모집 마감 단계, 서버도 같은 규칙) */}
+        {isRecruiting && !canCloseRecruitment && !editingMax && (
           <button
             type="button"
             className="btn soft"
@@ -600,7 +600,7 @@ function GroupManagement({ g, onReload }) {
       </div>
 
       {/* 정원 수정 칸 (MOA-105) */}
-      {isRecruiting && editingMax && (
+      {isRecruiting && !canCloseRecruitment && editingMax && (
         <form className="capacity-edit" onSubmit={handleSaveMax}>
           <label htmlFor={`max-members-${g.groupId}`}>정원</label>
           <span className="input-unit has-unit capacity-input">
@@ -621,7 +621,7 @@ function GroupManagement({ g, onReload }) {
           </button>
           <button type="button" className="btn soft" disabled={savingMax} onClick={() => setEditingMax(false)}>취소</button>
           <small id={`max-members-hint-${g.groupId}`} className="capacity-hint">
-            {minMaxMembers}~30명 · 지금 참여 인원({currentMembersCount}명)보다 적게는 줄일 수 없어요.
+            {minMaxMembers}~30명 · 지금 참여 인원({currentMembersCount}명)보다 적게는 줄일 수 없어요. 바꾸면 회원과 가입 신청자에게 알림이 가요.
           </small>
         </form>
       )}
