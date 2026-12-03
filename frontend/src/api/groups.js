@@ -110,6 +110,11 @@ export const groupStatusLabel = (s, currentMembers, maxMembers) => {
 
   return GROUP_STATUS_LABEL[s] || '확인 중';
 };
+/** 모임 상태 칩 색 클래스 (MOA-105): 모집 중 초록 · 모집 종료 청록 · 운영 중 파랑 · 해산 검토 중 빨강 · 해산 완료 회색 */
+export const groupStatusClass = (s, currentMembers, maxMembers) => {
+  if (groupStatusLabel(s, currentMembers, maxMembers) === '모집 종료') return 'st-full';
+  return { RECRUITING: 'st-recruiting', ACTIVE: 'st-active', DISSOLVE_PENDING: 'st-dissolving', DISSOLVED: 'st-dissolved' }[s] || '';
+};
 /** 서버 모임 목적 코드(GYE_GROUP.PURPOSE) → 화면 문구 */
 export const PURPOSE_LABEL = { SAVINGS: '목돈 마련', INVEST: '재테크', SOCIAL: '친목', STARTUP: '창업', TRAVEL: '여행' };
 export const purposeLabel = p => PURPOSE_LABEL[p] || p || '-';

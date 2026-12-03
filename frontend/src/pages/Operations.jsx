@@ -18,6 +18,7 @@ import { groups } from '../api';
 import { PageHead, Card, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
 import { formatRegionFromServer } from '../common/regions';
+import Icon from '../components/Icon';
 
 import { wonFromKrw } from '../common/format';
 
@@ -86,8 +87,10 @@ function ServerOperations() {
           : '내 계모임의 상태와 납입, 운영 기록을 확인해요.'}
       >
         {g && <span className="ops-badges">
-          <span className="pill">{groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}</span>
-          <span className={`pill ${g.role === 'OWNER' ? 'mine' : ''}`}>{roleLabel(g.role)}</span>
+          <span className={`pill ${groups.groupStatusClass(g.status, g.currentMembers, g.maxMembers)}`}>{groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}</span>
+          {g.role === 'OWNER'
+            ? <span className="pill leader-pill"><Icon name="crown" size={13} />{roleLabel(g.role)}</span>
+            : <span className="pill">{roleLabel(g.role)}</span>}
         </span>}
       </PageHead>
 
