@@ -57,7 +57,7 @@ function Page({ page }) {
     <Head k="AI 금융 분석" t="이모아님의 분석 결과" />
     <div className="w-two">
       <div className="w-card w-big"><small>추천 월 납입액</small><b>15만 원</b><div className="w-gauge"><i style={{ width: '29%' }} /></div></div>
-      <div className="w-card">{[['추천 상한', '월수입 12%'], ['안전계수', '0.5'], ['월 가용 금액', '52만 원']].map(([l, v]) => <div className="w-kv" key={l}><small>{l}</small><b>{v}</b></div>)}</div>
+      <div className="w-card">{[['추천 상한', '월수입 12%'], ['연체 위험 등급', '안정'], ['월 가용 금액', '52만 원']].map(([l, v]) => <div className="w-kv" key={l}><small>{l}</small><b>{v}</b></div>)}</div>
     </div>
     <div className="w-card"><b className="w-ct">월별 수입 · 지출</b><div className="w-chart short">{BARS.map(([a, b], i) => <span key={i}><i style={{ height: `${a}%` }} /><i style={{ height: `${b}%` }} /></span>)}</div></div>
   </>;
@@ -85,7 +85,7 @@ function Page({ page }) {
     <div className="w-stats">{[['가입 신청 대기', '1건', 'on'], ['증빙 확인 대기', '2건', 'on'], ['수령 순서 처리', '0건', ''], ['내 동의 필요', '0건', '']].map(([l, v, on]) =>
       <div className={`w-card w-todo ${on}`} key={l}><small>{l}</small><b>{v}</b></div>)}</div>
     <div className="w-two">
-      <div className="w-card w-health"><div className="w-ring"><b>95</b><small>점</small></div><span><b className="w-ct">모임 건강도</b><small>이번 달 납입 6/6명 · 연체 0건</small></span></div>
+      <div className="w-card w-health"><div className="w-ring"><b>6/6</b><small>명</small></div><span><b className="w-ct">이번 달 납입 현황</b><small>납입 확인 6명 · 미제출 0명</small></span></div>
       <div className="w-card">{[['모집', '진행 중 · 6/6명'], ['납입일', '매월 5일'], ['수령 순서', '확정'], ['모임 계좌', '카카오뱅크 3333-01-****']].map(([l, v]) => <div className="w-kv" key={l}><small>{l}</small><b>{v}</b></div>)}</div>
     </div>
   </>;
