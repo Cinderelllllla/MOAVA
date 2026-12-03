@@ -299,7 +299,15 @@ export function ProofAttachment({ data }) {
   }, [isImageOpen]);
 
   if (String(data || '').startsWith('data:application/pdf')) {
-    return <a className="pdf-proof-link" href={data} target="_blank" rel="noopener noreferrer" download="MOAVA_거래증빙.pdf"><Icon name="file" size={16} />PDF 증빙 보기 · 저장</a>;
+    // 미리 보기만 (저장 기능은 뺐다, MOA-105). 브라우저가 data: 주소를 새 탭으로 여는 걸 막아서 blob 주소로 바꿔 연다
+    const openPdf = async e => {
+      e.preventDefault();
+      const blob = await (await fetch(data)).blob();
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    };
+    return <a className="pdf-proof-link" href="#pdf-preview" onClick={openPdf}><Icon name="file" size={16} />PDF 증빙 미리 보기</a>;
   }
 
   return (

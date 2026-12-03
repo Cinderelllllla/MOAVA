@@ -319,6 +319,14 @@ export async function updateAccount(f) {
 // 8. 회원 탈퇴 (서버 API 없음 → 화면에서 "준비 중")
 // ========================================
 
+/** 내 정보 수정 전 비밀번호 확인 (MOA-105) — POST /api/auth/me/verify-password, 맞으면 204 · 틀리면 오류 */
+export async function verifyPassword(password) {
+  await apiFetch('/api/auth/me/verify-password', {
+    method: 'POST',
+    body: JSON.stringify({ password: String(password ?? '') })
+  });
+}
+
 export async function withdrawAccount(password) {
   const u = currentUser();
 

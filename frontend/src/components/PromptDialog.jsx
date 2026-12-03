@@ -12,7 +12,8 @@ let openDialog = null;   // PromptHost 가 등록한다
 
 /**
  * @param {{ title: string, message?: string, defaultValue?: string, placeholder?: string,
- *           required?: boolean, multiline?: boolean, readOnly?: boolean, confirmText?: string, cancelText?: string|null }} options
+ *           required?: boolean, multiline?: boolean, readOnly?: boolean, confirmText?: string, cancelText?: string|null,
+ *           inputType?: string }} options   inputType: 'password' 면 글자를 가린다 (MOA-105)
  * @returns {Promise<string|null>}
  */
 export function askText(options) {
@@ -73,6 +74,8 @@ export function PromptHost() {
       {dlg.message && <p id="prompt-message" className="prompt-message">{dlg.message}</p>}
       {!dlg.confirm && <>
         <Field ref={inputRef} className="control prompt-input" value={value} readOnly={dlg.readOnly}
+          type={dlg.multiline ? undefined : (dlg.inputType || 'text')}
+          autoComplete={dlg.inputType === 'password' ? 'current-password' : undefined}
           placeholder={dlg.placeholder} aria-label={dlg.title} rows={dlg.multiline ? 3 : undefined}
           onChange={e => setValue(e.target.value)} />
         {dlg.required && <small className="muted mini">필수 입력이에요.</small>}
