@@ -1241,3 +1241,7 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .mg-pending-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 /* 마이 홈 통계 카드: 값이 아직 없을 때 큰 숫자 자리에 연한 안내 글자 (MOA-105) */
 :root[data-theme] .stat .value .stat-empty{font-size:17px;font-weight:600;color:var(--t-text4)}
+/* 마이 홈 내 계모임 카드: 오른쪽 화살표 (마우스를 올리면 살짝 움직임) */
+:root[data-theme] .dash-group-chevron{flex:0 0 auto;margin-left:6px;color:var(--t-text4);transition:transform .15s,color .15s}
+:root[data-theme] button:hover .dash-group-chevron{transform:translateX(2px);color:var(--t-blue-text)}
+:root[data-theme] .dash-group-left{display:inline-flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}

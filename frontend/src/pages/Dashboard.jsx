@@ -210,10 +210,15 @@ export default function Dashboard() {
                       className="item-head"
                       style={{ margin: 0 }}
                     >
-                      <b>{g.title}</b>
-                      <span className={`pill ${g.role === 'OWNER' ? 'mine' : ''}`}>
-                        {g.role === 'OWNER' ? '모임장' : '회원'} · {groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}
+                      {/* 모임명 바로 옆에 역할·상태 칩 (MOA-105) */}
+                      <span className="dash-group-left">
+                        <b>{g.title}</b>
+                        <span className={`pill ${g.role === 'OWNER' ? 'mine' : ''}`}>
+                          {g.role === 'OWNER' ? '모임장' : '회원'} · {groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}
+                        </span>
                       </span>
+                      {/* 카드 전체가 모임 상세로 가는 버튼이라 글자 대신 오른쪽 화살표만 (MOA-105) */}
+                      <Icon name="right" size={18} className="dash-group-chevron" />
                     </div>
 
                     <p
@@ -224,7 +229,6 @@ export default function Dashboard() {
                       {' · '}매월 {g.payDay}일
                       {' · '}{formatRegionFromServer(g)}
                       {` · 최대 ${g.maxMembers}명`}
-                      {' · '}모임 상세 →
                     </p>
                   </button>
                 ))
