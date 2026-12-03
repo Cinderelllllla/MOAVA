@@ -6,7 +6,7 @@ import { groups, admin, procedures, memberName } from '../../api';
 import { PageHead, Card, Input, Empty } from '../../components/ui';
 import { LoadState } from '../../components/shared';
 import Icon from '../../components/Icon';
-import { formatKrw } from '../../common/format';
+import { formatKrw, digitsOnlyKeyDown } from '../../common/format';
 import { askText, askConfirm } from '../../components/PromptDialog';
 import { formatAuditEventLabel } from '../../api/groupOperations';
 import useAsyncAction from '../../common/useAsyncAction';
@@ -77,6 +77,15 @@ export function AdminDashboard() {
   const recentLogs = state.data?.recentLogs || [];
   const demoEnabled = Boolean(state.data?.demoEnabled);
 
+  // 처리 대기 업무: 관리자가 직접 처리하는 항목만 (stale = 3일 넘게 처리 안 된 건)
+  const tasks = state.data?.pendingTasks || {};
+  const taskRows = [
+    { label: '미처리 신고', count: tasks.openReports ?? 0, stale: tasks.staleReports ?? 0, to: '/admin/support' },
+    { label: '진행 중 미납', count: tasks.openOverdues ?? 0, stale: 0, to: '/admin/overdue' },
+    { label: '해산 승인 대기', count: tasks.pendingDissolutions ?? 0, stale: tasks.staleDissolutions ?? 0, to: '/admin/dissolve' }
+  ];
+  const totalTasks = taskRows.reduce((sum, t) => sum + t.count, 0);
+
   return <>
     <PageHead
       kicker="ADMIN CONSOLE"
@@ -93,15 +102,15 @@ export function AdminDashboard() {
       loadingText="대시보드 통계를 불러오는 중이에요."
     >
       <div className="grid cols4">
-        <Stat label="전체 회원 (활성)" val={`${stats.totalMembers ?? 0}명`} ico="◌" to="/admin/sanctions" />
+        <Stat label="활성 회원" val={`${stats.totalMembers ?? 0}명`} ico="◌" to="/admin/sanctions" />
         <Stat label="전체 계모임" val={`${stats.totalGroups ?? 0}개`} ico="☁" to="/admin/groups" />
         <Stat label="해산 승인 대기" val={`${stats.pendingDissolutions ?? 0}건`} ico="◇" to="/admin/dissolve" />
         <Stat label="가입 제한 회원" val={`${stats.bannedMembers ?? 0}명`} ico="⚑" to="/admin/sanctions" />
       </div>
 
-      <div className="grid cols2 section">
+      <div className="grid section" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)' }}>
         <Card>
-          <h2>최근 운영 이력 (최근 7건)</h2>
+          <h2>최근 운영 이력</h2>
           {recentLogs.length ? (
             <div className="tablewrap">
               <table>
@@ -136,37 +145,68 @@ export function AdminDashboard() {
           )}
         </Card>
 
-        <Card>
-          <h2>시연용 데이터 관리</h2>
-          <p className="muted mini">
-            관리자 전용 테스트 회원 5명 생성 (이메일 중복 방지, 초기 비밀번호 <b>Test1234!</b>)
-          </p>
-          {demoEnabled ? (
-            <div className="actions">
-              <button className="btn small primary" disabled={busy} onClick={handleCreateTestMembers}>
-                테스트 회원 5명 준비
-              </button>
-              <button className="btn small danger" disabled={busy} onClick={handleResetDemo}>
-                시연 데이터 초기화
-              </button>
-            </div>
-          ) : (
-            <p className="muted mini" style={{ marginTop: 8 }}>
-              현재 환경에서는 시연용 데이터 관리 기능이 비활성화되어 있습니다.
-            </p>
-          )}
-          {demoResult && (
-            <div className="info mini" style={{ marginTop: 12 }}>
-              <b>{demoResult.message}</b>
-              {demoResult.createdEmails?.length > 0 && (
-                <div style={{ marginTop: 6 }}>
-                  생성된 계정 (초기 비밀번호: <code>Test1234!</code>):{' '}
-                  {demoResult.createdEmails.join(', ')}
+        {/* 오른쪽 세로줄: 처리 대기 업무 + 시연 도구 (내용 높이만큼만) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18, alignSelf: 'start', minWidth: 0 }}>
+          <Card>
+            <h2>
+              처리 대기 업무{' '}
+              {totalTasks > 0 && <span className="pill warn">{totalTasks}건</span>}
+            </h2>
+            {totalTasks === 0 ? (
+              <Empty>지금 처리할 업무가 없어요.</Empty>
+            ) : (
+              <div className="list">
+                {taskRows.map(t => (
+                  <button
+                    key={t.to}
+                    type="button"
+                    className="list-item item-head"
+                    style={{ width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit', opacity: t.count ? 1 : 0.55 }}
+                    onClick={() => nav(t.to)}
+                  >
+                    <b>{t.label}</b>
+                    <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      {t.stale > 0 && <span className="pill danger">3일 이상 {t.stale}건</span>}
+                      <b>{t.count}건</b>
+                      <span aria-hidden="true">›</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          {/* 시연 도구: 개발·시연 환경(demoEnabled)에서만 표시, 기본 접힘 */}
+          {demoEnabled && (
+            <details className="card">
+              <summary style={{ cursor: 'pointer', fontWeight: 800 }}>시연 도구 (개발·시연 환경 전용)</summary>
+              <div style={{ marginTop: 12 }}>
+                <p className="muted mini">
+                  관리자 전용 테스트 회원 5명 생성 (이메일 중복 방지, 초기 비밀번호 <b>Test1234!</b>)
+                </p>
+                <div className="actions">
+                  <button className="btn small primary" disabled={busy} onClick={handleCreateTestMembers}>
+                    테스트 회원 5명 준비
+                  </button>
+                  <button className="btn small danger" disabled={busy} onClick={handleResetDemo}>
+                    시연 데이터 초기화
+                  </button>
                 </div>
-              )}
-            </div>
+                {demoResult && (
+                  <div className="info mini" style={{ marginTop: 12 }}>
+                    <b>{demoResult.message}</b>
+                    {demoResult.createdEmails?.length > 0 && (
+                      <div style={{ marginTop: 6 }}>
+                        생성된 계정 (초기 비밀번호: <code>Test1234!</code>):{' '}
+                        {demoResult.createdEmails.join(', ')}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </details>
           )}
-        </Card>
+        </div>
       </div>
     </LoadState>
   </>;
@@ -253,12 +293,12 @@ export function AdminDissolve() {
           {pending.length ? pending.map(item => (
             <div className="list-item" key={item.dissolutionRequestId ?? item.groupId}>
               <div className="item-head">
-                <b>{item.groupTitle || `모임 #${item.groupId}`} (#{item.groupId})</b>
+                <b>{item.groupTitle || '(모임 이름 없음)'}</b>
                 <span className="pill">{item.statusBadge || item.status}</span>
               </div>
               <p>해산 사유: {item.reason}</p>
               <p className="muted mini">
-                모임장: {item.leaderName || `회원 #${item.requestedBy}`} · 신청일: {item.requestedAt || '-'} · 회원 {item.memberCount ?? 0}명 · 미처리 증빙 {item.unconfirmedProofCount ?? 0}건 · 진행 중 탈퇴 {item.activeWithdrawalCount ?? 0}건
+                모임장: {item.leaderName || '-'} · 신청일: {item.requestedAt || '-'} · 회원 {item.memberCount ?? 0}명 · 미처리 증빙 {item.unconfirmedProofCount ?? 0}건 · 진행 중 탈퇴 {item.activeWithdrawalCount ?? 0}건
               </p>
               <p className="mini">
                 총 납입 확인 금액(참고): <b>{formatKrw(item.totalConfirmedAmount)}</b> · 1/N 참고 금액: <b>{formatKrw(item.perMemberRefundAmount)}</b>
@@ -311,7 +351,7 @@ export function AdminDissolve() {
           {done.length ? done.map(item => (
             <div className="list-item" key={item.dissolutionRequestId ?? item.groupId}>
               <div className="item-head">
-                <b>{item.groupTitle || `모임 #${item.groupId}`} (#{item.groupId})</b>
+                <b>{item.groupTitle || '(모임 이름 없음)'}</b>
                 <span className="pill">{item.statusBadge || '승인 완료'}</span>
               </div>
               <p className="muted mini">
@@ -337,6 +377,8 @@ export function AdminDissolve() {
             label="모임 번호 (groupId)"
             name="exemptGroupId"
             type="number"
+            inputMode="numeric"
+            onKeyDown={digitsOnlyKeyDown}
             min={1}
             placeholder="예: 101"
             value={exemptForm.groupId}
@@ -346,6 +388,8 @@ export function AdminDissolve() {
             label="탈퇴 신청 번호 (withdrawalId)"
             name="exemptWithdrawalId"
             type="number"
+            inputMode="numeric"
+            onKeyDown={digitsOnlyKeyDown}
             min={1}
             placeholder="예: 1"
             value={exemptForm.withdrawalId}
@@ -369,7 +413,6 @@ export function AdminDissolve() {
                   <table>
                     <thead>
                       <tr>
-                        <th>회원 ID</th>
                         <th>이름</th>
                         <th>회원 상태</th>
                         <th>동의 상태</th>
@@ -381,7 +424,6 @@ export function AdminDissolve() {
                     <tbody>
                       {targetsState.items.map(t => (
                         <tr key={t.memberId}>
-                          <td>#{t.memberId}</td>
                           <td>{t.memberName || '-'}</td>
                           <td>{t.memberStatus || '-'}</td>
                           <td><span className="pill">{CONSENT_STATUS_LABELS[t.status] || t.status}</span></td>
@@ -438,12 +480,10 @@ export function AdminRefs() {
     return () => { alive = false; };
   }, [tab, reloadKey]);
 
+  // 참조번호는 모임장 승인 시 자동 발급된다. 여기서는 번호가 빠진 예전 승인 건만 다음 번호로 자동 발급 (직접 입력 없음)
   const assign = p => runAction(async () => {
-    let suggestion = '';
-    try { suggestion = (await admin.fetchRefNoSuggestion()) || ''; } catch { /* 제안을 못 받아도 직접 입력하거나 비워서 자동 지정 가능 */ }
-    const ref = await askText({ title: '거래 참조번호 지정', message: '비워 두면 다음 번호로 자동 지정돼요.', defaultValue: suggestion });
-    if (ref === null) return; // 취소
-    const r = await run(() => admin.assignAdminRefNo(p.paymentProofId, ref), res => `참조번호 ${res?.refNo ?? ''}를 지정했어요.`);
+    if (!await askConfirm('이 증빙에 다음 참조번호를 자동 발급할까요?')) return;
+    const r = await run(() => admin.assignAdminRefNo(p.paymentProofId, null), res => `참조번호 ${res?.refNo ?? ''}를 발급했어요.`);
     if (r.ok) reload();
   });
 
@@ -457,7 +497,7 @@ export function AdminRefs() {
   });
 
   return <>
-    <PageHead kicker="EVIDENCE REFERENCES" title="거래 참조번호 관리" sub="증빙은 회원이 등록하고 거래 참조번호는 ADMIN이 지정합니다. 정정은 사유와 함께 이력이 남습니다.">
+    <PageHead kicker="EVIDENCE REFERENCES" title="거래 참조번호 관리" sub="증빙은 회원이 등록하고, 모임장이 승인하면 거래 참조번호가 자동 발급됩니다. 정정은 사유와 함께 이력이 남습니다.">
       <button className="btn soft" onClick={reload}>새로고침</button>
     </PageHead>
     <div className="actions">
@@ -469,7 +509,7 @@ export function AdminRefs() {
         {state.items.length ? state.items.map(p => (
             <div className="list-item" key={p.paymentProofId}>
               <div className="item-head">
-                <b>{p.groupTitle || `모임 #${p.groupId}`} · {monthLabel(p.payMonth)}월분 {p.roundNo}회차 · {formatKrw(p.amount)}</b>
+                <b>{p.groupTitle || '(모임 이름 없음)'} · {monthLabel(p.payMonth)}월분 {p.roundNo}회차 · {formatKrw(p.amount)}</b>
                 <span className="pill">{PROOF_STATUS_LABEL[p.status] || p.status}</span>
               </div>
               <p className="muted mini">
@@ -481,7 +521,7 @@ export function AdminRefs() {
                 {p.refNo
                     ? <button className="btn small soft" disabled={busy} onClick={() => correct(p)}>참조번호 정정 (사유)</button>
                     : p.status === 'CONFIRMED'
-                        ? <button className="btn small primary" disabled={busy} onClick={() => assign(p)}>참조번호 지정</button>
+                        ? <button className="btn small primary" disabled={busy} onClick={() => assign(p)}>자동 발급</button>
                         : <span className="muted mini">납입 확인 후 지정 가능</span>}
               </div>
             </div>
@@ -552,7 +592,7 @@ export function AdminOverdue() {
   ).size;
 
   return <>
-    <PageHead kicker="OVERDUE CONTROL" title="관리자 미납 관리" sub="매일 02:00 배치가 납입일 + 5일 경과 &amp; 납입 확인 없음을 감지해 목록에 올립니다. 관리자는 감지 건을 선택해 조치합니다.">
+    <PageHead kicker="OVERDUE CONTROL" title="관리자 미납 관리" sub="매일 09:00 배치가 납입일 + 5일 경과 &amp; 납입 확인 없음을 감지해 목록에 올립니다. 관리자는 감지 건을 선택해 조치합니다.">
       <button className="btn soft" onClick={reload}>새로고침</button>
     </PageHead>
     <LoadState status={state.status} error={state.error} onRetry={reload} loadingText="미납 목록을 불러오는 중이에요.">
@@ -564,7 +604,7 @@ export function AdminOverdue() {
           <tbody>
           {state.open.length ? state.open.map(c => (
               <tr key={c.overdueCaseId}>
-                <td>{c.groupTitle || `모임 #${c.groupId}`}<br /><small className="muted">규칙: {OD_POLICY_LABEL[c.overduePolicy] || c.overduePolicy || '-'}</small></td>
+                <td>{c.groupTitle || '(모임 이름 없음)'}<br /><small className="muted">규칙: {OD_POLICY_LABEL[c.overduePolicy] || c.overduePolicy || '-'}</small></td>
                 <td>{c.memberName || '-'}</td>
                 <td>{monthLabel(c.payMonth)}</td>
                 <td>{c.elapsedDays ?? '-'}일</td>

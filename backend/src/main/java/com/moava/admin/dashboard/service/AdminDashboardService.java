@@ -41,6 +41,7 @@ public class AdminDashboardService {
 
         return AdminDashboardDTO.DashboardResponse.builder()
                 .stats(stats)
+                .pendingTasks(dashboardMapper.selectPendingTasks())
                 .recentLogs(recentLogs)
                 .demoEnabled(!isProd)
                 .build();

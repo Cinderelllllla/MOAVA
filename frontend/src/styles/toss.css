@@ -1342,3 +1342,6 @@ html{scrollbar-gutter:stable}
   :root[data-theme] .hero.has-getsuni{padding-right:24px}
   .getsuni-side{gap:10px}
 }
+:root[data-theme] .consent-info-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+:root[data-theme] .consent-info-grid>div{font-size:14px}
+@media (max-width:640px){:root[data-theme] .consent-info-grid{grid-template-columns:1fr}}

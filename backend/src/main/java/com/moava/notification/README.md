@@ -65,7 +65,7 @@ public class ProofService {
 ```java
 // 수령 순서 동의 요청 → 신청자 빼고 모임 전원
 notificationService.notifyGroup(groupId, NotifType.CONSENT_REQ, requestId,
-        Map.of("groupId", groupId, "group", groupName, "item", "수령 순서 변경", "deadline", "11월 19일"),
+        Map.of("groupId", groupId, "group", groupName, "item", "수령 순서 변경"),
         List.of(applicantId));
 
 // 미납 5일차 → 관리자 전원
@@ -84,7 +84,7 @@ notificationService.notifyAdmins(NotifType.OVERDUE_5D, overdueCaseId,
 | 코드 | 언제 | 필요한 값 | 이동 경로 |
 |---|---|---|---|
 | `JOIN_RESULT` | 가입 승인·거절·만료 | group, result(승인/거절/만료) | /my-groups |
-| `CONSENT_REQ` | 계좌 변경·모임장 승계·수령 순서·탈퇴 정산 동의 요청 | groupId, group, item, deadline | /procedures?groupId= |
+| `CONSENT_REQ` | 계좌 변경·모임장 승계·수령 순서·탈퇴 정산 동의 요청 | groupId, group, item | /procedures?groupId= |
 | `CONSENT_RESULT` | 위 절차 확정·부결·만료 | groupId, item, group, result, detail(없으면 "") | /procedures?groupId= |
 | `PROOF_REVISION` | 증빙 보완 요청 | groupId, group, round, reason | /evidence?groupId= |
 | `PAY_DUE_3D` | 납입일 3일 전 (배치, **SMS**) | groupId, group, month, payDate, amount | /evidence?groupId= |

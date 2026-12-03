@@ -76,7 +76,7 @@ src/
 1. `vite.config.js` proxy `/api` → Spring Boot 8080, `/ws` → STOMP (이미 설정됨)
 2. `src/api/auth.js`부터 함수 본문을 axios 호출로 교체 (반환 형태 유지: 성공은 값, 실패는 `throw new Error(메시지)`)
 3. `mock/db.js`의 조회 헬퍼(`group`, `joined`, `leader`…)는 API 응답 캐시를 읽도록 변경
-4. 지도 → Kakao Maps(`components/map`), 채팅 → STOMP(`components/chat`), 추천·검색 → ES `moava_group`, 미납 감지 → `@Scheduled` 02:00 배치, 위험 등급 → FastAPI RISK_SCORE
+4. 지도 → Kakao Maps(`components/map`), 채팅 → STOMP(`components/chat`), 추천·검색 → ES `moava_group`, 미납 감지 → `@Scheduled` 09:00 배치, 위험 등급 → FastAPI RISK_SCORE
 5. 금액: 화면 `won()` 만 원, API·DB는 원 단위(`krw()`)
 
 ## 명세 기준 반영 사항

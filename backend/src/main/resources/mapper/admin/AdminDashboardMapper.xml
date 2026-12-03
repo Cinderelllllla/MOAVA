@@ -34,6 +34,30 @@
         FROM DUAL
     </select>
 
+    <!-- 처리 대기 업무 건수 (신고 · 해산은 3일 경과 건수 포함, 미납은 생성일 컬럼이 없어 건수만) -->
+    <select id="selectPendingTasks"
+            resultType="com.moava.admin.dashboard.dto.AdminDashboardDTO$PendingTasks">
+        SELECT
+            (SELECT COUNT(*)
+             FROM SUPPORT_REPORT
+             WHERE STATUS IN ('RECEIVED', 'REVIEWING', 'MORE_INFO')) AS openReports,
+            (SELECT COUNT(*)
+             FROM SUPPORT_REPORT
+             WHERE STATUS IN ('RECEIVED', 'REVIEWING', 'MORE_INFO')
+               AND CREATED_AT &lt; SYSDATE - 3) AS staleReports,
+            (SELECT COUNT(*)
+             FROM OVERDUE_CASE
+             WHERE STATUS IN ('DETECTED', 'WARNED', 'RESTRICTED')) AS openOverdues,
+            (SELECT COUNT(*)
+             FROM DISSOLUTION_REQUEST
+             WHERE STATUS = 'PENDING') AS pendingDissolutions,
+            (SELECT COUNT(*)
+             FROM DISSOLUTION_REQUEST
+             WHERE STATUS = 'PENDING'
+               AND CREATED_AT &lt; SYSDATE - 3) AS staleDissolutions
+        FROM DUAL
+    </select>
+
     <!-- 최근 운영 이력 7건 (이름 마스킹은 서비스 계층에서 공통 NameMasker 적용) -->
     <select id="selectRecentAuditLogs"
             resultType="com.moava.admin.dashboard.dto.AdminDashboardDTO$RecentAuditRow">

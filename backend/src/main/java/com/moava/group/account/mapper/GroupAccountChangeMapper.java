@@ -11,6 +11,8 @@ public interface GroupAccountChangeMapper {
 
     Long lockGroup(@Param("groupId") Long groupId);
 
+    String findGroupTitle(@Param("groupId") Long groupId);
+
     String findGroupStatus(@Param("groupId") Long groupId);
 
     String findActiveOwnerName(

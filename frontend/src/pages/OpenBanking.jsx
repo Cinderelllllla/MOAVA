@@ -9,6 +9,10 @@ import Icon from '../components/Icon';
 import Getsuni from '../components/Getsuni';
 import { askConfirm } from '../components/PromptDialog';
 
+// 금액 칸: type="number"가 허용하는 e, E, +, -, . 입력 막기 (GroupNew.jsx와 같은 방식)
+const digitsOnly = e => { if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault(); };
+const manwonHint = v => (Number(v) >= 10000 ? `= ${(Number(v) / 10000).toLocaleString('ko-KR')}만 원` : undefined);
+
 function fmtYmd(ymd, hms) {
   if (!ymd || ymd.length !== 8) return ymd || '-';
   const d = `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
@@ -329,7 +333,22 @@ export default function OpenBanking() {
     setBusyKey('');
     if (r.ok) {
       setTransferTranId('');
-      setTransferReceipt(r.value);
+      // 이체한 모임(받는 모임장 계좌의 모임)을 영수증에 같이 기억 → [납입 증빙 하러 가기]에서 사용
+      const target = leaderTargets.find(t => t.fintechUseNum === transferForm.toFintechUseNum && t.groupId);
+      setTransferReceipt({ ...r.value, groupId: target?.groupId, groupTitle: target?.groupTitle });
+      // 모임 계좌로 이체했으면 바로 납입 증빙 화면으로 이동 (모임·납입일·거래번호 자동 채움)
+      if (target?.groupId) {
+        const d = String(r.value?.bankTranDate || '');
+        const qs = new URLSearchParams({
+          groupId: String(target.groupId),
+          from: 'transfer',
+          tranId: String(r.value?.bankTranId || ''),
+          amt: String(r.value?.tranAmt || ''),
+          ...(d.length === 8 ? { date: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` } : {}),
+        });
+        nav(`/evidence?${qs}`);
+        return;
+      }
       await loadAll();
     }
   };
@@ -480,7 +499,7 @@ export default function OpenBanking() {
                   placeholder="예: 110-123-456789 (하이픈 포함/미포함 모두 가능)"
                   required
                   value={quickForm.accountNo}
-                  onChange={e => setQuickForm(f => ({ ...f, accountNo: e.target.value }))}
+                  onChange={e => setQuickForm(f => ({ ...f, accountNo: e.target.value.replace(/[^0-9-]/g, '') }))}   // 숫자·하이픈만
                 />
                 <div className="form-grid">
                   <Input
@@ -518,6 +537,8 @@ export default function OpenBanking() {
                       label="초기 잔액"
                       name="quickInitialBalance"
                       type="number"
+                      inputMode="numeric"
+                      onKeyDown={digitsOnly}
                       unit="원"
                       hint="비우면 새 계좌는 100만 원, 다시 연결한 계좌는 지금 잔액 그대로예요"
                       min={0}
@@ -734,6 +755,9 @@ export default function OpenBanking() {
                       label="충전 금액"
                       name="depositAmt"
                       type="number"
+                      inputMode="numeric"
+                      onKeyDown={digitsOnly}
+                      hint={manwonHint(depositForm.amount)}
                       unit="원"
                       min={1}
                       max={100000000}
@@ -797,6 +821,8 @@ export default function OpenBanking() {
                       label="가상 잔액 직접 지정 (선택)"
                       name="syncInitBal"
                       type="number"
+                      inputMode="numeric"
+                      onKeyDown={digitsOnly}
                       unit="원"
                       min={0}
                       placeholder="비우면 현재 잔액 유지"
@@ -1006,7 +1032,7 @@ export default function OpenBanking() {
                           {t.groupTitle ? (
                             <>모임: <strong>{t.groupTitle}</strong> · 월 회비 {formatKrw(t.monthlyDuesAmt)}</>
                           ) : (
-                            <>핀테크번호: <code>{t.fintechUseNum}</code></>
+                            <>핀테크번호: <strong>{t.fintechUseNum}</strong></>
                           )}
                         </div>
                       </button>
@@ -1051,6 +1077,9 @@ export default function OpenBanking() {
                   label="이체 금액"
                   name="transferAmt"
                   type="number"
+                  inputMode="numeric"
+                  onKeyDown={digitsOnly}
+                  hint={manwonHint(transferForm.amount)}
                   unit="원"
                   min={1}
                   max={100000000}
@@ -1096,12 +1125,35 @@ export default function OpenBanking() {
                     <Pill>{transferReceipt.bankTranDate}</Pill>
                   </div>
                   <p className="mini" style={{ marginTop: 8, marginBottom: 0 }}>
-                    거래고유번호: <code>{transferReceipt.bankTranId}</code>
+                    거래고유번호: <strong>{transferReceipt.bankTranId}</strong>
                     <br />
                     출금: {transferReceipt.fromBankName} ({transferReceipt.fromHolderName}) → 수취: {transferReceipt.toBankName} ({transferReceipt.toHolderNameMasked})
                     <br />
                     이체 금액: <strong>{formatKrw(transferReceipt.tranAmt)}</strong> · 출금 후 잔액: <strong>{formatKrw(transferReceipt.fromAfterBalanceAmt)}</strong>
                   </p>
+                  {/* 다음 단계: 납입 증빙 (모임·납입일·거래번호 자동 채움) */}
+                  {transferReceipt.groupId && (
+                    <div className="actions" style={{ marginTop: 10 }}>
+                      <button
+                        type="button"
+                        className="btn small primary"
+                        onClick={() => {
+                          const d = String(transferReceipt.bankTranDate || '');
+                          const qs = new URLSearchParams({
+                            groupId: String(transferReceipt.groupId),
+                            from: 'transfer',
+                            tranId: String(transferReceipt.bankTranId || ''),
+                            amt: String(transferReceipt.tranAmt || ''),
+                            ...(d.length === 8 ? { date: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` } : {}),
+                          });
+                          nav(`/evidence?${qs}`);
+                        }}
+                      >
+                        납입 증빙 하러 가기 →
+                      </button>
+                      <span className="muted mini">이 영수증 화면을 캡처해 증빙으로 올리면 돼요.</span>
+                    </div>
+                  )}
                   </div>
                 </div>
               )}

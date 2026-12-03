@@ -22,7 +22,7 @@ public enum NotifType {
     /** result: 승인 / 거절 / 만료 */
     JOIN_RESULT(Receiver.MEMBER, "가입 신청 결과 안내", "{group} 가입 신청이 {result}됐어요.", "/my-groups", false),
     /** item: 계좌 변경 / 모임장 승계 / 모임장 승계 수락 / 수령 순서 변경 / 탈퇴 정산안 */
-    CONSENT_REQ(Receiver.MEMBER, "동의가 필요해요", "{group} {item} 동의 요청이 왔어요. {deadline}까지 선택해 주세요.", "/procedures?groupId={groupId}", false),
+    CONSENT_REQ(Receiver.MEMBER, "동의가 필요해요", "{group} {item} 동의 요청이 왔어요. 확인 후 동의 여부를 선택해 주세요.", "/procedures?groupId={groupId}", false),
     /** result: 확정 / 부결 / 만료, detail: 추가 안내 (없으면 "") */
     CONSENT_RESULT(Receiver.MEMBER, "{item} 결과 안내", "{group} {item} 요청이 {result}됐어요. {detail}", "/procedures?groupId={groupId}", false),
     PROOF_REVISION(Receiver.MEMBER, "증빙 보완이 필요해요", "{group} {round}회차 증빙 보완 요청: {reason}", "/evidence?groupId={groupId}", false),

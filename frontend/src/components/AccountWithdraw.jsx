@@ -44,6 +44,9 @@ export default function AccountWithdraw({ onClose }) {
     ) : (
       <div className="field">
         <label htmlFor="withdrawPassword">비밀번호 확인</label>
+        {/* 브라우저 자동 채우기가 FAQ 검색창에 이메일을 넣지 않도록 아이디 칸을 숨겨 둔다 */}
+        <input type="text" name="username" autoComplete="username" value={user?.email || ''}
+          readOnly hidden tabIndex={-1} aria-hidden="true" />
         <input id="withdrawPassword" type="password" value={password} onChange={e => setPassword(e.target.value)}
           placeholder="현재 비밀번호 입력" autoComplete="current-password" />
       </div>

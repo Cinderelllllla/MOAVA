@@ -27,6 +27,7 @@ export const AUDIT_EVENT_LABELS = {
   ORDER_CONSENT: '수령 순서 동의 응답',
   ORDER_CONFIRM: '수령 순서 확정',
   PAYOUT_RECEIVED: '곗돈 수령 완료',
+  PAYOUT_TRANSFER: '곗돈 지급 이체',
   WITHDRAW_REQUEST: '중도 탈퇴 신청',
   SETTLEMENT_SET: '정산안 등록',
   SETTLEMENT_CONSENT: '정산안 동의 응답',
@@ -109,4 +110,37 @@ export async function fetchGroupAuditLogs(
   return apiFetch(`/api/v1/groups/${gid}/audit-logs?${params.toString()}`, {
     method: 'GET',
   });
+}
+
+/**
+ * 곗돈 지급 미리보기 (모임장 전용) — 지급액·모임 계좌 잔액·받는 회원의 모의 계좌 목록
+ * GET /api/v1/groups/{groupId}/members/{memberId}/payout-transfer
+ */
+export async function fetchPayoutTransferPreview(groupId, memberId) {
+  const gid = requireValidId(groupId, '모임 번호');
+  const mid = requireValidId(memberId, '회원 번호');
+  return apiFetch(`/api/v1/groups/${gid}/members/${mid}/payout-transfer`, { method: 'GET' });
+}
+
+/**
+ * 곗돈 지급 이체 (모임 계좌 → 회원 모의 계좌) + 수령 완료 표시
+ * POST /api/v1/groups/{groupId}/members/{memberId}/payout-transfer
+ */
+export async function transferPayout(groupId, memberId, toFintechUseNum) {
+  const gid = requireValidId(groupId, '모임 번호');
+  const mid = requireValidId(memberId, '회원 번호');
+  return apiFetch(`/api/v1/groups/${gid}/members/${mid}/payout-transfer`, {
+    method: 'POST',
+    body: JSON.stringify({ toFintechUseNum }),
+  });
+}
+
+/**
+ * 모임 계좌 거래내역 (모임장·ACTIVE 회원)
+ * GET /api/v1/groups/{groupId}/account/transactions?page=1&size=10
+ */
+export async function fetchGroupAccountLedger(groupId, { page = 1, size = 10 } = {}) {
+  const gid = requireValidId(groupId, '모임 번호');
+  const qs = new URLSearchParams({ page: String(page), size: String(size) });
+  return apiFetch(`/api/v1/groups/${gid}/account/transactions?${qs}`, { method: 'GET' });
 }
