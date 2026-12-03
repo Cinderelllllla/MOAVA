@@ -235,7 +235,7 @@ export default function Journey() {
               </div>
               <div className="journey-recommend-list">
                 <p className="muted mini" style={{ marginBottom: 10 }}>
-                  추천 모임 {recItems.length}건 · 추천액 차이가 작고 건강도가 높은 순으로 정렬했어요.
+                  추천 모임 {recItems.length}건 · 추천 납입액과 가까운 순으로 정렬했어요.
                 </p>
                 {recItems.map((g) => (
                   <GroupCard

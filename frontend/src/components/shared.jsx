@@ -70,7 +70,7 @@ export function GroupCard({ g, selected, onSelect, onSim }) {
   const targetId = g.groupId ?? g.id;
   return <div className={`list-item group-choice ${selected ? 'selected' : ''}`} role="button" tabIndex={0} aria-pressed={!!selected} onClick={() => onSelect(g.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(g.id); } }}>
     <div className="item-head"><b>{g.title}</b><span className={`pill ${isJoined ? 'mine' : ''}`}>{isJoined ? (isLeader ? '내 모임 · 모임장' : '참여 중') : g.status}</span></div>
-    <p className="muted mini">{g.region} · {g.purpose} · 월 {won(g.amount)} · 매월 {g.payDay}일 · {current}/{max}명{g.healthScore != null ? ` · 건강도 ${g.healthScore}점` : ''}</p>
+    <p className="muted mini">{g.region} · {g.purpose} · 월 {won(g.amount)} · 매월 {g.payDay}일 · {current}/{max}명</p>
     <div className="group-card-actions"><button type="button" className="btn small primary" onClick={e => { e.stopPropagation(); onSelect(g.id); }}>상세 보기</button>{isJoined && <button type="button" className="btn small soft" onClick={e => { e.stopPropagation(); setUi({ selected: targetId }); nav(`/operations?groupId=${encodeURIComponent(targetId)}`); }}>모임 상세</button>}</div>
   </div>;
 }
@@ -125,7 +125,6 @@ export function GroupInfo({ g, onSim }) {
     ['납입일', `매월 ${g.payDay}일`],
     ['운영 기간', `${g.months}개월`],
     ['참여 인원', `${current} / ${max}명`],
-    ...(g.healthScore != null ? [['모임 건강도', `${g.healthScore}점`]] : []),
   ];
   return <div className="group-info-full"><span className={`pill ${isJoined ? 'mine' : ''}`}>{isJoined ? (isLeader ? '내 모임 · 모임장' : '참여 중 · ' + g.status) : g.status}</span><h2>{g.title}</h2><p>{g.description || '모임 소개가 등록되지 않았습니다.'}</p>
     <div className="group-info-rows">{rows.map(([k, v]) => <div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>
