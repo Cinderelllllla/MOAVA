@@ -1258,3 +1258,14 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .metric .stat-cta{font-size:inherit;font-weight:600;letter-spacing:inherit;line-height:inherit;color:var(--t-text5)}   /* 옆 숫자와 같은 크기, 덜 굵고 흐리게 */
 :root[data-theme] .metric .stat-cta:hover{color:var(--t-blue-text)}
 :root[data-theme] .notice-read-hint{margin:-4px 0 12px}
+/* 모임 상태 칩 색 (groupStatusClass, MOA-105) */
+:root[data-theme] .pill.st-recruiting{background:var(--t-green-pale)!important;color:var(--t-green)!important}
+:root[data-theme] .pill.st-full{background:var(--t-teal-pale)!important;color:var(--t-teal)!important}
+:root[data-theme] .pill.st-active{background:var(--t-blue-pale)!important;color:var(--t-blue-text)!important}
+:root[data-theme] .pill.st-dissolving{background:var(--t-red-pale)!important;color:var(--t-red)!important}
+:root[data-theme] .pill.st-dissolved{background:var(--t-fill)!important;color:var(--t-text4)!important}
+/* 모임장 칩: 남색 바탕 + 흰 글씨 + 왕관 */
+:root[data-theme] .pill.leader-pill{display:inline-flex;align-items:center;gap:4px;background:color-mix(in srgb,var(--t-text) 72%,#fff)!important;color:#fff!important}   /* 강조 남색보다 한 단계 옅게 */
+:root[data-theme="v9meeting"] .pill.leader-pill{background:#3d6aa8!important}
+/* 비공개 모임 칩: 보라 (상태 칩 색과 겹치지 않게, MOA-105) */
+:root[data-theme] .pill.private-pill{background:var(--t-purple-pale)!important;color:var(--t-purple)!important}
