@@ -12,6 +12,7 @@ import { formatKrw } from '../../common/format';
 import { formatAuditEventLabel } from '../../api/groupOperations';
 import { GROUP_STATUS_LABEL, PURPOSE_LABEL } from '../../api/groups';
 import SelectBox from '../../components/SelectBox';
+import Pager from '../../components/Pager';
 
 const PAGE_SIZE = 8;
 
@@ -40,18 +41,6 @@ const INITIAL_FILTER = {
   actorAdminId: 'all',
   page: 0,
 };
-
-function buildPageNumbers(currentPage, totalPages) {
-  if (totalPages <= 0) return [];
-  if (totalPages === 1) return [0];
-  const windowSize = 5;
-  let start = Math.max(0, currentPage - Math.floor(windowSize / 2));
-  let end = Math.min(totalPages - 1, start + windowSize - 1);
-  start = Math.max(0, end - windowSize + 1);
-  const nums = [];
-  for (let i = start; i <= end; i += 1) nums.push(i);
-  return nums;
-}
 
 export default function AdminGroupsPage() {
   const auditSectionRef = useRef(null);
@@ -192,7 +181,6 @@ export default function AdminGroupsPage() {
   const totalCount = Number(auditData.totalCount || 0);
   const totalPages = Number(auditData.totalPages || 0);
   const currentPage = Number(auditData.page ?? filter.page);
-  const pageNumbers = buildPageNumbers(currentPage, totalPages);
 
   const detail = detailState.data;
 
@@ -549,35 +537,8 @@ export default function AdminGroupsPage() {
             )}
           </LoadState>
 
-          {/* 8건 페이징 컨트롤 */}
-          <div className="actions policy-history-pages">
-            <button
-              type="button"
-              className="btn small soft"
-              disabled={!auditData.hasPrev || currentPage <= 0}
-              onClick={() => setFilter(prev => ({ ...prev, page: Math.max(0, currentPage - 1) }))}
-            >
-              이전
-            </button>
-            {pageNumbers.map(num => (
-              <button
-                key={num}
-                type="button"
-                className={`btn small ${num === currentPage ? 'primary' : 'soft'}`}
-                onClick={() => setFilter(prev => ({ ...prev, page: num }))}
-              >
-                {num + 1}
-              </button>
-            ))}
-            <button
-              type="button"
-              className="btn small soft"
-              disabled={!auditData.hasNext}
-              onClick={() => setFilter(prev => ({ ...prev, page: currentPage + 1 }))}
-            >
-              다음
-            </button>
-          </div>
+          {/* 8건 페이징 — 공통 페이지 번호 (10개 묶음 · 맨 앞/뒤 이동, MOA-105) */}
+          <Pager page={currentPage} totalPages={totalPages} onChange={num => setFilter(prev => ({ ...prev, page: num }))} />
         </div>
       </Card>
     </div>

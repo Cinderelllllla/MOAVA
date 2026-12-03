@@ -10,6 +10,7 @@ import {
 } from '../api/groupOperations';
 import { Card, Empty } from './ui';
 import { LoadState } from './shared';
+import Pager from './Pager';
 import SelectBox from './SelectBox';
 
 const PAGE_SIZE = 8;
@@ -19,18 +20,6 @@ const ACTOR_TYPE_LABEL = {
   ADMIN: '관리자',
   SYSTEM: '시스템',
 };
-
-function buildPageNumbers(currentPage, totalPages) {
-  if (totalPages <= 0) return [];
-  if (totalPages === 1) return [0];
-  const windowSize = 5;
-  let start = Math.max(0, currentPage - Math.floor(windowSize / 2));
-  let end = Math.min(totalPages - 1, start + windowSize - 1);
-  start = Math.max(0, end - windowSize + 1);
-  const nums = [];
-  for (let i = start; i <= end; i += 1) nums.push(i);
-  return nums;
-}
 
 export default function GroupAuditLogPanel({ groupId, refreshKey = 0 }) {
   const [eventType, setEventType] = useState('ALL');
@@ -82,7 +71,6 @@ export default function GroupAuditLogPanel({ groupId, refreshKey = 0 }) {
   const eventTypes = data?.eventTypes || [];
   const totalCount = data?.totalCount ?? 0;
   const totalPages = data?.totalPages ?? 0;
-  const pageNumbers = buildPageNumbers(page, totalPages);
 
   const handleFilterChange = e => {
     setEventType(e.target.value);
@@ -185,43 +173,8 @@ export default function GroupAuditLogPanel({ groupId, refreshKey = 0 }) {
               </table>
             </div>
 
-            {totalPages > 1 && (
-              <div
-                className="actions"
-                style={{
-                  marginTop: 14,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                }}
-              >
-                <button
-                  type="button"
-                  className="btn small soft"
-                  disabled={!data?.hasPrev}
-                  onClick={() => setPage(p => Math.max(0, p - 1))}
-                >
-                  이전
-                </button>
-                {pageNumbers.map(num => (
-                  <button
-                    key={num}
-                    type="button"
-                    className={`btn small ${num === page ? 'primary' : 'soft'}`}
-                    onClick={() => setPage(num)}
-                  >
-                    {num + 1}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="btn small soft"
-                  disabled={!data?.hasNext}
-                  onClick={() => setPage(p => p + 1)}
-                >
-                  다음
-                </button>
-              </div>
-            )}
+            {/* 공통 페이지 번호 (10개 묶음 · 맨 앞/뒤 이동, MOA-105) */}
+            <Pager page={page} totalPages={totalPages} onChange={setPage} />
           </>
         )}
       </LoadState>

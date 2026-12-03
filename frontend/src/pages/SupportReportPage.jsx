@@ -15,6 +15,9 @@ import { PageHead, Card, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
 import SelectBox from '../components/SelectBox';
 import { LimitedTextarea } from '../components/LimitedField';
+import Pager, { pageSlice } from '../components/Pager';
+
+const REPORTS_PER_PAGE = 5;   // 나의 신고 내역 한 페이지에 5건 (MOA-105)
 
 const MAX_DETAIL_LENGTH = 4000;
 
@@ -56,6 +59,9 @@ export default function SupportReportPage() {
   });
 
   const reload = useCallback(() => setReloadKey(k => k + 1), []);
+  // 나의 신고 내역 페이지 (0부터). 목록을 새로 받으면(새 신고 접수 등) 첫 페이지로
+  const [reportPage, setReportPage] = useState(0);
+  useEffect(() => { setReportPage(0); }, [reloadKey]);
 
   useEffect(() => {
     if (isAdmin) return undefined;
@@ -258,9 +264,9 @@ export default function SupportReportPage() {
             onRetry={reload}
             loadingText="나의 신고 내역을 불러오는 중이에요."
           >
-            {reportsState.items.length ? (
+            {reportsState.items.length ? (<>
               <div className="list">
-                {reportsState.items.map(r => (
+                {pageSlice(reportsState.items, reportPage, REPORTS_PER_PAGE).map(r => (
                   <div className="list-item" key={r.reportId}>
                     <div className="item-head">
                       <div>
@@ -308,7 +314,8 @@ export default function SupportReportPage() {
                   </div>
                 ))}
               </div>
-            ) : (
+              <Pager page={reportPage} totalPages={Math.ceil(reportsState.items.length / REPORTS_PER_PAGE)} onChange={setReportPage} />
+            </>) : (
               <Empty>접수한 신고 내역이 없습니다.</Empty>
             )}
           </LoadState>
