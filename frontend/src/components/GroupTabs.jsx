@@ -50,8 +50,15 @@ function GroupTabsBar({ pathname }) {
   const valid = my.items.some(g => String(g.groupId) === gid);
 
   // 주소의 모임이 없거나 내 모임이 아니면 첫 모임으로 (다른 쿼리(tab 등)는 그대로 둔다). 목록 화면은 주소를 건드리지 않음
+  // 단, 목록에 없으면 바로 바꾸지 않고 서버에서 한 번 새로 받아 본다 (방금 만든·가입한 모임일 수 있음, MOA-105)
+  const retriedFor = useRef(null);
   useEffect(() => {
     if (onList || my.status !== 'ready' || !my.items.length || valid) return;
+    if (gid && retriedFor.current !== gid) {
+      retriedFor.current = gid;
+      my.reload();
+      return;
+    }
     const next = new URLSearchParams(params);
     next.set('groupId', String(my.items[0].groupId));
     setParams(next, { replace: true });
