@@ -12,6 +12,8 @@ export default function AccountWithdraw() {
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [withdrawing, setWithdrawing] = useState(false);
+  // 처음엔 [탈퇴하시겠습니까?] 버튼만 보이고, 눌러야 비밀번호 칸·탈퇴 버튼이 펼쳐진다 (MOA-105)
+  const [open, setOpen] = useState(false);
   const isSocialOnly = Boolean(user?.signupType && user.signupType !== 'EMAIL');
 
   const handleWithdraw = async () => {
@@ -20,7 +22,10 @@ export default function AccountWithdraw() {
       toast('탈퇴하려면 비밀번호를 입력해 주세요.');
       return;
     }
-    const confirmed = await askConfirm('정말 회원 탈퇴할까요?\n\n탈퇴하면 되돌릴 수 없어요.', { confirmText: '탈퇴' });
+    const confirmed = await askConfirm(
+      '정말 탈퇴하시겠습니까?\n\n탈퇴하면 되돌릴 수 없습니다. 계정과 금융 정보, 모임 기록에 다시 들어올 수 없고 같은 계정으로 복구할 수 없어요.',
+      { confirmText: '탈퇴', danger: true }
+    );
     if (!confirmed) return;
     setWithdrawing(true);
     try {
@@ -30,6 +35,14 @@ export default function AccountWithdraw() {
       setWithdrawing(false);
     }
   };
+
+  if (!open) {
+    return <div className="account-withdraw">
+      <div className="actions">
+        <button className="btn soft" type="button" onClick={() => setOpen(true)}>탈퇴하시겠습니까?</button>
+      </div>
+    </div>;
+  }
 
   return <div className="account-withdraw">
     {isSocialOnly ? (
@@ -45,6 +58,7 @@ export default function AccountWithdraw() {
       <button className="btn danger" type="button" onClick={handleWithdraw} disabled={withdrawing}>
         {withdrawing ? '탈퇴 처리 중...' : '회원 탈퇴'}
       </button>
+      <button className="btn soft" type="button" disabled={withdrawing} onClick={() => { setOpen(false); setPassword(''); }}>취소</button>
     </div>
   </div>;
 }
