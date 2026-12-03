@@ -588,7 +588,7 @@ export function AdminOverdue() {
   ).size;
 
   return <>
-    <PageHead kicker="OVERDUE CONTROL" title="관리자 미납 관리" sub="매일 02:00 배치가 납입일 + 5일 경과 &amp; 납입 확인 없음을 감지해 목록에 올립니다. 관리자는 감지 건을 선택해 조치합니다.">
+    <PageHead kicker="OVERDUE CONTROL" title="관리자 미납 관리" sub="매일 09:00 배치가 납입일 + 5일 경과 &amp; 납입 확인 없음을 감지해 목록에 올립니다. 관리자는 감지 건을 선택해 조치합니다.">
       <button className="btn soft" onClick={reload}>새로고침</button>
     </PageHead>
     <LoadState status={state.status} error={state.error} onRetry={reload} loadingText="미납 목록을 불러오는 중이에요.">

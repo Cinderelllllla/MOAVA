@@ -14,7 +14,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * F26 미납 자동 감지 (매일 02:00 배치에서 호출)
+ * F26 미납 자동 감지 (매일 09:00 배치에서 호출)
  * - 납입일 3일 전: 그 달 증빙을 아직 안 올린 회원에게 납입 안내(PAY_DUE_3D) — 알림 담당자와 합의해 미납 배치에서 함께 처리
  * - 미납 1일 차·5일 차: 회원에게 납입 안내(PAY_OVERDUE)
  * - 미납 5일 차 이상 + 아직 감지 안 된 건: OverdueCaseRegistrar가 저장(DETECTED)·관리자 알림(OVERDUE_5D)·감사 로그를 한 건씩 처리
