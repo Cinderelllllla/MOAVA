@@ -15,6 +15,7 @@ import { FinanceAssessmentStatus, LoadState, MonthlyChart, RiskLabel } from '../
 import { won, wonFromKrw } from '../common/format';
 import { formatRegionFromServer } from '../common/regions';
 import Icon from '../components/Icon';
+import Getsuni from '../components/Getsuni';
 
 /** 서버의 안 읽은 알림 개수. 실패하면 null(화면에는 '불러오지 못했어요' 표시) */
 function useUnreadCount() {
@@ -77,7 +78,9 @@ export default function Dashboard() {
       />
 
       {/* 맞춤 추천 영역 */}
-      <div className="hero">
+      <div className="hero has-getsuni">
+        {/* 곗순이 인사 (MOA-49) — 오른쪽에 두고, 720px 이하 좁은 화면에서는 숨긴다 */}
+        <span className="hero-getsuni"><Getsuni pose="wave" size={200} /></span>
         <span className="pill">
           AI 맞춤 추천
         </span>
@@ -163,7 +166,8 @@ export default function Dashboard() {
             </button>
           </div>
 
-          <MonthlyChart limit={6} />
+          {/* 마이 홈은 위 곗순이 하나만 둔다 (MOA-49) */}
+          <MonthlyChart limit={6} emptyPose={false} />
         </Card>
 
         {/* 내 계모임 목록 */}

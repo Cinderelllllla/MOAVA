@@ -85,7 +85,8 @@ export default function Simulator() {
         {valid && (
           <>
             {/* 결과: 숫자 카드 세 개 대신 받는 돈 + 달력 줄 + 한 문장 (모임 정보의 간단 시뮬레이션과 같은 모양, MOA-105) */}
-            <div className="section"><SimResult amount={a} members={m} round={r} total={total} /></div>
+            {/* 결과 상자 안 오른쪽 위에 곗순이 payday (MOA-49) */}
+            <div className="section"><SimResult amount={a} members={m} round={r} total={total} pose="payday" /></div>
 
             <div className="section">
               <div className="item-head" style={{ marginBottom: 8 }}>

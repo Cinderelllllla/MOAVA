@@ -130,8 +130,8 @@ export default function ProofList({ groupId, isOwner }) {
     {loading ? <p className="muted mini">증빙 목록을 불러오는 중입니다.</p>
       : error ? <p className="warning mini" role="alert">{error}{' '}
         <button type="button" className="btn small soft" onClick={() => setRefresh((c) => c + 1)}>다시 시도</button></p>
-        : items.length === 0 ? <Empty>이 모임에 등록된 납입 증빙이 없습니다.</Empty>
-          : filtered.length === 0 ? <Empty>{periodLabel(periodFilter)} 증빙이 없어요.</Empty>
+        : items.length === 0 ? <Empty pose={false}>이 모임에 등록된 납입 증빙이 없습니다.</Empty>
+          : filtered.length === 0 ? <Empty pose={false}>{periodLabel(periodFilter)} 증빙이 없어요.</Empty>
             : <>
               <div className="proof-cards">
                 {pageSlice(filtered, page, PAGE_SIZE).map((proof) => {

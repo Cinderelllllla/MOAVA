@@ -14,6 +14,7 @@ import useAsyncAction from '../common/useAsyncAction';
 import { procedures as P, groups as G } from '../api';
 import { fetchPayoutReceipts } from '../api/groupOperations';
 import { PageHead, Card, Flow, Select, Input, Empty } from '../components/ui';
+import Getsuni from '../components/Getsuni';
 import { LoadState } from '../components/shared';
 import { formatKrw, digitsOnlyKeyDown } from '../common/format';
 import LeaderTransferPanel from '../components/LeaderTransferPanel';
@@ -548,7 +549,8 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
 
       {!isOwner ? (
         <>
-          <h3>중도 탈퇴 신청</h3>
+          {/* 탈퇴 신청 칸 곗순이 stay (MOA-49) */}
+          <div className="getsuni-title"><h3>중도 탈퇴 신청</h3><Getsuni pose="stay" size={72} /></div>
           <p className="muted mini">
             곗돈 수령 완료자는 일반 탈퇴가 제한되며 특별 정산 예외 요청만 가능합니다.
           </p>
@@ -1064,7 +1066,7 @@ export function WarningCard({ groupId, leader, dissolved }) {
                 loadingText="참여 회원을 불러오는 중이에요."
             >
               {state.data.length === 0 ? (
-                  <Empty>경고할 수 있는 참여 회원이 없어요.</Empty>
+                  <Empty pose={false}>경고할 수 있는 참여 회원이 없어요.</Empty>
               ) : (
                   <div className="list">
                     {state.data.map(m => {
