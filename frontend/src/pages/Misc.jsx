@@ -270,6 +270,9 @@ export function Account() {
       // 이메일은 바꿀 수 없다 — 지금 이메일 그대로 보낸다
       const result = await run(() => auth.updateAccount({ ...form, email: user?.email || form.email }), '회원정보가 수정되었습니다.');
       if (result.ok) {
+        // 저장한 전화번호를 바로 보여 준다 (전화번호는 브라우저에 저장되지 않아 따로 갱신해야 함, MOA-105)
+        setServerPhone(result.value?.phone || form.phone.trim());
+        setPhoneStatus('ready');
         setEditing(false);
       }
     } finally {

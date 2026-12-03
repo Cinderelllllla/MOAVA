@@ -335,10 +335,12 @@ export default function Evidence() {
             : <>
               {/* 모임 선택은 상단 모임 탭(GroupTabs)에서 한다 (MOA-105) */}
               <form className="section" onSubmit={submitProof}>
-                {redo && <p className="warning mini">
-                  보완 재제출: {redo.period}월분 {redo.round}회차 · 보완 사유 "{redo.reviewMemo}" —
-                  귀속 월·회차·약정액은 변경할 수 없습니다.
-                </p>}
+                {/* 보완 재제출 안내: 어떤 증빙인지 · 보완 사유 · 바꿀 수 있는 것 (MOA-105) */}
+                {redo && <div className="redo-box" role="note">
+                  <b className="redo-title">보완 재제출 · {periodLabel(redo.period)} {redo.round}회차</b>
+                  <div className="redo-reason"><span>보완 사유</span><p>{redo.reviewMemo || '사유 없음'}</p></div>
+                  <small className="muted">귀속 월·회차·약정액은 그대로예요. 실제 납입일과 증빙 파일만 다시 올려 주세요.</small>
+                </div>}
                 <div className="form-grid">
                   {/* 실제 납입일 (귀속 월 자리로 옮김). 모집 마감(운영 시작) 전 날짜와 미래 날짜는 고를 수 없다 (MOA-105) */}
                   <DatePicker

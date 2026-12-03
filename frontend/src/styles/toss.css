@@ -1279,3 +1279,9 @@ html{scrollbar-gutter:stable}
 /* FAQ 안의 눈에 덜 띄는 글자 링크 (예: 탈퇴하시겠습니까?) — 버튼 모양 없이 흐린 밑줄 글자 */
 :root[data-theme] .faq-quiet-link{padding:0;border:0;background:none;font:inherit;font-size:inherit;color:var(--t-text4);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 :root[data-theme] .faq-quiet-link:hover{color:var(--t-text2)}
+/* 납입 증빙 보완 재제출 안내 상자 (MOA-105) */
+:root[data-theme] .redo-box{display:grid;gap:10px;margin-bottom:18px;padding:16px 18px;border-radius:var(--t-radius-m);background:var(--t-surface2);border:1px solid var(--t-line);border-left:4px solid var(--t-blue)}
+:root[data-theme] .redo-title{font-size:15px;color:var(--t-text)}
+:root[data-theme] .redo-reason{display:flex;gap:12px;align-items:baseline}
+:root[data-theme] .redo-reason span{flex:0 0 auto;padding:2px 8px;border-radius:999px;background:var(--t-blue-pale);color:var(--t-blue-text);font-size:12px;font-weight:700}
+:root[data-theme] .redo-reason p{margin:0;color:var(--t-text2);font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
