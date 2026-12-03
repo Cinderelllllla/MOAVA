@@ -14,6 +14,7 @@ import { notifyNotificationsChanged } from '../common/notificationEvents';
 import { PageHead, Card, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
 import SelectBox from '../components/SelectBox';
+import { askConfirm } from '../components/PromptDialog';
 import { LimitedTextarea } from '../components/LimitedField';
 import Pager, { pageSlice } from '../components/Pager';
 
@@ -142,6 +143,12 @@ export default function SupportReportPage() {
   const handleSubmit = async e => {
     e.preventDefault();
     if (submitting || !form.groupId) return;
+    // 접수 전에 한 번 확인 (MOA-105)
+    const groupTitle = groupsState.items.find(g => String(g.groupId) === String(form.groupId))?.title || '선택한 모임';
+    const ok = await askConfirm(`정말 신고하시겠습니까?
+
+'${groupTitle}' 모임을 '${reportCategoryLabel(form.category)}'(으)로 신고해요. 접수한 신고는 관리자가 확인하고, 처리 중에는 그 모임의 채팅을 열람할 수 있어요.`);
+    if (!ok) return;
     setSubmitting(true);
     try {
       const res = await run(
@@ -150,7 +157,9 @@ export default function SupportReportPage() {
           category: form.category,
           detail: form.detail,
         }),
-        data => data?.message || '신고가 접수되었습니다. 실제 계좌 동결·피해 구제는 은행·경찰에 별도로 신고해 주세요.'
+        // 서버 문구의 '은행·경찰…' 부분부터 다음 줄로 (알림은 줄바꿈 문자에서 줄을 바꾼다, MOA-105)
+        data => (data?.message || '신고가 접수되었습니다. 실제 계좌 동결·피해 구제는 불가하므로 은행·경찰 등 공식 기관에 별도로 신고해 주세요.')
+          .replace(/\s*(은행·경찰)/, '\n$1')
       );
       if (res.ok) {
         setForm(prev => ({ ...prev, detail: '' }));

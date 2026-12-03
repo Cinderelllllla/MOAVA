@@ -1249,3 +1249,5 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .pager-btn.active{background:var(--t-text);border-color:var(--t-text);color:var(--t-surface)}
 :root[data-theme] .pager-btn:disabled{opacity:.4;cursor:default}
 :root[data-theme] .pager-summary{margin:14px 0 0;text-align:center}
+/* 알림에 줄바꿈(\n)이 있으면 그 자리에서 줄을 바꾼다 (MOA-105) */
+:root[data-theme] #toast{white-space:pre-line}
