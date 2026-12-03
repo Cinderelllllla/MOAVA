@@ -6,6 +6,7 @@ import {
   DEFAULT_GUIDANCE_NOTICE,
   REPORT_CATEGORIES,
   reportCategoryLabel,
+  cancelMySupportReport,
   createSupportReport,
   fetchMyReportGroups,
   fetchMySupportReports,
@@ -32,6 +33,8 @@ function statusPillKind(status) {
       return 'mine';
     case 'REJECTED':
       return 'danger';
+    case 'CANCELED':
+      return 'mg-dissolved-pill';
     default:
       return '';
   }
@@ -62,6 +65,7 @@ export default function SupportReportPage() {
   const reload = useCallback(() => setReloadKey(k => k + 1), []);
   // 나의 신고 내역 페이지 (0부터). 목록을 새로 받으면(새 신고 접수 등) 첫 페이지로
   const [reportPage, setReportPage] = useState(0);
+  const [cancelingId, setCancelingId] = useState(null);   // 취소 중인 신고 (MOA-105)
   useEffect(() => { setReportPage(0); }, [reloadKey]);
 
   useEffect(() => {
@@ -139,6 +143,20 @@ export default function SupportReportPage() {
       </>
     );
   }
+
+  // 신고 취소: 확인 후 서버에서 CANCELED 로 바꾸고 목록을 다시 받는다 (MOA-105)
+  const handleCancel = async r => {
+    if (cancelingId != null) return;
+    const ok = await askConfirm(`이 신고를 취소할까요?\n\n'${r.groupTitle || '모임 미지정'} · ${reportCategoryLabel(r.category, r.categoryLabel)}' 신고를 취소해요. 취소한 신고는 다시 되돌릴 수 없어요.`);
+    if (!ok) return;
+    setCancelingId(r.reportId);
+    try {
+      await run(() => cancelMySupportReport(r.reportId), '신고를 취소했어요.');
+    } finally {
+      setCancelingId(null);
+      reload();
+    }
+  };
 
   const handleSubmit = async e => {
     e.preventDefault();
@@ -295,6 +313,16 @@ export default function SupportReportPage() {
                       <b>신고 상세</b>
                       <div style={{ marginTop: 4 }}>{r.detail}</div>
                     </div>
+
+                    {/* 관리자가 검토를 시작하기 전(접수)에만 취소할 수 있다 (MOA-105) */}
+                    {r.status === 'RECEIVED' && (
+                      <div className="actions" style={{ marginTop: 10 }}>
+                        <button type="button" className="btn small soft" disabled={cancelingId != null}
+                          onClick={() => handleCancel(r)}>
+                          {cancelingId === r.reportId ? '취소 중…' : '신고 취소'}
+                        </button>
+                      </div>
+                    )}
 
                     {r.adminMemo && (
                       <div className="policy-panel" style={{ marginTop: 8 }}>

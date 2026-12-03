@@ -21,6 +21,7 @@ export const REPORT_STATUSES = [
   { code: 'MORE_INFO', label: '추가 자료 요청' },
   { code: 'CLOSED', label: '처리 완료' },
   { code: 'REJECTED', label: '반려' },
+  { code: 'CANCELED', label: '취소' },   // 신고자가 접수 상태에서 취소 (MOA-105). 관리자가 고를 수는 없다
 ];
 
 /** S15 회원: 신고 대상 모임 선택 목록 조회 */
@@ -80,6 +81,15 @@ export async function fetchAdminSupportReports(status = 'ALL') {
 }
 
 /** A08 관리자: 신고 상태 변경 (처리 메모 필수) */
+/** 내 신고 취소 — 관리자가 검토를 시작하기 전(접수 상태)에만 (MOA-105) */
+export async function cancelMySupportReport(reportId) {
+  const id = Number(reportId);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error('올바른 신고를 선택해 주세요.');
+  }
+  return apiFetch(`/api/v1/support/reports/${id}/cancel`, { method: 'POST' });
+}
+
 export async function updateAdminSupportReportStatus(reportId, { status, adminMemo }) {
   const id = Number(reportId);
   if (!Number.isSafeInteger(id) || id <= 0) {

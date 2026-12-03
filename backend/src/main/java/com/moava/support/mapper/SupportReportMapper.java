@@ -48,6 +48,9 @@ public interface SupportReportMapper {
             @Param("handledBy") Long handledBy
     );
 
+    /** 신고자 본인의 접수 상태 신고를 취소(CANCELED). 바뀐 행 수 (MOA-105) */
+    int cancelReport(@Param("reportId") Long reportId, @Param("memberId") Long memberId);
+
     int insertMemberAuditLog(
             @Param("groupId") Long groupId,
             @Param("actorMemberId") Long actorMemberId,
