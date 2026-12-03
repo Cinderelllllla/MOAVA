@@ -4,7 +4,6 @@
      하위 질문은 접지 않고 답까지 바로 보인다 (대표 질문은 브라우저 기본 details/summary 라 키보드로도 열린다)
    - 검색하면 맞는 하위 질문이 있는 대표 질문만 남기고, 펼친 채로 보여 준다 */
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { PageHead, Card, Empty } from '../components/ui';
 
 /** [분류, 질문, 답] */
@@ -62,7 +61,6 @@ const TOPICS = [
 ];
 
 export default function Faq() {
-  const nav = useNavigate();
   const [q, setQ] = useState('');
   const word = q.trim().toLowerCase();
 
@@ -101,15 +99,5 @@ export default function Faq() {
       </div> : <Empty>"{q}"에 맞는 질문이 없어요. 다른 말로 검색해 보세요.</Empty>}
     </Card>
 
-    {/* 답을 못 찾은 경우 → 신고하기 */}
-    <div className="section">
-      <Card className="faq-more">
-        <div>
-          <h3>원하는 답을 찾지 못했나요?</h3>
-          <p className="muted">계좌 변경 의심, 자금 유용 의심 같은 안전 문제는 신고로 접수해 주세요.</p>
-        </div>
-        <button type="button" className="btn primary" onClick={() => nav('/support')}>신고하기</button>
-      </Card>
-    </div>
   </>;
 }

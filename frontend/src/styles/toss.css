@@ -1215,9 +1215,6 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .faq-item{padding:14px 16px}
 :root[data-theme] .faq-item-q{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--t-text)}
 :root[data-theme] .faq-answer{margin:0;color:var(--t-text2);font-size:14px;line-height:1.75}
-:root[data-theme] .faq-more{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-:root[data-theme] .faq-more h3{margin:0 0 4px}
-:root[data-theme] .faq-more p{margin:0}
 @media(max-width:560px){:root[data-theme] .faq-sub{padding-left:20px}}
 /* 운영 관리: 모집 중 정원 수정 칸 (MOA-105) */
 :root[data-theme] .capacity-edit{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:14px 16px;border-radius:var(--t-radius-m);background:var(--t-surface2)}
