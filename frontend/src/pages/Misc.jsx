@@ -9,12 +9,15 @@ import { notifyNotificationsChanged, isInternalLink, resolveNotificationLink } f
 import RegionSelector from '../components/RegionSelector';
 import { parseRegionFromServer } from '../common/regions';
 import { askConfirm } from '../components/PromptDialog';
+import Pager, { pageSlice } from '../components/Pager';
 
 /* ---- 알림 (F35) — 서버 알림함 API(/api/v1/notifications) 연동 ----
  * 안 읽은 알림(read=N)과 읽은 알림(read=Y)을 서버에서 따로 받아 온다.
  * "읽지 않은 알림 N건"은 상단 배지와 같은 서버 unread-count 값을 쓴다. */
-const PAGE_SIZE = 20; // 서버 최대 50
-const EMPTY_LIST = { items: [], page: -1, hasNext: false };
+const FETCH_SIZE = 50;     // 서버에 한 번에 요청하는 개수 (서버 최대 50)
+const MAX_FETCH_PAGES = 40; // 안전장치: 최대 2000건까지만 받는다
+const LIST_PAGE_SIZE = 10;  // 화면 한 페이지에 보여 줄 알림 수 (MOA-105)
+const EMPTY_LIST = { items: [] };
 /** 최신순(createdAt, id 내림차순) 정렬 + id 중복 제거 */
 const mergeById = (...lists) => {
   const map = new Map();
@@ -38,10 +41,15 @@ const fmtTime = v => {
   const md = `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   return d.getFullYear() === new Date().getFullYear() ? md : `${d.getFullYear()}.${md}`;
 };
-/** read('N'|'Y') 목록을 0 ~ lastPage 페이지까지 다시 불러온다 (더 보기로 열어 둔 페이지 유지) */
-const fetchPages = async (read, lastPage) => {
-  const pages = await Promise.all(Array.from({ length: lastPage + 1 }, (_, page) => fetchNotifications({ read, page, size: PAGE_SIZE })));
-  return { items: mergeById(pages.map(d => d?.items || [])), page: lastPage, hasNext: Boolean(pages[lastPage]?.hasNext) };
+/** read('N'|'Y') 목록을 끝까지 받아 온다. 서버가 전체 개수를 주지 않아서, 받은 뒤 화면에서 10개씩 페이지를 나눈다 (MOA-105) */
+const fetchAll = async read => {
+  const pages = [];
+  for (let page = 0; page < MAX_FETCH_PAGES; page += 1) {
+    const data = await fetchNotifications({ read, page, size: FETCH_SIZE });
+    pages.push(data?.items || []);
+    if (!data?.hasNext) break;
+  }
+  return { items: mergeById(pages) };
 };
 
 /** 알림 한 줄. 링크가 있는 알림만 제목·본문 클릭(제목은 키보드 Enter/Space)으로 이동, 링크 없는 알림은 '읽음' 버튼 */
@@ -74,34 +82,26 @@ export function Notifications() {
   const nav = useNavigate();
   const [unread, setUnread] = useState(EMPTY_LIST), [read, setRead] = useState(EMPTY_LIST);
   const [unreadTotal, setUnreadTotal] = useState(0);
-  const [loading, setLoading] = useState(true), [more, setMore] = useState(null), [error, setError] = useState('');
+  const [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [sel, setSel] = useState([]);
-  const pagesRef = useRef({ N: 0, Y: 0 }); // 더 보기로 열어 둔 마지막 페이지
+  // 페이지 (0부터): 안 읽은 알림 · 읽은 알림 각각 10개씩
+  const [pageN, setPageN] = useState(0), [pageY, setPageY] = useState(0);
+  const pagesN = Math.ceil(unread.items.length / LIST_PAGE_SIZE), pagesY = Math.ceil(read.items.length / LIST_PAGE_SIZE);
+  // 읽음 처리·삭제로 개수가 줄어 지금 페이지가 비면 마지막 페이지로
+  useEffect(() => { if (pageN > 0 && pageN >= pagesN) setPageN(Math.max(0, pagesN - 1)); }, [pageN, pagesN]);
+  useEffect(() => { if (pageY > 0 && pageY >= pagesY) setPageY(Math.max(0, pagesY - 1)); }, [pageY, pagesY]);
   const busyRef = useRef(new Set());       // 읽음 요청 중인 알림 id (중복 클릭 방지)
 
   const reload = useCallback(async () => {
     setLoading(true); setError('');
     try {
-      const [u, r, count] = await Promise.all([fetchPages('N', pagesRef.current.N), fetchPages('Y', pagesRef.current.Y), fetchUnreadNotificationCount()]);
+      const [u, r, count] = await Promise.all([fetchAll('N'), fetchAll('Y'), fetchUnreadNotificationCount()]);
       setUnread(u); setRead(r); setUnreadTotal(count);
     } catch (e) {
       setError(e.message || '알림을 불러오지 못했어요.');
     } finally { setLoading(false); }
   }, []);
   useEffect(() => { reload(); }, [reload]);
-
-  const loadMore = async key => {
-    const cur = key === 'N' ? unread : read, setter = key === 'N' ? setUnread : setRead;
-    const next = cur.page + 1;
-    setMore(key);
-    try {
-      const data = await fetchNotifications({ read: key, page: next, size: PAGE_SIZE });
-      setter(prev => ({ items: mergeById(prev.items, data?.items || []), page: next, hasNext: Boolean(data?.hasNext) }));
-      pagesRef.current[key] = next;
-    } catch (e) {
-      setError(e.message || '알림을 불러오지 못했어요.');
-    } finally { setMore(null); }
-  };
 
   const afterChange = async () => { setSel([]); await reload(); notifyNotificationsChanged(); };
 
@@ -155,7 +155,6 @@ export function Notifications() {
   };
   const toggle = useCallback(id => setSel(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])), []);
   const row = n => <NotificationItem key={n.id} n={n} checked={sel.includes(n.id)} onToggle={toggle} onOpen={open} onRead={markRead} />;
-  const moreBtn = (key, list) => list.hasNext && <div className="actions"><button className="btn soft" onClick={() => loadMore(key)} disabled={more === key}>{more === key ? '불러오는 중…' : '이전 알림 더 보기'}</button></div>;
   const empty = !unread.items.length && !read.items.length;
 
   return <><PageHead kicker="NOTIFICATION CENTER" title={isAdmin ? '관리자 알림' : '내 알림함'} sub="알림을 누르면 읽음 처리되고 관련 화면으로 이동합니다.">
@@ -166,18 +165,19 @@ export function Notifications() {
       {error && <p className="warning" role="alert">{error} <button className="btn small soft" onClick={reload}>다시 시도</button></p>}
       {loading && empty ? <Empty>알림을 불러오는 중이에요…</Empty> : <>
         <h2>읽지 않은 알림 <small className="muted">{unreadTotal}건</small></h2>
-        <div className="list">{unread.items.length ? unread.items.map(row) : <Empty>아직 읽을 알림이 없습니다.</Empty>}</div>
-        {moreBtn('N', unread)}
+        <div className="list">{unread.items.length ? pageSlice(unread.items, pageN, LIST_PAGE_SIZE).map(row) : <Empty>아직 읽을 알림이 없습니다.</Empty>}</div>
+        <Pager page={pageN} totalPages={pagesN} onChange={setPageN} />
         <div className="divider" />
-        <h2>읽음</h2>
-        <div className="list">{read.items.length ? read.items.map(row) : <Empty>읽은 알림이 없습니다.</Empty>}</div>
-        {moreBtn('Y', read)}
+        <h2>읽음 <small className="muted">{read.items.length}건</small></h2>
+        {/* 삭제 안내는 '읽음' 제목 바로 밑으로 (MOA-105) */}
+        <p className="muted mini notice-read-hint">
+          {isAdmin
+            ? '읽은 알림은 체크해서 삭제할 수 있어요. 선택 삭제한 알림은 관리자 알림함에서만 사라지고, 플랫폼 운영 기록은 그대로 남아요.'
+            : '읽은 알림은 체크해서 삭제할 수 있어요. 선택 삭제한 알림은 내 알림함에서만 사라지고, 모임 운영 기록은 그대로 남아요.'}
+        </p>
+        <div className="list">{read.items.length ? pageSlice(read.items, pageY, LIST_PAGE_SIZE).map(row) : <Empty>읽은 알림이 없습니다.</Empty>}</div>
+        <Pager page={pageY} totalPages={pagesY} onChange={setPageY} />
       </>}
-      <p className="muted mini">
-        {isAdmin
-          ? '읽은 알림은 체크해서 삭제할 수 있어요. 선택 삭제한 알림은 관리자 알림함에서만 사라지고, 플랫폼 운영 기록은 그대로 남아요.'
-          : '읽은 알림은 체크해서 삭제할 수 있어요. 선택 삭제한 알림은 내 알림함에서만 사라지고, 모임 운영 기록은 그대로 남아요.'}
-      </p>
     </Card></>;
 }
 

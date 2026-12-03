@@ -10,7 +10,7 @@ import { fetchNotifications, markNotificationRead, markAllNotificationsRead } fr
 import { notifyNotificationsChanged, resolveNotificationLink } from '../common/notificationEvents';
 import Icon from './Icon';
 
-const LIMIT = 6;
+const LIMIT = 10;   // 알림 팝업에는 최근 10개까지 (MOA-105)
 
 /** "2026-11-26T19:16:00" → 방금 전 / N분 전 / N시간 전 / 11.26 */
 function ago(v) {
