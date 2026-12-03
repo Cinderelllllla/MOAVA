@@ -8,7 +8,7 @@ import { ThemeSwitcher } from '../components/Shell';
 import { notifyNotificationsChanged, isInternalLink, resolveNotificationLink } from '../common/notificationEvents';
 import RegionSelector from '../components/RegionSelector';
 import { parseRegionFromServer } from '../common/regions';
-import { askConfirm } from '../components/PromptDialog';
+import { askConfirm, askText } from '../components/PromptDialog';
 import Pager, { pageSlice } from '../components/Pager';
 
 /* ---- 알림 (F35) — 서버 알림함 API(/api/v1/notifications) 연동 ----
@@ -183,11 +183,10 @@ export function Notifications() {
 
 /* ---- 내 정보 (F03 F04) ---- */
 export function Account() {
-  const { user, run, toast } = useApp();
-  const navigate = useNavigate();
+  const { user, run } = useApp();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [withdrawing, setWithdrawing] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   const parsedRegion = parseRegionFromServer(user?.regionSido, user?.regionSigungu, user?.regionDong);
 
@@ -221,7 +220,6 @@ export function Account() {
   };
 
   const [form, setForm] = useState(buildInitialForm);
-  const [password, setPassword] = useState('');
   const change = key => e => {
     setForm(prev => ({
       ...prev,
@@ -229,7 +227,29 @@ export function Account() {
     }));
   };
 
-  const startEditing = () => {
+  const isSocialOnly = Boolean(user?.signupType && user.signupType !== 'EMAIL');
+
+  // 수정 화면은 비밀번호를 확인해야 열린다 (MOA-105). 간편 로그인 가입은 비밀번호가 없어 바로 연다
+  const startEditing = async () => {
+    if (opening) return;
+    if (!isSocialOnly) {
+      const pw = await askText({
+        title: '비밀번호 확인',
+        message: '개인정보를 수정하려면 현재 비밀번호를 입력해 주세요.',
+        inputType: 'password',
+        placeholder: '현재 비밀번호',
+        required: true,
+        confirmText: '확인',
+      });
+      if (pw == null) return;
+      setOpening(true);
+      try {
+        const r = await run(() => auth.verifyPassword(pw));
+        if (!r.ok) return;
+      } finally {
+        setOpening(false);
+      }
+    }
     setForm(buildInitialForm());
     setEditing(true);
   };
@@ -237,9 +257,12 @@ export function Account() {
   const handleUpdate = async e => {
     e.preventDefault();
     if (saving) return;
+    // 저장 전에 한 번 확인 (MOA-105)
+    if (!(await askConfirm('정말 수정하시겠습니까?\n\n입력한 이름·전화번호·활동 지역으로 내 정보를 바꿔요.'))) return;
     setSaving(true);
     try {
-      const result = await run(() => auth.updateAccount(form), '회원정보가 수정되었습니다.');
+      // 이메일은 바꿀 수 없다 — 지금 이메일 그대로 보낸다
+      const result = await run(() => auth.updateAccount({ ...form, email: user?.email || form.email }), '회원정보가 수정되었습니다.');
       if (result.ok) {
         setEditing(false);
       }
@@ -253,34 +276,15 @@ export function Account() {
     setEditing(false);
   };
 
-  const isSocialOnly = Boolean(user?.signupType && user.signupType !== 'EMAIL');
-
-  const handleWithdraw = async () => {
-    if (withdrawing) return;
-    if (!isSocialOnly && !password.trim()) {
-      toast('탈퇴하려면 비밀번호를 입력해 주세요.');
-      return;
-    }
-    const confirmed = await askConfirm('정말 회원 탈퇴할까요?\n\n탈퇴하면 되돌릴 수 없어요.', { confirmText: '탈퇴' });
-    if (!confirmed) return;
-
-    setWithdrawing(true);
-
-    try {
-      const result = await run(() => auth.withdrawAccount(isSocialOnly ? '' : password), '회원 탈퇴가 완료되었습니다.');
-      if (result.ok) {
-        navigate('/login', { replace: true });
-      }
-    } finally {
-      setWithdrawing(false);
-    }
-  };
+  const regionText = [parsedRegion.sido, parsedRegion.sigungu, parsedRegion.dong].filter(v => v && v !== '전체').join(' ')
+    + (parsedRegion.dong && parsedRegion.dong !== '전체' ? '' : ' (읍/면/동은 수정에서 선택할 수 있어요)');
 
   return <><PageHead kicker="MY ACCOUNT" title="내 정보 · 개인정보" sub="활동 지역 등 계정 정보를 확인합니다." />
     <Card>{editing ? (<form onSubmit={handleUpdate}><h2>회원정보 수정</h2>
       <div className="form-grid">
         <Input label="이름" name="name" value={form.name} onChange={change('name')} required />
-        <Input label="이메일" name="email" type="email" value={form.email} onChange={change('email')} required />
+        {/* 이메일은 로그인 아이디라 바꿀 수 없다 (MOA-105) */}
+        <InfoField label="이메일 (변경 불가)" value={user?.email || ''} />
         <Input label="전화번호" name="phone" type="tel" placeholder="010-0000-0000" value={form.phone} onChange={change('phone')} required />
         <RegionSelector
           mode="required"
@@ -306,36 +310,28 @@ export function Account() {
       </div>
     </form>) : (
       <><h2>회원 정보</h2>
+        {/* 보기 전용: 입력칸처럼 눌리지 않고 글자 복사만 된다 (MOA-105) */}
         <div className="form-grid">
-          <Input label="이름" name="name" value={user?.name || ''} readOnly />
-          <Input label="이메일" name="email" type="email" value={user?.email || ''} readOnly />
-          {/* 전화번호 추가, 활동 지역 세 칸은 한 칸으로 합침 (MOA-105) */}
-          <Input label="전화번호" name="phone" type="tel" value={serverPhone || user?.phone || '등록된 번호가 없어요'} readOnly />
-          <Input label="활동 지역" name="region"
-            value={[parsedRegion.sido, parsedRegion.sigungu, parsedRegion.dong].filter(v => v && v !== '전체').join(' ')
-              + (parsedRegion.dong && parsedRegion.dong !== '전체' ? '' : ' (읍/면/동은 수정에서 선택할 수 있어요)')}
-            readOnly />
+          <InfoField label="이름" value={user?.name || ''} />
+          <InfoField label="이메일" value={user?.email || ''} />
+          <InfoField label="전화번호" value={serverPhone || user?.phone || '등록된 번호가 없어요'} />
+          <InfoField label="활동 지역" value={regionText} />
         </div>
         <div className="actions">
-          <button className="btn primary" onClick={startEditing}>내 정보 수정</button></div></>)}
-    <div className="divider"/>
-    <h2>회원 탈퇴</h2>
-    <p className="muted mini">탈퇴 시 회원 계정이 비활성화되며, 기존 모임 참여 상태에 따라 탈퇴가 제한될 수 있습니다.</p>
-    {isSocialOnly ? (
-      <p className="info mini">간편 로그인({user.signupType})으로 가입한 계정이에요. 비밀번호 입력 없이 회원 탈퇴를 진행할 수 있어요.</p>
-    ) : (
-      <div className="field">
-        <label htmlFor="withdrawPassword">비밀번호 확인</label>
-        <input id="withdrawPassword" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="현재 비밀번호 입력" autoComplete="current-password"/>
-      </div>
-    )}
-    <div className="actions">
-      <button className="btn danger" type="button" onClick={handleWithdraw} disabled={withdrawing}>{withdrawing ? '탈퇴 처리 중...' : '회원 탈퇴'}</button>
-    </div>
+          <button className="btn primary" type="button" onClick={startEditing} disabled={opening}>{opening ? '확인 중...' : '내 정보 수정'}</button></div></>)}
+    {/* 회원 탈퇴는 고객센터 FAQ '회원 탈퇴는 어떻게 하나요?'로 옮겼다 (MOA-105) */}
     <div className="theme-settings">
       <h2>화면 테마 설정</h2>
       <p className="muted mini">밝은 테마 또는 어두운 테마를 선택할 수 있습니다.</p>
       <ThemeSwitcher/>
     </div>
     </Card></>;
+}
+
+/** 보기 전용 칸: 입력칸과 같은 모양이지만 눌러도 커서가 생기지 않고, 글자는 드래그해서 복사할 수 있다 */
+function InfoField({ label, value }) {
+  return <div className="field">
+    <span className="field-label">{label}</span>
+    <div className="info-field">{value}</div>
+  </div>;
 }

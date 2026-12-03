@@ -241,6 +241,28 @@ public class MemberService {
     }
 
     @Transactional 
+    /**
+     * 내 정보 수정 화면을 열기 전 비밀번호 확인 (MOA-105). 맞으면 아무 일도 하지 않고, 틀리면 400.
+     * 소셜 전용 회원(PASSWORD_HASH 없음)은 확인할 비밀번호가 없어 통과시킨다 (탈퇴 검증과 같은 규칙).
+     */
+    public void verifyPassword(Long memberId, String password){
+        MemberResponse member = memberMapper.findById(memberId);
+        if(member == null){
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원 정보를 찾을 수 없습니다.");
+        }
+        ensureCanUse(member);
+        String currentHash = memberMapper.findPasswordHashById(memberId);
+        if(currentHash == null || currentHash.isBlank()){
+            return;
+        }
+        if(password == null || password.isBlank()){
+            throw bad("비밀번호를 입력해주세요.");
+        }
+        if(!passwordEncoder.matches(password, currentHash)){
+            throw bad("비밀번호가 일치하지 않습니다.");
+        }
+    }
+
     public void withdraw(Long memberId, String password){
         MemberResponse member = memberMapper.findById(memberId);
 

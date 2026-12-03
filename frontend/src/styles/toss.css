@@ -1269,3 +1269,9 @@ html{scrollbar-gutter:stable}
 :root[data-theme="v9meeting"] .pill.leader-pill{background:#3d6aa8!important}
 /* 비공개 모임 칩: 보라 (상태 칩 색과 겹치지 않게, MOA-105) */
 :root[data-theme] .pill.private-pill{background:var(--t-purple-pale)!important;color:var(--t-purple)!important}
+/* 내 정보 보기 전용 칸 (InfoField, MOA-105): 입력칸 모양이지만 클릭해도 커서·테두리가 생기지 않고, 글자 복사만 된다 */
+:root[data-theme] .field .field-label{font-size:13px;font-weight:700;color:var(--t-text2)}
+:root[data-theme] .info-field{box-sizing:border-box;display:flex;align-items:center;min-height:50px;padding:13px 16px;border-radius:14px;background:var(--t-fill);color:var(--t-text);font-size:15px;cursor:default;user-select:text;word-break:break-all}
+/* FAQ 안 회원 탈퇴 칸 */
+:root[data-theme] .faq-item .account-withdraw{margin-top:14px;padding-top:14px;border-top:1px solid var(--t-line)}
+:root[data-theme] .faq-item .account-withdraw .field{max-width:420px}

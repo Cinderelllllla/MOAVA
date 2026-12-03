@@ -50,6 +50,13 @@ public class MemberController {
         return memberService.updateProfile(getMemberId(authentication), request);
     }
 
+    /** 내 정보 수정 전 비밀번호 확인 (MOA-105). 맞으면 204, 틀리면 400 */
+    @PostMapping("/me/verify-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void verifyPassword(Authentication authentication, @RequestBody(required = false) WithdrawRequest request){
+        memberService.verifyPassword(getMemberId(authentication), request == null ? null : request.password());
+    }
+
     @PutMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(Authentication authentication, @RequestBody PasswordChangeRequest request){
