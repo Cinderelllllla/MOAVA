@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../common/store';
 import { finance } from '../api';
 import { PageHead, Card, Input } from '../components/ui';
-import { krw, signed } from '../common/format';
+import { krw, signed, digitsOnlyKeyDown } from '../common/format';
 import { SimResult } from '../components/shared';
 
 export default function Simulator() {
@@ -56,6 +56,8 @@ export default function Simulator() {
       label={label}
       name={`sim-${key}`}
       type="number"
+      inputMode="numeric"
+      onKeyDown={digitsOnlyKeyDown}
       value={s[key]}
       onChange={(e) => setUi({ sim: { ...s, [key]: e.target.value } })}
       {...props}

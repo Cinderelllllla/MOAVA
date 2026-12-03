@@ -104,7 +104,7 @@ function validateResponse(response, groupId, accountId) {
 // MEMBER 전용 진입점
 // ================================================
 
-export default function GroupAccountConsentPanel({ g }) {
+export default function GroupAccountConsentPanel({ g, onActiveChange }) {
   if (!g || g.role !== 'MEMBER') {
     return null;
   }
@@ -113,6 +113,7 @@ export default function GroupAccountConsentPanel({ g }) {
     <GroupAccountConsentContent
       key={g.groupId}
       groupId={g.groupId}
+      onActiveChange={onActiveChange}
     />
   );
 }
@@ -121,7 +122,7 @@ export default function GroupAccountConsentPanel({ g }) {
 // 일반 회원 동의 패널
 // ================================================
 
-function GroupAccountConsentContent({ groupId }) {
+function GroupAccountConsentContent({ groupId, onActiveChange }) {
   const [info, setInfo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -179,6 +180,8 @@ function GroupAccountConsentContent({ groupId }) {
       }
 
       setInfo(checked);
+      // 진행 중인 신청이 있음 → 모임 상세에서 이 블록을 보여 준다
+      onActiveChange?.(true);
 
     } catch (err) {
       if (
@@ -186,6 +189,8 @@ function GroupAccountConsentContent({ groupId }) {
         requestId === requestRef.current
       ) {
         setError(getErrorMessage(err));
+        // 404 = 진행 중인 신청 없음 → 블록 숨김. 그 외 오류는 문구 확인용으로 보여 준다
+        onActiveChange?.(err?.status !== 404);
       }
 
     } finally {
@@ -401,22 +406,12 @@ function GroupAccountConsentContent({ groupId }) {
 
       {info && (
         <div
-          className="policy-lock"
-          style={{ marginTop: 20 }}
+          className="policy-lock account-change-compact"
+          style={{ marginTop: 12 }}
         >
           <h4>계좌 변경 신청 정보</h4>
 
-          <div className="group-info-rows">
-            <div>
-              <span>소속 모임 ID</span>
-              <strong>{info.groupId}</strong>
-            </div>
-
-            <div>
-              <span>변경 신청 ID</span>
-              <strong>{info.gyeAccountId}</strong>
-            </div>
-
+          <div className="group-info-rows account-change-compact-rows consent-info-grid">
             <div>
               <span>변경할 은행</span>
               <strong>{info.bankName}</strong>
@@ -487,7 +482,7 @@ function GroupAccountConsentContent({ groupId }) {
               role="status"
               style={{
                 color: '#15803d',
-                marginTop: 12
+                marginTop: 8
               }}
             >
               이미 계좌 변경에 동의했습니다.
@@ -498,7 +493,7 @@ function GroupAccountConsentContent({ groupId }) {
           {alreadyRejected && (
             <p
               role="status"
-              style={{ marginTop: 12 }}
+              style={{ marginTop: 8 }}
             >
               계좌 변경을 거절했습니다.
               해당 변경 신청은 종료됩니다.

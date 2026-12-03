@@ -1306,3 +1306,6 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .proof-card-actions-right{display:flex;gap:8px;flex-wrap:wrap}
 /* 곗돈 수령 상자: 큰 제목 아래 바로 붙게 위 여백 줄임 */
 :root[data-theme] .ops-payout-card>.policy-panel{margin-top:4px!important}
+:root[data-theme] .consent-info-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+:root[data-theme] .consent-info-grid>div{font-size:14px}
+@media (max-width:640px){:root[data-theme] .consent-info-grid{grid-template-columns:1fr}}

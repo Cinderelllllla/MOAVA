@@ -16,7 +16,7 @@ import {
   RiskLabel,
   RecommendCalc,
 } from '../components/shared';
-import { won } from '../common/format';
+import { won, digitsOnlyKeyDown } from '../common/format';
 import Icon from '../components/Icon';
 
 const STEPS = ['금융 정보 입력', '소비 분석', '납입액 추천', '모임 추천'];
@@ -168,7 +168,7 @@ export default function Journey() {
   const hasProfile = finance.hasFinanceProfile(f0);
   let content;
   if (step === 1) content = <form noValidate onSubmit={e => { e.preventDefault(); if (!valid) { showMissing(); return; } run(async () => { finance.setSelfReport(answers); await finance.saveFinance(f); }); }}>
-    <div className="form-grid">{FIELDS.map(([k, t]) => <Input key={k} label={t} unit="만 원" name={k} type="number" min={0} required value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} onBlur={touch(k)} error={shown(k)} />)}</div>
+    <div className="form-grid">{FIELDS.map(([k, t]) => <Input key={k} label={t} unit="만 원" name={k} type="number" inputMode="numeric" onKeyDown={digitsOnlyKeyDown} min={0} required value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} onBlur={touch(k)} error={shown(k)} />)}</div>
     {step === 1 && stepHint && <p className="muted mini" style={{ marginTop: 10 }}>비슷한 소득대 평균 소비지출 {won(stepHint.consumption)} · 비소비지출 {won(stepHint.nonconsumption)}</p>}
     <h3 style={{ marginTop: 22 }}>신용 관련 질문</h3>
     <p className="muted mini">연체 위험 등급을 계산하는 데만 쓰고 저장하지 않아요. 다시 분석할 때는 다시 답해 주세요.</p>

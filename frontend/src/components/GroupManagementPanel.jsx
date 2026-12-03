@@ -14,6 +14,7 @@ import { useSearchParams } from 'react-router-dom';
 import { groups } from '../api';
 import { useApp } from '../common/store';
 import { askText, askConfirm } from './PromptDialog';
+import { digitsOnlyKeyDown } from '../common/format';
 
 export default function GroupManagementPanel({
   g,
@@ -607,6 +608,8 @@ function GroupManagement({ g, onReload }) {
             <input
               id={`max-members-${g.groupId}`}
               type="number"
+              inputMode="numeric"
+              onKeyDown={digitsOnlyKeyDown}
               min={minMaxMembers}
               max={30}
               autoFocus

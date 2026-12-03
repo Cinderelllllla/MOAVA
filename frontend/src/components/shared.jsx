@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
 import { finance, groups, joined, leader } from '../api';
-import { won, krw } from '../common/format';
+import { won, krw, digitsOnlyKeyDown } from '../common/format';
 import { Empty, Input } from './ui';
 import Icon from './Icon';
 import { askConfirm } from './PromptDialog';
@@ -185,7 +185,7 @@ export function InlineSimulator({ g, onClose }) {
   const bankTop = saving?.available && saving.topMaxRate != null
     ? finance.savingMaturity(a, n, saving.topMaxRate)
     : null;
-  const F = (label, key, props) => <Input label={label} name={`inline-sim-${key}`} type="number" value={v[key]} onChange={e => setV({ ...v, [key]: e.target.value })} {...props} />;
+  const F = (label, key, props) => <Input label={label} name={`inline-sim-${key}`} type="number" inputMode="numeric" onKeyDown={digitsOnlyKeyDown} value={v[key]} onChange={e => setV({ ...v, [key]: e.target.value })} {...props} />;
   return <div className="inline-sim"><p className="muted mini">{g.title} · 추천 단계와 금융 정보는 그대로 유지돼요.</p>
     <div className="inline-sim-fields">{F('월 납입액', 'amount', { min: 1, step: 1, unit: '만 원' })}{F('참여 인원', 'members', { min: 2, max: 30, unit: '명' })}{F('수령 회차', 'round', { min: 1, max: n, unit: '회차' })}</div>
     {valid ? <>

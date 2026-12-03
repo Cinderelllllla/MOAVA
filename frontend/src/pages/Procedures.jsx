@@ -15,7 +15,7 @@ import { procedures as P, groups as G } from '../api';
 import { fetchPayoutReceipts } from '../api/groupOperations';
 import { PageHead, Card, Flow, Select, Input, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
-import { formatKrw } from '../common/format';
+import { formatKrw, digitsOnlyKeyDown } from '../common/format';
 import LeaderTransferPanel from '../components/LeaderTransferPanel';
 import { askText, askConfirm } from '../components/PromptDialog';
 import SelectBox from '../components/SelectBox';
@@ -157,7 +157,7 @@ export default function Procedures() {
   const dissolveCount = dissolution?.status === 'PENDING' ? 1 : 0;
 
   const tabs = [
-    ['order', '수령 순서', orderCount],
+    ['order', '수령 신청', orderCount],
     ['withdraw', '탈퇴 · 정산', withdrawCount],
     ['dissolve', '해산', dissolveCount],
     ['leader', '모임장 승계', 0],
@@ -169,7 +169,7 @@ export default function Procedures() {
 
   // 탭마다 화면 머리(영문 머리말·제목·설명)를 바꾼다 — 납입 증빙·경고 화면과 같은 모양 (MOA-105)
   const head = {
-    order: ['PAYOUT ORDER', '수령 순서', '누가 몇 번째 달에 곗돈을 받을지 정하고, 바꾸고 싶으면 요청해요.'],
+    order: ['PAYOUT ORDER', '수령 신청', '누가 몇 번째 달에 곗돈을 받을지 정하고, 바꾸고 싶으면 요청해요.'],
     leader: ['LEADER TRANSFER', '모임장 승계', '모임장 권한과 모임 계좌를 다른 회원에게 넘겨요. 모임원 전원이 동의해야 해요.'],
     withdraw: ['WITHDRAWAL', '탈퇴 · 정산', '중도 탈퇴를 신청하고, 낸 돈과 받은 돈을 정산해요. 다른 회원의 동의가 필요해요.'],
     dissolve: ['DISSOLUTION', '해산', '모임을 끝낼 때 사유를 적어 신청해요. 관리자가 정산을 확인한 뒤 승인해요.'],
@@ -334,6 +334,8 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
                 label="희망 수령 회차"
                 name="orderRound"
                 type="number"
+                inputMode="numeric"
+                onKeyDown={digitsOnlyKeyDown}
                 unit="회차"
                 min={1}
                 value={roundNo}

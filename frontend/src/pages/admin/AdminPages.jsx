@@ -6,7 +6,7 @@ import { groups, admin, procedures, memberName } from '../../api';
 import { PageHead, Card, Input, Empty } from '../../components/ui';
 import { LoadState } from '../../components/shared';
 import Icon from '../../components/Icon';
-import { formatKrw } from '../../common/format';
+import { formatKrw, digitsOnlyKeyDown } from '../../common/format';
 import { askText, askConfirm } from '../../components/PromptDialog';
 import { formatAuditEventLabel } from '../../api/groupOperations';
 import useAsyncAction from '../../common/useAsyncAction';
@@ -377,6 +377,8 @@ export function AdminDissolve() {
             label="모임 번호 (groupId)"
             name="exemptGroupId"
             type="number"
+            inputMode="numeric"
+            onKeyDown={digitsOnlyKeyDown}
             min={1}
             placeholder="예: 101"
             value={exemptForm.groupId}
@@ -386,6 +388,8 @@ export function AdminDissolve() {
             label="탈퇴 신청 번호 (withdrawalId)"
             name="exemptWithdrawalId"
             type="number"
+            inputMode="numeric"
+            onKeyDown={digitsOnlyKeyDown}
             min={1}
             placeholder="예: 1"
             value={exemptForm.withdrawalId}

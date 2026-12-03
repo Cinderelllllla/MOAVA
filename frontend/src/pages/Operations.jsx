@@ -8,6 +8,7 @@ import GroupAccountChangePanel from '../components/GroupAccountChangePanel';
 import GroupAccountConsentPanel from '../components/GroupAccountConsentPanel';
 import GroupPayoutReceiptPanel from '../components/GroupPayoutReceiptPanel';
 import GroupAuditLogPanel from '../components/GroupAuditLogPanel';
+import GroupAccountLedger from '../components/GroupAccountLedger';
 import { GroupRulesCard } from './Procedures';
 
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -32,6 +33,8 @@ function ServerOperations() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const [auditRefreshKey, setAuditRefreshKey] = useState(0);
+  // 계좌 변경 동의 블록: 진행 중인 신청이 있을 때만 보인다 (패널이 조회 결과로 알려 줌)
+  const [consentActive, setConsentActive] = useState(false);
   // 모임 계좌 인증 상태 (계좌 관리 칸이 알려 줌) → 계좌 변경 칸을 열지 정한다 (MOA-105)
   const [accountVerifyStatus, setAccountVerifyStatus] = useState(null);
 
@@ -186,6 +189,18 @@ function ServerOperations() {
               </Card>
             </div>
 
+            {/* 모임 계좌 거래내역 (모임장·회원 모두) — 회비 입금·곗돈 지급 추적 */}
+            <div className="section">
+              <Card className="ops-flat">
+                <h2>모임 계좌 거래내역</h2>
+                <GroupAccountLedger
+                  key={`ledger-${g.groupId}`}
+                  groupId={g.groupId}
+                  refreshKey={auditRefreshKey}
+                />
+              </Card>
+            </div>
+
             {/* F28 곗돈 수령 완료 표시 — 납입과 다른 상자로 분리 (MOA-105) */}
             <div className="section">
               <Card className="ops-flat ops-payout-card">
@@ -201,12 +216,13 @@ function ServerOperations() {
 
             {/* 3. 계좌 변경 동의 — 일반 회원 */}
             {g.role === 'MEMBER' && (
-              <div id="account-change-consent" className="section">
+              <div id="account-change-consent" className="section" style={consentActive ? undefined : { display: 'none' }}>
                 <Card>
                   <h2>계좌 변경 동의</h2>
                   <GroupAccountConsentPanel
                     key={`account-consent-${g.groupId}`}
                     g={g}
+                    onActiveChange={setConsentActive}
                   />
                 </Card>
               </div>
