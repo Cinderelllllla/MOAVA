@@ -1257,3 +1257,4 @@ html{scrollbar-gutter:stable}
 /* 큰 숫자 칸 안의 링크는 옆 카드 숫자(24px·굵게)와 같은 크기로 */
 :root[data-theme] .metric .stat-cta{font-size:inherit;font-weight:600;letter-spacing:inherit;line-height:inherit;color:var(--t-text5)}   /* 옆 숫자와 같은 크기, 덜 굵고 흐리게 */
 :root[data-theme] .metric .stat-cta:hover{color:var(--t-blue-text)}
+:root[data-theme] .notice-read-hint{margin:-4px 0 12px}
