@@ -1285,3 +1285,24 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .redo-reason{display:flex;gap:12px;align-items:baseline}
 :root[data-theme] .redo-reason span{flex:0 0 auto;padding:2px 8px;border-radius:999px;background:var(--t-blue-pale);color:var(--t-blue-text);font-size:12px;font-weight:700}
 :root[data-theme] .redo-reason p{margin:0;color:var(--t-text2);font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+/* 모임 상세 납입 칸의 증빙 목록 (ProofList, MOA-105) */
+:root[data-theme] .proof-list-section{margin-top:22px;padding-top:20px;border-top:1px solid var(--t-line)}
+:root[data-theme] .proof-list-section .proof-list-head h3{margin:0}
+/* 첨부파일은 가로로 나란히, 넘치면 다음 줄로 */
+:root[data-theme] .proof-files{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:6px 0 10px}
+:root[data-theme] .proof-files>*{flex:0 0 auto;margin:0!important}
+:root[data-theme] .proof-list-moved{margin-top:16px}
+/* 증빙 목록 카드 (ProofList, MOA-105): 연한 카드 · 제목/정보/사유/버튼 한 줄 정리 */
+:root[data-theme] .proof-list-section .proof-list-head{align-items:center;margin-bottom:12px}
+:root[data-theme] .proof-list-section .proof-period-filter{width:150px}
+:root[data-theme] .proof-list-section .proof-period-filter .sb-trigger{min-height:38px;padding:7px 12px;font-size:13px;border-radius:10px}
+:root[data-theme] .proof-cards{display:grid;gap:10px}
+:root[data-theme] .proof-card{display:grid;gap:8px;padding:16px 18px;border-radius:var(--t-radius-m);background:var(--t-surface2);border:1px solid var(--t-line-soft)}
+:root[data-theme] .proof-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+:root[data-theme] .proof-card-head b{font-size:15px;color:var(--t-text)}
+:root[data-theme] .proof-card-meta{margin:0;font-size:13px;color:var(--t-text4)}
+:root[data-theme] .proof-card-reason p{font-size:13px}
+:root[data-theme] .proof-card-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:2px}
+:root[data-theme] .proof-card-actions-right{display:flex;gap:8px;flex-wrap:wrap}
+/* 곗돈 수령 상자: 큰 제목 아래 바로 붙게 위 여백 줄임 */
+:root[data-theme] .ops-payout-card>.policy-panel{margin-top:4px!important}
