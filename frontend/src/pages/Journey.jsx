@@ -179,7 +179,7 @@ export default function Journey() {
     <p className="muted mini">입력한 금융정보와 AI 분석 결과는 계정에 안전하게 저장되어 다시 로그인해도 유지돼요.</p>
     {/* 버튼은 막지 않는다: 누르면 빠진 칸마다 안내가 뜨고 첫 빈칸으로 이동 */}
     <div className="actions"><button className="btn primary">다음 단계 →</button></div></form>;
-  if (step === 2) content = <><h2>입력 데이터 분석</h2><FinanceAssessmentStatus {...mlAssessment} /><div className="fin-stats fin-stats-3">{[['월수입', hasProfile ? won(f0.income) : '-'], ['월지출', hasProfile ? won(Number(f0.fixed) + Number(f0.variable)) : '-'], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전', '수입 − 지출 − 저축']].map(([t, v, hint]) => <div key={t} className="fin-stat fin-stat-soft"><small>{t}</small><b>{v}</b>{hint && <small className="muted mini">{hint}</small>}</div>)}</div>{/* 분석 안내는 상자 하나에 줄로 모은다 (MOA-105, 예전엔 상자 3개가 따로 있어 눈에 안 들어왔다) */}
+  if (step === 2) content = <><h2>입력 데이터 분석</h2><FinanceAssessmentStatus {...mlAssessment} /><div className="fin-stats fin-stats-3">{[['월수입', hasProfile ? won(f0.income) : <span className="stat-empty">입력 전</span>], ['월지출', hasProfile ? won(Number(f0.fixed) + Number(f0.variable)) : <span className="stat-empty">입력 전</span>], ['매달 남는 돈', a ? finance.freeText(a.free) : '분석 전', '수입 − 지출 − 저축']].map(([t, v, hint]) => <div key={t} className="fin-stat fin-stat-soft"><small>{t}</small><b>{v}</b>{hint && <small className="muted mini">{hint}</small>}</div>)}</div>{/* 분석 안내는 상자 하나에 줄로 모은다 (MOA-105, 예전엔 상자 3개가 따로 있어 눈에 안 들어왔다) */}
     {(hasProfile || (a && a.free < 0)) && <ul className="journey-notes">
       {hasProfile && <SpendingCompare hint={stepHint} myExpense={Number(f0.fixed) + Number(f0.variable)} />}
       {a && a.free < 0 && <li className="warn">{finance.noRecommendReason(a)}</li>}

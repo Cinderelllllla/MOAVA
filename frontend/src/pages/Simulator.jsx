@@ -120,7 +120,7 @@ export default function Simulator() {
                     <Card>
                       <small>시중 적금 평균 (연 {saving.avgBasicRate?.toFixed(2)}%)</small>
                       <div className="metric" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                        {avgMaturity ? krw(avgMaturity.maturity) : '-'}
+                        {avgMaturity ? krw(avgMaturity.maturity) : <span className="stat-empty">정보 없음</span>}
                       </div>
                       {avgMaturity && (
                         <small className="muted">
@@ -131,7 +131,7 @@ export default function Simulator() {
                     <Card>
                       <small>시중 적금 최고 우대 (연 {saving.topMaxRate?.toFixed(2)}%)</small>
                       <div className="metric" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                        {topMaturity ? krw(topMaturity.maturity) : '-'}
+                        {topMaturity ? krw(topMaturity.maturity) : <span className="stat-empty">정보 없음</span>}
                       </div>
                       {topMaturity && (
                         <small className="muted">

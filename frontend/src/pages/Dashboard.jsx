@@ -16,7 +16,7 @@ import { won, wonFromKrw } from '../common/format';
 import { formatRegionFromServer } from '../common/regions';
 import Icon from '../components/Icon';
 
-/** 서버의 안 읽은 알림 개수. 실패하면 null(화면에는 '-' 표시) */
+/** 서버의 안 읽은 알림 개수. 실패하면 null(화면에는 '불러오지 못했어요' 표시) */
 function useUnreadCount() {
   const [count, setCount] = useState(null);
   useEffect(() => {
@@ -46,7 +46,7 @@ export default function Dashboard() {
   const groupCount = myGroups.status === 'loading'
     ? '조회 중'
     : myGroups.status === 'error'
-      ? '-'
+      ? <span className="stat-empty">불러오지 못했어요</span>
       : `${mine.length}개`;
 
   // 통계 카드
@@ -141,7 +141,7 @@ export default function Dashboard() {
 
         <Stat
           label="읽지 않은 알림"
-          val={unread == null ? '-' : `${unread}건`}
+          val={unread == null ? <span className="stat-empty">불러오지 못했어요</span> : `${unread}건`}
           ico="♧"
           to="/notifications"
         />
