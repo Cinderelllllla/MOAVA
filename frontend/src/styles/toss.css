@@ -814,6 +814,8 @@
 :root[data-theme] .ops-badges{display:inline-flex;gap:6px;align-items:center}
 :root[data-theme] .ops-badges .pill{padding:6px 12px;font-size:13px;font-weight:700;background:var(--t-surface)!important;color:var(--t-text2)!important;box-shadow:inset 0 0 0 1px var(--t-line)}
 :root[data-theme] .ops-badges .pill.mine{background:var(--t-blue-pale)!important;color:var(--t-blue-text)!important;box-shadow:none}
+/* 모임장 칩은 남색으로 채운 칩이라 회색 테두리 선을 빼요 (MOA-49) */
+:root[data-theme] .ops-badges .pill.leader-pill{box-shadow:none}
 
 :root[data-theme] .ops-facts{margin-top:4px}
 :root[data-theme] .ops-meta{margin:12px 2px 0;color:var(--t-text3);font-size:14px;line-height:1.6}
@@ -1127,6 +1129,8 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .sim-result{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding:22px 22px 20px;border-radius:var(--t-radius-m);background:var(--t-surface);border:1px solid var(--t-line)}
 :root[data-theme] .sim-result-label{font-size:13px;font-weight:700}
 :root[data-theme] .sim-result-value{font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--t-blue-text);font-variant-numeric:tabular-nums}
+.sim-result-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sim-result-head-text{display:flex;flex-direction:column;gap:6px;min-width:0}
 :root[data-theme] .sim-timeline{display:flex;flex-wrap:wrap;gap:12px 16px;margin:14px 0 8px;padding:0;list-style:none}
 :root[data-theme] .sim-timeline li{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:34px}
 :root[data-theme] .sim-timeline span{display:grid;place-items:center;width:34px;height:34px;font-size:13px;border-radius:50%;background:var(--t-fill);color:var(--t-text4);font-weight:700;font-variant-numeric:tabular-nums}
@@ -1306,3 +1310,35 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .proof-card-actions-right{display:flex;gap:8px;flex-wrap:wrap}
 /* 곗돈 수령 상자: 큰 제목 아래 바로 붙게 위 여백 줄임 */
 :root[data-theme] .ops-payout-card>.policy-panel{margin-top:4px!important}
+
+/* ===== 곗순이 캐릭터 (MOA-49) ===== */
+.getsuni{display:block;object-fit:contain;user-select:none;-webkit-user-select:none;pointer-events:none;flex:none;animation:getsuni-float 3s ease-in-out infinite}
+@keyframes getsuni-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.getsuni{animation:none}}
+/* 빈 화면: 글자 위 가운데 (버튼이 있는 빈 화면은 가로 배치라 그림만 한 줄 전체를 차지) */
+.empty-art{display:flex;justify-content:center;margin:0 0 10px;flex:0 0 100%}
+/* 불러오는 중: 문구 옆 */
+:root[data-theme] .empty.load-state{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+/* 페이지 머리 오른쪽 */
+.head .actions .head-getsuni{margin-left:4px}
+/* 제목 옆 (곗돈 수령 · 중도 탈퇴 신청) */
+.getsuni-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.getsuni-title>h2,.getsuni-title>h3{margin-bottom:0}
+/* 안내·결과 왼쪽 (이체 완료 · 시뮬레이터 결과) */
+.getsuni-side{display:flex;align-items:flex-start;gap:16px}
+.getsuni-side-body{flex:1;min-width:0}
+/* 짧은 안내 상자 (증빙 제출 완료) */
+:root[data-theme] .getsuni-note{display:flex;align-items:center;gap:14px;margin:16px 0 0;padding:12px 16px;border-radius:16px;background:var(--t-fill)}
+.getsuni-note p{margin:0;line-height:1.6}
+.withdraw-with-getsuni{display:flex;align-items:center;gap:24px}
+.withdraw-form{flex:1;min-width:0}
+.withdraw-getsuni{margin-right:40px}
+@media (max-width:720px){.withdraw-getsuni{display:none}}
+/* 마이 홈 hero: 오른쪽 140px, 글자와 겹치지 않게 오른쪽 여백 */
+:root[data-theme] .hero.has-getsuni{padding-right:260px}
+.hero-getsuni{position:absolute;right:48px;top:50%;margin-top:-100px;line-height:0}
+@media (max-width:720px){
+  .hero-getsuni{display:none}
+  :root[data-theme] .hero.has-getsuni{padding-right:24px}
+  .getsuni-side{gap:10px}
+}

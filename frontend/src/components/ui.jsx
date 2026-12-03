@@ -2,9 +2,11 @@
 // sub 는 일반 텍스트로만 보여 준다 (HTML 해석 X → XSS 방지). 줄바꿈·강조가 필요하면 HTML 문자열 대신 JSX 로 넘길 것.
 import { GroupSwitcher } from './GroupTabs';
 import SelectBox from './SelectBox';
+import Getsuni from './Getsuni';
 /** 화면 제목. 모임 화면(모임 상세·절차·채팅·증빙)이면 제목 옆에 모임 선택이 자동으로 붙는다 (GroupSwitcher, MOA-105) */
-export function PageHead({ kicker, title, sub, children }) {
-  return <div className="head"><div><div className="eyebrow">{kicker}</div><div className="head-title"><h1>{title}</h1><GroupSwitcher /></div><p>{sub || ''}</p></div><div className="actions">{children}</div></div>;
+/** pose: 머리 오른쪽에 곗순이(72px)를 둔다 (MOA-49, 없으면 안 그림) */
+export function PageHead({ kicker, title, sub, pose, children }) {
+  return <div className="head"><div><div className="eyebrow">{kicker}</div><div className="head-title"><h1>{title}</h1><GroupSwitcher /></div><p>{sub || ''}</p></div><div className="actions">{children}{pose && <Getsuni pose={pose} size={72} className="head-getsuni" />}</div></div>;
 }
 export const Card = ({ className = '', children, ...rest }) => <div className={`card ${className}`} {...rest}>{children}</div>;
 export const Pill = ({ kind = '', children }) => <span className={`pill ${kind}`}>{children}</span>;
@@ -31,4 +33,8 @@ export function Select({ label, options, error, name, value, onChange, onBlur, d
     <FieldError name={name} error={error} /></div>;
 }
 export function Flow({ steps }) { return <div className="proc-flow">{steps.map((s, i) => <span key={i}><b>{i + 1}. {s[0]}</b>{s[1]}</span>)}</div>; }
-export const Empty = ({ children }) => <div className="empty">{children}</div>;
+/** 빈 화면 안내. pose: 글자 위 가운데 곗순이(96px) — 기본 'wave', 표 안·좁은 칸에서는 pose={false} 로 끈다 (MOA-49) */
+export const Empty = ({ children, pose = 'wave' }) => <div className="empty">
+  {pose && <div className="empty-art"><Getsuni pose={pose} size={96} /></div>}
+  {children}
+</div>;

@@ -6,6 +6,7 @@ import { finance, groups, joined, leader } from '../api';
 import { won, krw } from '../common/format';
 import { Empty, Input } from './ui';
 import Icon from './Icon';
+import Getsuni from './Getsuni';
 import { askConfirm } from './PromptDialog';
 
 /** 차트 아래 라벨: 위에 "12월", 해가 바뀌는 칸(첫 칸·1월)에만 아래 작은 글씨로 "2025년" (MOA-102·105) */
@@ -22,8 +23,9 @@ const fillMonths = data => {
   return finance.recentMonths().map(m => byYm.get(m.yearMonth)
     || { month: `${Number(m.yearMonth.slice(4))}월`, yearMonth: m.yearMonth, label: m.label, income: 0, expense: 0, empty: true });
 };
-export function BarChart({ data, limit }) {
-  if (!data?.length) return <Empty>아직 월별 기록이 없어요. 월별 금융 데이터에서 수입·지출을 저장해 보세요.</Empty>;
+/** emptyPose: 기록이 없을 때 곗순이 포즈 (기본 checkin, false 면 숨김 — MOA-49) */
+export function BarChart({ data, limit, emptyPose = 'checkin' }) {
+  if (!data?.length) return <Empty pose={emptyPose}>아직 월별 기록이 없어요. 월별 금융 데이터에서 수입·지출을 저장해 보세요.</Empty>;
   const all = fillMonths(data);
   const a = limit ? all.slice(-limit) : all, max = Math.max(1, ...a.flatMap(x => [x.income, x.expense]));
   const keyOf = x => x.yearMonth || x.month;
@@ -35,16 +37,17 @@ export function BarChart({ data, limit }) {
 
 /** 서버 목록 공통 상태 표시: 불러오는 중 / 오류 + 다시 시도. 정상이면 children 을 그린다. */
 export function LoadState({ status, error, onRetry, loadingText = '불러오는 중이에요.', children }) {
-  if (status === 'loading') return <div className="empty" role="status">{loadingText}</div>;
+  // 불러오는 중에만 곗순이(settle 64px)를 문구 옆에 둔다. 오류 때는 넣지 않는다 (MOA-49)
+  if (status === 'loading') return <div className="empty load-state" role="status"><Getsuni pose="settle" size={64} />{loadingText}</div>;
   if (status === 'error') return <div className="empty warning" role="alert">{error || '불러오지 못했어요.'}{onRetry && <>{' '}<button type="button" className="btn small soft" onClick={onRetry}>다시 시도</button></>}</div>;
   return children;
 }
 
 /** 월별 수입·지출 차트 (서버 값만). 불러오는 중·실패·기록 없음 상태를 함께 보여 준다. */
-export function MonthlyChart({ limit }) {
+export function MonthlyChart({ limit, emptyPose }) {
   const { status, items, error } = finance.getMonthlyState();
   return <LoadState status={status} error={error} onRetry={() => finance.refreshMonthly().catch(() => {})} loadingText="월별 기록을 불러오는 중이에요.">
-    <BarChart data={items} limit={limit} />
+    <BarChart data={items} limit={limit} emptyPose={emptyPose} />
   </LoadState>;
 }
 
@@ -136,10 +139,16 @@ export function GroupInfo({ g, onSim }) {
 }
 
 /** 시뮬레이션 결과 카드: 받는 돈(크게) + 달력 줄(1~n번째 달, 받는 달 강조) + 풀어 쓴 한 문장 */
-export function SimResult({ amount, members, round, total }) {
+/** pose: 상자 안 오른쪽 위에 곗순이(72px)를 둔다 (MOA-49, 없으면 안 그림) */
+export function SimResult({ amount, members, round, total, pose }) {
   return <div className="sim-result">
-    <small className="sim-result-label">{round}번째 달에 받는 돈</small>
-    <strong className="sim-result-value">{krw(total)}</strong>
+    <div className="sim-result-head">
+      <div className="sim-result-head-text">
+        <small className="sim-result-label">{round}번째 달에 받는 돈</small>
+        <strong className="sim-result-value">{krw(total)}</strong>
+      </div>
+      {pose && <Getsuni pose={pose} size={72} />}
+    </div>
     <ol className="sim-timeline" aria-label={`${members}개월 중 ${round}번째 달에 받아요`}>
       {Array.from({ length: members }, (_, i) => i + 1).map(m => (
         <li key={m} className={m === round ? 'get' : m < round ? 'before' : ''}>
