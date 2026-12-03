@@ -170,7 +170,7 @@ function GroupPicker({ items, current, onPick }) {
       <Icon name="down" size={16} />
     </button>
     {open && <div className="gp-panel" role="listbox" aria-label="모임 선택" onKeyDown={onListKey}>
-      {[['OWNER', '내가 만든 모임'], ['MEMBER', '참여 중인 모임']].map(([role, label]) => {
+      {[['OWNER', '내가 만든 모임'], ['MEMBER', '가입한 모임']].map(([role, label]) => {
         const part = items.filter(g => (role === 'OWNER') === (g.role === 'OWNER'));
         return part.length ? <div key={role} className="gp-group" role="group" aria-label={label}>
           <div className="gp-group-label" aria-hidden="true">{label}</div>
