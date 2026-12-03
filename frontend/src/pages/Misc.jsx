@@ -309,9 +309,12 @@ export function Account() {
         <div className="form-grid">
           <Input label="이름" name="name" value={user?.name || ''} readOnly />
           <Input label="이메일" name="email" type="email" value={user?.email || ''} readOnly />
-          <Input label="활동 지역 · 시/도" name="regionSido" value={parsedRegion.sido || ''} readOnly />
-          <Input label="활동 지역 · 시/군/구" name="regionSigungu" value={parsedRegion.sigungu || ''} readOnly />
-          <Input label="활동 지역 · 읍/면/동" name="regionDong" value={parsedRegion.dong || '미설정 (수정에서 선택 가능)'} readOnly />
+          {/* 전화번호 추가, 활동 지역 세 칸은 한 칸으로 합침 (MOA-105) */}
+          <Input label="전화번호" name="phone" type="tel" value={serverPhone || user?.phone || '등록된 번호가 없어요'} readOnly />
+          <Input label="활동 지역" name="region"
+            value={[parsedRegion.sido, parsedRegion.sigungu, parsedRegion.dong].filter(v => v && v !== '전체').join(' ')
+              + (parsedRegion.dong && parsedRegion.dong !== '전체' ? '' : ' (읍/면/동은 수정에서 선택할 수 있어요)')}
+            readOnly />
         </div>
         <div className="actions">
           <button className="btn primary" onClick={startEditing}>내 정보 수정</button></div></>)}
