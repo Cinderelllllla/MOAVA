@@ -271,8 +271,6 @@ html[data-theme="v9meeting"] .chat-main .chat-entry input::placeholder{color:#8b
 .proof-drop.dragging .proof-drop-hint{color:var(--t-blue-text,var(--blue));font-weight:700}
 /* 선택한 증빙: 사진 오른쪽 위 X 버튼으로 빼기 */
 .proof-preview-item{position:relative}
-.proof-remove{position:absolute;top:8px;right:8px;z-index:1;display:grid;place-items:center;width:26px;height:26px;padding:0;border:2px solid var(--t-surface,#fff);border-radius:50%;background:var(--t-text,#182e47);color:var(--t-surface,#fff);font-size:16px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
-.proof-remove:hover{background:var(--t-red,#e0506a)}
 /* 증빙 목록 제목 줄의 귀속 월 필터 */
 .proof-list-head{flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .proof-list-head h2{margin:0}
@@ -282,3 +280,9 @@ html[data-theme="v9meeting"] .chat-main .chat-entry input::placeholder{color:#8b
 /* '선택한 증빙' 칸도 드롭 박스·다른 입력칸과 같은 높이(50px)·모서리·테두리 두께로 맞춘다. 파일을 고르면 사진 크기만큼 늘어난다 */
 :root[data-theme] .info.proof-selected{box-sizing:border-box;display:flex;align-items:center;min-height:50px;padding:6px 16px;border:1.5px solid transparent!important;border-radius:var(--t-radius-m,16px)}
 :root[data-theme] .info.proof-selected>.proof-multi-preview{flex:1;padding:8px 0}
+/* 파일 빼기 X: 배경 없는 X 선, 파일 상자에 마우스를 올리거나 키보드로 들어왔을 때만 보인다 (MOA-105) */
+.proof-remove{position:absolute;top:6px;right:6px;z-index:1;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--t-text3,#416080);cursor:pointer;opacity:0;transition:opacity .15s,color .15s,background .15s}
+.proof-preview-item:hover .proof-remove,.proof-preview-item:focus-within .proof-remove{opacity:1}
+.proof-remove:hover{color:var(--t-red,#e0506a);background:color-mix(in srgb,var(--t-red,#e0506a) 12%,transparent)}
+.proof-remove svg{display:block}
+@media(hover:none){.proof-remove{opacity:1}}   /* 마우스가 없는 폰에서는 늘 보이게 */
