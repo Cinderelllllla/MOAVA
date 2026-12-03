@@ -293,12 +293,12 @@ export function AdminDissolve() {
           {pending.length ? pending.map(item => (
             <div className="list-item" key={item.dissolutionRequestId ?? item.groupId}>
               <div className="item-head">
-                <b>{item.groupTitle || `모임 #${item.groupId}`} (#{item.groupId})</b>
+                <b>{item.groupTitle || '(모임 이름 없음)'}</b>
                 <span className="pill">{item.statusBadge || item.status}</span>
               </div>
               <p>해산 사유: {item.reason}</p>
               <p className="muted mini">
-                모임장: {item.leaderName || `회원 #${item.requestedBy}`} · 신청일: {item.requestedAt || '-'} · 회원 {item.memberCount ?? 0}명 · 미처리 증빙 {item.unconfirmedProofCount ?? 0}건 · 진행 중 탈퇴 {item.activeWithdrawalCount ?? 0}건
+                모임장: {item.leaderName || '-'} · 신청일: {item.requestedAt || '-'} · 회원 {item.memberCount ?? 0}명 · 미처리 증빙 {item.unconfirmedProofCount ?? 0}건 · 진행 중 탈퇴 {item.activeWithdrawalCount ?? 0}건
               </p>
               <p className="mini">
                 총 납입 확인 금액(참고): <b>{formatKrw(item.totalConfirmedAmount)}</b> · 1/N 참고 금액: <b>{formatKrw(item.perMemberRefundAmount)}</b>
@@ -351,7 +351,7 @@ export function AdminDissolve() {
           {done.length ? done.map(item => (
             <div className="list-item" key={item.dissolutionRequestId ?? item.groupId}>
               <div className="item-head">
-                <b>{item.groupTitle || `모임 #${item.groupId}`} (#{item.groupId})</b>
+                <b>{item.groupTitle || '(모임 이름 없음)'}</b>
                 <span className="pill">{item.statusBadge || '승인 완료'}</span>
               </div>
               <p className="muted mini">
@@ -409,7 +409,6 @@ export function AdminDissolve() {
                   <table>
                     <thead>
                       <tr>
-                        <th>회원 ID</th>
                         <th>이름</th>
                         <th>회원 상태</th>
                         <th>동의 상태</th>
@@ -421,7 +420,6 @@ export function AdminDissolve() {
                     <tbody>
                       {targetsState.items.map(t => (
                         <tr key={t.memberId}>
-                          <td>#{t.memberId}</td>
                           <td>{t.memberName || '-'}</td>
                           <td>{t.memberStatus || '-'}</td>
                           <td><span className="pill">{CONSENT_STATUS_LABELS[t.status] || t.status}</span></td>
@@ -509,7 +507,7 @@ export function AdminRefs() {
         {state.items.length ? state.items.map(p => (
             <div className="list-item" key={p.paymentProofId}>
               <div className="item-head">
-                <b>{p.groupTitle || `모임 #${p.groupId}`} · {monthLabel(p.payMonth)}월분 {p.roundNo}회차 · {formatKrw(p.amount)}</b>
+                <b>{p.groupTitle || '(모임 이름 없음)'} · {monthLabel(p.payMonth)}월분 {p.roundNo}회차 · {formatKrw(p.amount)}</b>
                 <span className="pill">{PROOF_STATUS_LABEL[p.status] || p.status}</span>
               </div>
               <p className="muted mini">
@@ -604,7 +602,7 @@ export function AdminOverdue() {
           <tbody>
           {state.open.length ? state.open.map(c => (
               <tr key={c.overdueCaseId}>
-                <td>{c.groupTitle || `모임 #${c.groupId}`}<br /><small className="muted">규칙: {OD_POLICY_LABEL[c.overduePolicy] || c.overduePolicy || '-'}</small></td>
+                <td>{c.groupTitle || '(모임 이름 없음)'}<br /><small className="muted">규칙: {OD_POLICY_LABEL[c.overduePolicy] || c.overduePolicy || '-'}</small></td>
                 <td>{c.memberName || '-'}</td>
                 <td>{monthLabel(c.payMonth)}</td>
                 <td>{c.elapsedDays ?? '-'}일</td>

@@ -94,10 +94,17 @@ export function GroupInfo({ g, onSim }) {
 
   const handleJoin = async () => {
     if (joining || pending) return;
+    // 추천 월 납입액보다 비싼 모임이면 확인창에 경고 한 줄 추가 (가입은 그대로 가능, 추천액이 없으면 경고 없음)
+    const a = finance.affordability();
+    const rec = a && Number(a.rec) > 0 ? Number(a.rec) : 0;
+    const over = rec > 0 && Number(g.amount) > rec ? Number(g.amount) - rec : 0;
+    const overWarn = over > 0
+      ? `\n\n※ 내 추천 월 납입액(${won(rec)})보다 ${won(over)} 많아요. 매달 부담이 되지 않는지 확인해 주세요.`
+      : '';
     // 바로 보내지 않고 한 번 확인 (MOA-105)
     const ok = await askConfirm(`'${g.title}' 모임에 가입 신청할까요?
 
-모임장이 승인하면 모임에 참여하게 돼요. 월 ${won(g.amount)} · 매월 ${g.payDay}일 납입이에요.`);
+모임장이 승인하면 모임에 참여하게 돼요. 월 ${won(g.amount)} · 매월 ${g.payDay}일 납입이에요.${overWarn}`);
     if (!ok) return;
     setJoining(true);
     try {

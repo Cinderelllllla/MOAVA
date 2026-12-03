@@ -231,7 +231,7 @@ export default function AdminGroupsPage() {
                     >
                       <td>
                         <b>{g.title}</b>
-                        <div className="muted mini">#{g.groupId} · {g.createdAt || '-'}</div>
+                        <div className="muted mini">{g.createdAt || '-'}</div>
                       </td>
                       <td>{g.ownerName || '-'}</td>
                       <td>
@@ -280,7 +280,7 @@ export default function AdminGroupsPage() {
           {detail && (
             <>
               <div className="item-head" style={{ marginBottom: 10 }}>
-                <h2 style={{ margin: 0 }}>관리자 상세 패널 · {detail.title} (#{detail.groupId})</h2>
+                <h2 style={{ margin: 0 }}>관리자 상세 패널 · {detail.title}</h2>
                 <span className="pill">{GROUP_STATUS_LABEL[detail.status] || detail.status}</span>
               </div>
 
@@ -404,7 +404,7 @@ export default function AdminGroupsPage() {
                 <option value="all">전체 계모임 (+ 플랫폼 공통)</option>
                 {groupsState.items.map(g => (
                   <option key={g.groupId} value={String(g.groupId)}>
-                    {g.title} (#{g.groupId})
+                    {g.title}{g.createdAt ? ` (${String(g.createdAt).slice(0, 10)})` : ''}
                   </option>
                 ))}
               </SelectBox>
