@@ -2,7 +2,7 @@
    MOAVA · api/mock/db.js — 브라우저(localStorage) 가짜 DB
    기준: 테이블 정의서 v1.5. 서버 연동 후에는 이 폴더 전체가 필요 없어집니다.
    ============================================================ */
-import { tokenMemberId, tokenRole, getServerMember } from '../client';
+import { getToken, setToken, tokenMemberId, tokenRole, getServerMember, setServerMember } from '../client';
 
 const KEY = 'moava-react-v1';
 const SESSION_KEY = 'moava-db-session';
@@ -62,9 +62,8 @@ let version = 0;
 export let db = load();
 
 /* 로그인은 서버(JWT)만 인정한다.
-   - 탭별 sessionStorage 에 유효한 JWT 와 회원/관리자 정보가 있으면 해당 탭의 세션을 복원한다.
-     (관리자 탭과 일반 유저 탭을 동시에 띄워 새로고침해도 공유 localStorage 때문에 로그아웃되지 않도록)
-   - 토큰이 없거나 무효하면 세션을 지운다 (예전 목업 로그인 흔적 포함).
+   - localStorage 에 유효한 JWT 와 회원/관리자 정보가 있으면 세션을 복원한다.
+   - 토큰이 없거나 만료·무효하면 세션과 잔여 인증 저장값을 지운다 (예전 목업 로그인 흔적 포함).
    - 예전 버전이 브라우저에 복사해 둔 서버 회원 정보('server:이메일', 전화번호 포함)도 지운다. */
 {
   const tokenId = tokenMemberId();
@@ -74,6 +73,10 @@ export let db = load();
   if (hasValidToken) {
     db.session = { type: role, id: tokenId, source: 'SERVER' };
   } else {
+    if (getToken() || serverMember) {
+      setToken(null);
+      setServerMember(null);
+    }
     db.session = null;
   }
   const validMemberSession = db.session?.type === 'MEMBER' && db.session.source === 'SERVER';
