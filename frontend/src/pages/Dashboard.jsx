@@ -126,7 +126,8 @@ export default function Dashboard() {
       <div className="grid cols3 section">
         <Stat
           label="매달 남는 돈"
-          val={a ? finance.freeText(a.free) : '-'}
+          // 분석 전에는 '-' 대신 무엇을 하면 나오는지 짧게 (MOA-105)
+          val={a ? finance.freeText(a.free) : <span className="stat-empty">분석 전이에요</span>}
           ico="◉"
           to="/finance"
         />
