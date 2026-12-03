@@ -23,6 +23,13 @@ import { rememberInviteToken } from '../common/inviteReturn';
 import RegionSelector from '../components/RegionSelector';
 import TermsAgreementModal from '../components/TermsAgreementModal';
 
+// 회원가입 이메일 도메인 선택 목록
+const EMAIL_DOMAINS = [
+  'naver.com', 'gmail.com', 'daum.net', 'hanmail.net', 'kakao.com',
+  'nate.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'msn.com'
+];
+const CUSTOM_DOMAIN = '__custom__'; // 드롭다운의 "직접 입력"
+
 // ========================================
 // 공통 인증 화면
 // ========================================
@@ -307,6 +314,16 @@ export function Signup() {
   const [termsOpen, setTermsOpen] = useState(false);
   const [termsError, setTermsError] = useState('');
 
+  // 이메일 아이디 · 도메인 선택, 비밀번호 확인 (확인값은 f 에 넣지 않아 서버로 보내지 않음)
+  const [emailId, setEmailId] = useState('');
+  const [emailDomain, setEmailDomain] = useState(EMAIL_DOMAINS[0]);
+  const [customDomain, setCustomDomain] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
+
+  const isCustomDomain = emailDomain === CUSTOM_DOMAIN;
+  const domain = isCustomDomain ? customDomain.trim() : emailDomain;
+  const pwMismatch = passwordConfirm !== '' && passwordConfirm !== f.password;
+
   useEffect(() => {
     let alive = true;
     fetch('/api/auth/social/terms')
@@ -358,6 +375,7 @@ export function Signup() {
 
   const openTermsModal = e => {
     e.preventDefault();
+    if (f.password !== passwordConfirm) return; // 비밀번호 확인 불일치면 약관창 열지 않음
     if (termsList.length > 0) {
       setTermsOpen(true);
     }
@@ -371,6 +389,7 @@ export function Signup() {
     try {
       const payload = {
         ...f,
+        email: `${emailId.trim()}@${domain}`, // 아이디@도메인 으로 합쳐 기존 API 로 전송
         termsAgreed: true,
         privacyAgreed: true,
         agreedTermsIds
@@ -422,14 +441,42 @@ export function Signup() {
           onChange={on('name')}
         />
 
-        <Input
-          label="이메일"
-          name="email"
-          type="email"
-          required
-          value={f.email}
-          onChange={on('email')}
-        />
+        <div className="field">
+          <label htmlFor="emailId">이메일</label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input
+              id="emailId"
+              name="emailId"
+              required
+              pattern="[A-Za-z0-9._%+\-]+"
+              title="@ 앞부분만 입력해 주세요"
+              value={emailId}
+              onChange={e => setEmailId(e.target.value)}
+            />
+            <span>@</span>
+            <select
+              name="emailDomain"
+              aria-label="이메일 도메인"
+              value={emailDomain}
+              onChange={e => setEmailDomain(e.target.value)}
+            >
+              {EMAIL_DOMAINS.map(d => <option key={d} value={d}>{d}</option>)}
+              <option value={CUSTOM_DOMAIN}>직접 입력</option>
+            </select>
+          </div>
+          {isCustomDomain && (
+            <input
+              name="customDomain"
+              aria-label="이메일 도메인 직접 입력"
+              required
+              placeholder="예: company.co.kr"
+              pattern="[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}"
+              title="도메인 형식으로 입력해 주세요 (예: company.co.kr)"
+              value={customDomain}
+              onChange={e => setCustomDomain(e.target.value)}
+            />
+          )}
+        </div>
 
         <Input
           label="비밀번호 (8자 이상)"
@@ -441,6 +488,27 @@ export function Signup() {
           value={f.password}
           onChange={on('password')}
         />
+
+        <Input
+          label="비밀번호 확인"
+          name="passwordConfirm"
+          type="password"
+          required
+          autoComplete="new-password"
+          value={passwordConfirm}
+          onChange={e => setPasswordConfirm(e.target.value)}
+          aria-invalid={pwMismatch || undefined}
+          aria-describedby={pwMismatch ? 'passwordConfirm-mismatch' : undefined}
+        />
+        {pwMismatch && (
+          <div
+            id="passwordConfirm-mismatch"
+            role="alert"
+            style={{ marginTop: 4, color: '#e5484d', fontSize: 13, fontWeight: 600 }}
+          >
+            비밀번호가 일치하지 않아요.
+          </div>
+        )}
 
         <Input
           label="연락처"
