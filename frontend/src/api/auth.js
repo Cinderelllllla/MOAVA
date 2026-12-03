@@ -17,9 +17,12 @@ import {
 } from './mock/db';
 import {
   TOKEN_KEY,
+  MEMBER_KEY,
   getToken,
+  setToken,
   tokenMemberId,
   tokenRole,
+  getServerMember,
   setServerMember,
   apiFetch,
   friendlyError,
@@ -70,15 +73,15 @@ async function requestAuth(path, body) {
 }
 
 // ========================================
-// 2. JWT 관리 (토큰은 client.js 의 sessionStorage 한 곳에서만 읽고 쓴다)
+// 2. JWT 관리 (토큰은 client.js 의 localStorage 한 곳에서만 읽고 쓴다)
 // ========================================
 
 export const getAccessToken = getToken;
 export const getAccessTokenMemberId = tokenMemberId;
 
 export function clearAccessToken() {
-  sessionStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(TOKEN_KEY);   // 예전 버전이 남긴 토큰도 함께 정리
+  setToken(null);
+  sessionStorage.removeItem(MEMBER_KEY); // 예전 버전이 남긴 회원 정보도 함께 정리
   setServerMember(null);
 }
 
@@ -86,8 +89,40 @@ export function clearAccessToken() {
 // 3. 실제 서버 회원/관리자를 화면 세션에 연결
 // ========================================
 
+function syncSessionFromStorage() {
+  const token = getToken();
+  const subjectId = tokenMemberId(token);
+  const role = tokenRole(token);
+  const serverMember = getServerMember();
+
+  if (!token || !subjectId || !role || !serverMember) {
+    db.session = null;
+    clearFinance();
+    save();
+    return;
+  }
+
+  db.session = { type: role, id: subjectId, source: 'SERVER' };
+  if (role === 'MEMBER') {
+    ensureFinanceOwner();
+  } else {
+    clearFinance();
+  }
+  save();
+}
+
+function assertNotLoggedInAnotherTab() {
+  const existingToken = getToken();
+  if (!existingToken) return;
+  if (tokenMemberId(existingToken) && tokenRole(existingToken) && getServerMember()) {
+    syncSessionFromStorage();
+    throw new Error('이미 다른 탭에서 로그인되어 있어요. 기존 계정을 로그아웃한 뒤 다시 시도해 주세요.');
+  }
+  // 만료되었거나 불완전한 잔여 토큰은 정리하고 로그인 진행
+  clearAccessToken();
+}
+
 function connectServerSession(result, expectedType = 'MEMBER') {
-  sessionStorage.setItem(TOKEN_KEY, result.accessToken);
   const subjectId = tokenMemberId(result.accessToken);
   const role = tokenRole(result.accessToken) || expectedType;
 
@@ -96,7 +131,9 @@ function connectServerSession(result, expectedType = 'MEMBER') {
     throw new Error('로그인 권한 정보를 확인하지 못했어요. 다시 로그인해 주세요.');
   }
 
+  // 다른 탭이 TOKEN_KEY storage 이벤트를 받을 때 MEMBER_KEY가 이미 존재하도록 먼저 저장
   setServerMember({ ...result.user, role });
+  setToken(result.accessToken);
 
   db.session = { type: expectedType, id: subjectId, source: 'SERVER' };
   if (expectedType === 'MEMBER') {
@@ -128,11 +165,27 @@ onUnauthorized(() => {
   save();
 });
 
+// 다른 탭에서 로그인/로그아웃/회원정보가 변경되면 현재 탭도 즉시 동기화
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === null || event.key === TOKEN_KEY) {
+      syncSessionFromStorage();
+      // 계정이 바뀌거나 로그아웃된 경우 화면에 남은 이전 계정의 상태(state)도 완전히 초기화
+      window.location.reload();
+      return;
+    }
+    if (event.key === MEMBER_KEY) {
+      syncSessionFromStorage();
+    }
+  });
+}
+
 // ========================================
 // 4. Spring Boot 회원가입
 // ========================================
 
 export async function signupWithServer(f) {
+  assertNotLoggedInAnotherTab();
   const hasTermsList = Array.isArray(f.agreedTermsIds) && f.agreedTermsIds.length > 0;
   if (!hasTermsList && (!f.termsAgreed || !f.privacyAgreed)) {
     throw new Error('필수 약관에 동의해 주세요.');
@@ -173,6 +226,7 @@ export async function signupWithServer(f) {
 // ========================================
 
 export async function loginWithServer(email, password) {
+  assertNotLoggedInAnotherTab();
   const result = await requestAuth('login', {
     email: email.trim(),
     password
@@ -182,6 +236,7 @@ export async function loginWithServer(email, password) {
 }
 
 export async function loginAdminWithServer(email, password) {
+  assertNotLoggedInAnotherTab();
   const result = await requestAuth('admin/login', {
     email: email.trim(),
     password
@@ -207,6 +262,7 @@ export async function logout() {
 // 간편 로그인
 // ========================================
  export async function finishSocial(path, body) {
+   assertNotLoggedInAnotherTab();
     const result = await requestAuth(path, body);
 
     return connectServerSession(result);

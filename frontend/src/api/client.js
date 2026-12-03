@@ -1,14 +1,26 @@
 // frontend/src/api/client.js — 백엔드 공통 호출
 
-/** 로그인 토큰(JWT)은 이 키 하나, sessionStorage 에만 둔다 (브라우저 탭을 닫으면 로그아웃). */
+/** 로그인 토큰(JWT)은 이 키 하나, localStorage 에만 둔다 (같은 브라우저 탭 간 세션 공유·다중 계정 차단). */
 export const TOKEN_KEY = 'moava_access_token';
-export const getToken = () => sessionStorage.getItem(TOKEN_KEY);
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export function setToken(token) {
+    sessionStorage.removeItem(TOKEN_KEY); // 예전 버전이 남긴 토큰 정리
+    if (!token) {
+        localStorage.removeItem(TOKEN_KEY);
+        return;
+    }
+    localStorage.setItem(TOKEN_KEY, token);
+}
 
 function parseTokenClaims(token = getToken()) {
     try {
         const payload = token?.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/');
         if (!payload) return null;
-        return JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')));
+        const claims = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')));
+        if (typeof claims?.exp === 'number' && claims.exp * 1000 <= Date.now()) {
+            return null;
+        }
+        return claims;
     } catch {
         return null;
     }
@@ -27,15 +39,15 @@ export function tokenRole(token = getToken()) {
     return role === 'ADMIN' || role === 'MEMBER' ? role : null;
 }
 
-/** 로그인한 회원/관리자 정보 — 토큰과 같은 sessionStorage 에 둔다. 전화번호는 저장하지 않는다. */
-const MEMBER_KEY = 'moava_member';
+/** 로그인한 회원/관리자 정보 — 토큰과 같은 localStorage 에 둔다. 전화번호는 저장하지 않는다. */
+export const MEMBER_KEY = 'moava_member';
 export function getServerMember() {
-    try { return JSON.parse(sessionStorage.getItem(MEMBER_KEY)); } catch { return null; }
+    try { return JSON.parse(localStorage.getItem(MEMBER_KEY)); } catch { return null; }
 }
 export function setServerMember(user) {
-    if (!user) { sessionStorage.removeItem(MEMBER_KEY); return; }
+    if (!user) { localStorage.removeItem(MEMBER_KEY); return; }
     const { adminId, role, signupType, name = '', email = '', regionSido = '', regionSigungu = '', regionDong = '', status = 'ACTIVE', bannedYn = 'N' } = user;
-    sessionStorage.setItem(MEMBER_KEY, JSON.stringify({
+    localStorage.setItem(MEMBER_KEY, JSON.stringify({
         ...(adminId != null ? { adminId } : {}),
         ...(role ? { role } : {}),
         ...(signupType ? { signupType } : {}),

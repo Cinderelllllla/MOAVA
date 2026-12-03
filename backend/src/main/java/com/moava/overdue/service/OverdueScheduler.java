@@ -12,6 +12,7 @@ import java.time.ZoneId;
 /**
  * F26 매일 02:00 미납 감지 배치
  * - @EnableScheduling은 finance/config/FinanceSchedulingConfig 설정을 함께 씀 (알림 정리 배치와 같은 방식)
+ * TODO : 미납 배치 알아보고 구현cd
  */
 @Component
 @RequiredArgsConstructor
