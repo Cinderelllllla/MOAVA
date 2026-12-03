@@ -6,6 +6,7 @@ import { openbanking } from '../api';
 import { formatKrw } from '../common/format';
 import { Card, Empty, Input, PageHead, Pill, Select } from '../components/ui';
 import Icon from '../components/Icon';
+import Getsuni from '../components/Getsuni';
 import { askConfirm } from '../components/PromptDialog';
 
 function fmtYmd(ymd, hms) {
@@ -912,7 +913,7 @@ export default function OpenBanking() {
                   )}
 
                   {(accountTxRes?.transactions || []).length === 0 ? (
-                    <Empty>조건에 해당하는 모의은행 거래내역이 없어요.</Empty>
+                    <Empty pose={false}>조건에 해당하는 모의은행 거래내역이 없어요.</Empty>
                   ) : (
                     <div className="tablewrap">
                       <table>
@@ -947,7 +948,7 @@ export default function OpenBanking() {
                   )}
                 </>
               ) : (
-                <Empty>위 계좌 목록에서 모의 계좌를 선택하면 거래내역과 월별 집계를 볼 수 있어요.</Empty>
+                <Empty pose={false}>위 계좌 목록에서 모의 계좌를 선택하면 거래내역과 월별 집계를 볼 수 있어요.</Empty>
               )}
             </Card>
           </>
@@ -965,7 +966,7 @@ export default function OpenBanking() {
                 내가 참여 중인 모임의 <strong>현재 모임 계좌</strong>(모임장 1원 인증·수취 계좌 연동 완료)만 표시됩니다. 계좌를 클릭하면 우측 이체 폼에 자동 입력됩니다.
               </p>
               {leaderTargets.length === 0 ? (
-                <Empty>
+                <Empty pose={false}>
                   참여 중인 모임의 현재 모임 계좌(모임장 1원 인증 완료)가 있어야 이체할 수 있어요. 본인 계좌로의 자기 이체는 차단되며, 모임장이 계좌 1원 인증과 소유 확인을 마치면 자동으로 목록에 표시됩니다.
                 </Empty>
               ) : (
@@ -1086,7 +1087,10 @@ export default function OpenBanking() {
               </form>
 
               {transferReceipt && (
-                <div className="detail-panel">
+                <div className="detail-panel getsuni-side">
+                  {/* 이체 완료 곗순이 (MOA-49) — 영수증 내용 왼쪽에 둔다 */}
+                  <Getsuni pose="deposit" size={72} />
+                  <div className="getsuni-side-body">
                   <div className="item-head">
                     <b><Icon name="check" size={16} /> 이체 완료 영수증</b>
                     <Pill>{transferReceipt.bankTranDate}</Pill>
@@ -1098,6 +1102,7 @@ export default function OpenBanking() {
                     <br />
                     이체 금액: <strong>{formatKrw(transferReceipt.tranAmt)}</strong> · 출금 후 잔액: <strong>{formatKrw(transferReceipt.fromAfterBalanceAmt)}</strong>
                   </p>
+                  </div>
                 </div>
               )}
             </Card>

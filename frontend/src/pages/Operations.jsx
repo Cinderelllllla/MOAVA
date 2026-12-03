@@ -19,6 +19,7 @@ import { PageHead, Card, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
 import { formatRegionFromServer } from '../common/regions';
 import Icon from '../components/Icon';
+import Getsuni from '../components/Getsuni';
 import ProofList from '../components/ProofList';
 
 import { wonFromKrw } from '../common/format';
@@ -79,6 +80,8 @@ function ServerOperations() {
       <PageHead
         kicker="GROUP DETAIL"
         title="모임 상세"
+        // 모임장이 운영하는 모임이면 머리에 곗순이 leader (MOA-49)
+        pose={g?.role === 'OWNER' ? 'leader' : undefined}
         sub={g
           // 모임 소개를 지역 위에 크게, 지역·목적·공개 여부는 그 아래 작게 (MOA-105)
           ? <>
@@ -190,7 +193,8 @@ function ServerOperations() {
             <div className="section">
               <Card className="ops-flat ops-payout-card">
                 {/* 다른 상자(운영 규칙·운영 관리·납입)처럼 큰 제목을 둔다 (MOA-105) */}
-                <h2>곗돈 수령</h2>
+                {/* 곗돈 수령 곗순이 payday (MOA-49) — 제목 옆에 둔다 */}
+                <div className="getsuni-title"><h2>곗돈 수령</h2><Getsuni pose="payday" size={72} /></div>
                 <GroupPayoutReceiptPanel
                   key={`payout-receipt-${g.groupId}`}
                   groupId={g.groupId}

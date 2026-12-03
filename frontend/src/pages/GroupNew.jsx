@@ -85,7 +85,7 @@ export default function GroupNew() {
     invalidateMyGroups();
     nav('/my-groups');
   };
-  return <><PageHead kicker="CREATE A GROUP" title="계모임 만들기" sub="일반 회원도 모임을 만들 수 있고, 생성 즉시 해당 모임의 모임장이 됩니다." />
+  return <><PageHead kicker="CREATE A GROUP" title="계모임 만들기" pose="leader" sub="일반 회원도 모임을 만들 수 있고, 생성 즉시 해당 모임의 모임장이 됩니다." />
     <Card><form onSubmit={submit}>
       <section className="group-create-section" aria-labelledby="group-basic-info-heading">
         <h2 id="group-basic-info-heading">1. 모임 기본 정보</h2>

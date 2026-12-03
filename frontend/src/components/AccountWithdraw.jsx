@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
 import { auth } from '../api';
 import { askConfirm } from './PromptDialog';
+import Getsuni from './Getsuni';
 
 /** onClose: [취소]를 누르면 부르는 함수 — 펼치기·접기는 부르는 쪽(FAQ)이 정한다 */
 export default function AccountWithdraw({ onClose }) {
@@ -35,7 +36,9 @@ export default function AccountWithdraw({ onClose }) {
     }
   };
 
-  return <div className="account-withdraw">
+  // 왼쪽: 비밀번호·버튼, 오른쪽: 곗순이 stay (MOA-49)
+  return <div className="account-withdraw withdraw-with-getsuni">
+    <div className="withdraw-form">
     {isSocialOnly ? (
       <p className="muted mini">간편 로그인({user.signupType})으로 가입한 계정이에요. 비밀번호 입력 없이 탈퇴할 수 있어요.</p>
     ) : (
@@ -51,5 +54,7 @@ export default function AccountWithdraw({ onClose }) {
       </button>
       <button className="btn soft" type="button" disabled={withdrawing} onClick={() => { setPassword(''); onClose?.(); }}>취소</button>
     </div>
+    </div>
+    <Getsuni pose="stay" size={96} className="withdraw-getsuni" />
   </div>;
 }

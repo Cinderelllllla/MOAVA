@@ -6,6 +6,7 @@ import { useInitialGroupId } from '../common/useInitialGroupId';
 import { groups, proofs } from '../api';
 import { getAccessTokenMemberId } from '../api/auth';
 import { PageHead, Card, Empty, Field, Input } from '../components/ui';
+import Getsuni from '../components/Getsuni';
 import ManageTabs, { ManageGate } from '../components/ManageTabs';
 import { ProofAttachment } from '../components/shared';
 import DatePicker from '../components/DatePicker';
@@ -57,6 +58,8 @@ export default function Evidence() {
   const fileInputRef = useRef(null);
   const [redo, setRedo] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  // 방금 제출에 성공했을 때 보여 줄 안내 (곗순이 deposit, MOA-49). 새 파일을 고르거나 모임을 바꾸면 지운다
+  const [submittedText, setSubmittedText] = useState('');
   // 모임 상세의 '보완 재제출'로 들어오면(?redo=증빙번호) 그 증빙을 다시 올리는 화면으로 연다 (MOA-105).
   // 주소의 groupId 를 다시 쓰면서 redo 가 지워지므로 처음 값을 기억해 둔다
   const redoParamRef = useRef(searchParams.get('redo'));
@@ -165,10 +168,12 @@ export default function Evidence() {
     setForm({ period: currentPeriod(), round: 1, date: todayStr() });
     setFiles([]);
     setRedo(null);
+    setSubmittedText('');
   };
 
   /** 파일 추가 (파일 선택 버튼 · 끌어다 놓기 공통) */
   const addFiles = async (fileList) => {
+    setSubmittedText('');
     const selected = [...(fileList || [])];
     if (!selected.length) return;
     if (selected.length + files.length > 5) {
@@ -223,6 +228,7 @@ export default function Evidence() {
         redo ? '보완 증빙을 재제출했어요.' : '증빙이 등록됐어요.'
       );
       if (result.ok) {
+        setSubmittedText(redo ? '보완 증빙을 재제출했어요.' : '증빙이 등록됐어요.');
         setFiles([]);
         setRedo(null);
         setRefresh((current) => current + 1);
@@ -357,6 +363,10 @@ export default function Evidence() {
                   >재제출 취소</button>)}
                 </div>
               </form>
+              {submittedText && <div className="getsuni-note" role="status">
+                <Getsuni pose="deposit" size={72} />
+                <p><b>{submittedText}</b><br />모임장이 확인하면 납입 확인으로 바뀌어요.</p>
+              </div>}
               {/* 증빙 목록은 모임 상세 > 납입 칸으로 옮겼다 (MOA-105) */}
               <p className="muted mini proof-list-moved">
                 제출한 증빙과 승인 상태는 <button type="button" className="faq-quiet-link" onClick={() => nav(`/operations?groupId=${selectedGroup.groupId}`)}>모임 상세 › 납입</button>에서 볼 수 있어요.

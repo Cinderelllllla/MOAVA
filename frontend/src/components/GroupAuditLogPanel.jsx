@@ -134,7 +134,7 @@ export default function GroupAuditLogPanel({ groupId, refreshKey = 0 }) {
         loadingText="모임 운영 기록을 불러오는 중이에요."
       >
         {items.length === 0 ? (
-          <Empty>표시할 모임 운영 기록이 없어요.</Empty>
+          <Empty pose={false}>표시할 모임 운영 기록이 없어요.</Empty>
         ) : (
           <>
             <div className="tablewrap">

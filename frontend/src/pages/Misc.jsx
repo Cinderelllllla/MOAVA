@@ -162,9 +162,9 @@ export function Notifications() {
     </PageHead>
     <Card>
       {error && <p className="warning" role="alert">{error} <button className="btn small soft" onClick={reload}>다시 시도</button></p>}
-      {loading && empty ? <Empty>알림을 불러오는 중이에요…</Empty> : <>
+      {loading && empty ? <Empty pose="settle">알림을 불러오는 중이에요…</Empty> : <>
         <h2>읽지 않은 알림 <small className="muted">{unreadTotal}건</small></h2>
-        <div className="list">{unread.items.length ? pageSlice(unread.items, pageN, LIST_PAGE_SIZE).map(row) : <Empty>아직 읽을 알림이 없습니다.</Empty>}</div>
+        <div className="list">{unread.items.length ? pageSlice(unread.items, pageN, LIST_PAGE_SIZE).map(row) : <Empty pose="checkin">아직 읽을 알림이 없습니다.</Empty>}</div>
         <Pager page={pageN} totalPages={pagesN} onChange={setPageN} />
         <div className="divider" />
         <h2>읽음 <small className="muted">{read.items.length}건</small></h2>
@@ -174,7 +174,7 @@ export function Notifications() {
             ? '읽은 알림은 체크해서 삭제할 수 있어요. 선택 삭제한 알림은 관리자 알림함에서만 사라지고, 플랫폼 운영 기록은 그대로 남아요.'
             : '읽은 알림은 체크해서 삭제할 수 있어요. 선택 삭제한 알림은 내 알림함에서만 사라지고, 모임 운영 기록은 그대로 남아요.'}
         </p>
-        <div className="list">{read.items.length ? pageSlice(read.items, pageY, LIST_PAGE_SIZE).map(row) : <Empty>읽은 알림이 없습니다.</Empty>}</div>
+        <div className="list">{read.items.length ? pageSlice(read.items, pageY, LIST_PAGE_SIZE).map(row) : <Empty pose={false}>읽은 알림이 없습니다.</Empty>}</div>
         <Pager page={pageY} totalPages={pagesY} onChange={setPageY} />
       </>}
     </Card></>;
