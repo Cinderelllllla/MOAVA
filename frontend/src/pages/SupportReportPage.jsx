@@ -5,6 +5,8 @@ import { useApp } from '../common/store';
 import {
   DEFAULT_GUIDANCE_NOTICE,
   REPORT_CATEGORIES,
+  reportCategoryLabel,
+  cancelMySupportReport,
   createSupportReport,
   fetchMyReportGroups,
   fetchMySupportReports,
@@ -13,6 +15,11 @@ import { notifyNotificationsChanged } from '../common/notificationEvents';
 import { PageHead, Card, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
 import SelectBox from '../components/SelectBox';
+import { askConfirm } from '../components/PromptDialog';
+import { LimitedTextarea } from '../components/LimitedField';
+import Pager, { pageSlice } from '../components/Pager';
+
+const REPORTS_PER_PAGE = 5;   // 나의 신고 내역 한 페이지에 5건 (MOA-105)
 
 const MAX_DETAIL_LENGTH = 4000;
 
@@ -26,6 +33,8 @@ function statusPillKind(status) {
       return 'mine';
     case 'REJECTED':
       return 'danger';
+    case 'CANCELED':
+      return 'mg-dissolved-pill';
     default:
       return '';
   }
@@ -54,6 +63,10 @@ export default function SupportReportPage() {
   });
 
   const reload = useCallback(() => setReloadKey(k => k + 1), []);
+  // 나의 신고 내역 페이지 (0부터). 목록을 새로 받으면(새 신고 접수 등) 첫 페이지로
+  const [reportPage, setReportPage] = useState(0);
+  const [cancelingId, setCancelingId] = useState(null);   // 취소 중인 신고 (MOA-105)
+  useEffect(() => { setReportPage(0); }, [reloadKey]);
 
   useEffect(() => {
     if (isAdmin) return undefined;
@@ -131,9 +144,29 @@ export default function SupportReportPage() {
     );
   }
 
+  // 신고 취소: 확인 후 서버에서 CANCELED 로 바꾸고 목록을 다시 받는다 (MOA-105)
+  const handleCancel = async r => {
+    if (cancelingId != null) return;
+    const ok = await askConfirm(`이 신고를 취소할까요?\n\n'${r.groupTitle || '모임 미지정'} · ${reportCategoryLabel(r.category, r.categoryLabel)}' 신고를 취소해요. 취소한 신고는 다시 되돌릴 수 없어요.`);
+    if (!ok) return;
+    setCancelingId(r.reportId);
+    try {
+      await run(() => cancelMySupportReport(r.reportId), '신고를 취소했어요.');
+    } finally {
+      setCancelingId(null);
+      reload();
+    }
+  };
+
   const handleSubmit = async e => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || !form.groupId) return;
+    // 접수 전에 한 번 확인 (MOA-105)
+    const groupTitle = groupsState.items.find(g => String(g.groupId) === String(form.groupId))?.title || '선택한 모임';
+    const ok = await askConfirm(`정말 신고하시겠습니까?
+
+'${groupTitle}' 모임을 '${reportCategoryLabel(form.category)}'(으)로 신고해요. 접수한 신고는 관리자가 확인하고, 처리 중에는 그 모임의 채팅을 열람할 수 있어요.`);
+    if (!ok) return;
     setSubmitting(true);
     try {
       const res = await run(
@@ -142,7 +175,9 @@ export default function SupportReportPage() {
           category: form.category,
           detail: form.detail,
         }),
-        data => data?.message || '신고가 접수되었습니다. 실제 계좌 동결·피해 구제는 은행·경찰에 별도로 신고해 주세요.'
+        // 서버 문구의 '은행·경찰…' 부분부터 다음 줄로 (알림은 줄바꿈 문자에서 줄을 바꾼다, MOA-105)
+        data => (data?.message || '신고가 접수되었습니다. 실제 계좌 동결·피해 구제는 불가하므로 은행·경찰 등 공식 기관에 별도로 신고해 주세요.')
+          .replace(/\s*(은행·경찰)/, '\n$1')
       );
       if (res.ok) {
         setForm(prev => ({ ...prev, detail: '' }));
@@ -183,14 +218,15 @@ export default function SupportReportPage() {
           <form className="support-form" onSubmit={handleSubmit}>
             <div className="form-grid">
               <div className="field">
-                <label htmlFor="support-group-select">대상 모임 (선택)</label>
+                <label htmlFor="support-group-select">대상 모임 (필수)</label>
+                {/* 신고는 모임 단위로만 받는다 — '모임 미지정(일반 문의)'는 뺐다 (MOA-105) */}
                 <SelectBox
                   id="support-group-select"
                   value={form.groupId}
                   onChange={e => setForm(prev => ({ ...prev, groupId: e.target.value }))}
-                  disabled={groupsState.status === 'loading'}
+                  disabled={groupsState.status === 'loading' || !groupsState.items.length}
                 >
-                  <option value="">모임 미지정 (일반 문의)</option>
+                  {!groupsState.items.length && <option value="">참여 중인 모임이 없어요</option>}
                   {groupsState.items.map(g => (
                     <option key={g.groupId} value={g.groupId}>
                       {g.title} ({g.role === 'OWNER' ? '모임장' : '회원'})
@@ -198,7 +234,10 @@ export default function SupportReportPage() {
                   ))}
                 </SelectBox>
                 {groupsState.status === 'error' && (
-                  <small className="muted">{groupsState.error} 모임 미지정으로도 접수할 수 있어요.</small>
+                  <small className="muted">{groupsState.error}</small>
+                )}
+                {groupsState.status === 'ready' && !groupsState.items.length && (
+                  <small className="muted">참여 중인 모임이 있어야 신고할 수 있어요.</small>
                 )}
               </div>
 
@@ -218,23 +257,19 @@ export default function SupportReportPage() {
               </div>
             </div>
 
-            <div className="field">
-              <label htmlFor="support-detail-textarea">
-                상세 내용 (필수 · {form.detail.length}/{MAX_DETAIL_LENGTH}자)
-              </label>
-              <textarea
-                id="support-detail-textarea"
-                required
-                maxLength={MAX_DETAIL_LENGTH}
-                rows={5}
-                value={form.detail}
-                onChange={e => setForm(prev => ({ ...prev, detail: e.target.value }))}
-                placeholder="발생 일시, 대상 모임, 의심 상황 및 관련 내역을 구체적으로 작성해 주세요."
-              />
-            </div>
+            {/* 계모임 만들기·운영 규칙과 같은 길이 제한 칸: 오른쪽 아래 글자 수, 손잡이 없이 자동 높이 (MOA-105) */}
+            <LimitedTextarea
+              label="상세 내용 (필수)"
+              name="support-detail-textarea"
+              required
+              maxChars={MAX_DETAIL_LENGTH}
+              value={form.detail}
+              onChange={e => setForm(prev => ({ ...prev, detail: e.target.value }))}
+              placeholder="발생 일시, 대상 모임, 의심 상황 및 관련 내역을 구체적으로 작성해 주세요."
+            />
 
             <div className="actions">
-              <button type="submit" className="btn primary" disabled={submitting}>
+              <button type="submit" className="btn primary" disabled={submitting || !form.groupId}>
                 {submitting ? '신고 접수 중…' : '신고 접수'}
               </button>
             </div>
@@ -256,13 +291,14 @@ export default function SupportReportPage() {
             onRetry={reload}
             loadingText="나의 신고 내역을 불러오는 중이에요."
           >
-            {reportsState.items.length ? (
+            {reportsState.items.length ? (<>
               <div className="list">
-                {reportsState.items.map(r => (
+                {pageSlice(reportsState.items, reportPage, REPORTS_PER_PAGE).map(r => (
                   <div className="list-item" key={r.reportId}>
                     <div className="item-head">
                       <div>
-                        <b>#{r.reportId} · {r.groupTitle} · {r.categoryLabel}</b>
+                        {/* DB 번호(reportId)는 화면에 보이지 않는다 (MOA-105) */}
+                        <b>{r.groupTitle || '모임 미지정'} · {reportCategoryLabel(r.category, r.categoryLabel)}</b>
                       </div>
                       <span className={`pill ${statusPillKind(r.status)}`}>{r.statusLabel}</span>
                     </div>
@@ -277,6 +313,16 @@ export default function SupportReportPage() {
                       <b>신고 상세</b>
                       <div style={{ marginTop: 4 }}>{r.detail}</div>
                     </div>
+
+                    {/* 관리자가 검토를 시작하기 전(접수)에만 취소할 수 있다 (MOA-105) */}
+                    {r.status === 'RECEIVED' && (
+                      <div className="actions" style={{ marginTop: 10 }}>
+                        <button type="button" className="btn small soft" disabled={cancelingId != null}
+                          onClick={() => handleCancel(r)}>
+                          {cancelingId === r.reportId ? '취소 중…' : '신고 취소'}
+                        </button>
+                      </div>
+                    )}
 
                     {r.adminMemo && (
                       <div className="policy-panel" style={{ marginTop: 8 }}>
@@ -305,7 +351,8 @@ export default function SupportReportPage() {
                   </div>
                 ))}
               </div>
-            ) : (
+              <Pager page={reportPage} totalPages={Math.ceil(reportsState.items.length / REPORTS_PER_PAGE)} onChange={setReportPage} />
+            </>) : (
               <Empty>접수한 신고 내역이 없습니다.</Empty>
             )}
           </LoadState>

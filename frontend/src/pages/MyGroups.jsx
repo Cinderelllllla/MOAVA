@@ -129,10 +129,11 @@ export default function MyGroups() {
           <small>내 계모임</small>
 
           <div className="metric">
+            {/* 값이 없을 때는 '-' 대신 짧은 안내 (MOA-105) */}
             {myGroups.status === 'loading'
-              ? '조회 중'
+              ? <span className="stat-empty">조회 중</span>
               : myGroups.status === 'error'
-                ? '-'
+                ? <span className="stat-empty">불러오지 못했어요</span>
                 : `${list.length}개`}
           </div>
         </Card>
@@ -143,7 +144,7 @@ export default function MyGroups() {
           <div className="metric">
             {myGroups.status === 'ready'
               ? wonFromKrw(monthlyTotal * 10000)
-              : '-'}
+              : myGroups.status === 'loading' ? <span className="stat-empty">조회 중</span> : <span className="stat-empty">불러오지 못했어요</span>}
           </div>
         </Card>
 
@@ -151,9 +152,14 @@ export default function MyGroups() {
           <small>개인 납입 부담률 (참고)</small>
 
           <div className="metric mg-burden">
-            {myGroups.status !== 'ready' || burden == null
-              ? '-'
-              : `${burden}%`}
+            {myGroups.status === 'loading'
+              ? <span className="stat-empty">조회 중</span>
+              : burden == null
+                // 계산 전: 안내 두 줄 대신, 누르면 맞춤 추천으로 가는 한 줄 (MOA-105)
+                ? <button type="button" className="stat-cta" onClick={() => nav('/journey')}>월수입 입력 →</button>
+                : myGroups.status !== 'ready'
+                  ? <span className="stat-empty">불러오지 못했어요</span>
+                  : `${burden}%`}
 
             {myGroups.status === 'ready' &&
               burden != null &&
@@ -164,11 +170,6 @@ export default function MyGroups() {
               )}
           </div>
 
-          {burden == null && (
-            <small>
-              맞춤 추천에서 월수입을 입력하면 계산돼요.
-            </small>
-          )}
         </Card>
 
       </div>

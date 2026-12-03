@@ -1215,9 +1215,6 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .faq-item{padding:14px 16px}
 :root[data-theme] .faq-item-q{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--t-text)}
 :root[data-theme] .faq-answer{margin:0;color:var(--t-text2);font-size:14px;line-height:1.75}
-:root[data-theme] .faq-more{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-:root[data-theme] .faq-more h3{margin:0 0 4px}
-:root[data-theme] .faq-more p{margin:0}
 @media(max-width:560px){:root[data-theme] .faq-sub{padding-left:20px}}
 /* 운영 관리: 모집 중 정원 수정 칸 (MOA-105) */
 :root[data-theme] .capacity-edit{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:14px 16px;border-radius:var(--t-radius-m);background:var(--t-surface2)}
@@ -1239,3 +1236,24 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .matching-info .group-browser-body,:root[data-theme] .matching-info .filtered-group-list{scrollbar-width:none;-ms-overflow-style:none}
 :root[data-theme] .matching-info .group-browser-body::-webkit-scrollbar,:root[data-theme] .matching-info .filtered-group-list::-webkit-scrollbar{display:none}
 :root[data-theme] .mg-pending-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* 큰 숫자 자리에 값이 아직 없을 때 '-' 대신 연한 안내 글자 (MOA-105) */
+:root[data-theme] .stat-empty{font-size:17px;font-weight:600;color:var(--t-text4)!important;letter-spacing:-.01em}   /* 앱 전체 공통: 큰 숫자 자리에 값이 없을 때 */
+/* 마이 홈 내 계모임 카드: 오른쪽 화살표 (마우스를 올리면 살짝 움직임) */
+:root[data-theme] .dash-group-chevron{flex:0 0 auto;margin-left:6px;color:var(--t-text4);transition:transform .15s,color .15s}
+:root[data-theme] button:hover .dash-group-chevron{transform:translateX(2px);color:var(--t-blue-text)}
+:root[data-theme] .dash-group-left{display:inline-flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+/* 페이지 번호 줄 (Pager, MOA-105) */
+:root[data-theme] .pager{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:18px}
+:root[data-theme] .pager-btn{min-width:38px;height:38px;padding:0 10px;border:1px solid var(--t-line);border-radius:10px;background:var(--t-surface);color:var(--t-text2);font:inherit;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+:root[data-theme] .pager-btn:hover:not(:disabled):not(.active){background:var(--t-blue-pale);border-color:var(--t-blue-pale2);color:var(--t-blue-text)}
+:root[data-theme] .pager-btn.active{background:var(--t-text);border-color:var(--t-text);color:var(--t-surface)}
+:root[data-theme] .pager-btn:disabled{opacity:.4;cursor:default}
+:root[data-theme] .pager-summary{margin:14px 0 0;text-align:center}
+/* 알림에 줄바꿈(\n)이 있으면 그 자리에서 줄을 바꾼다 (MOA-105) */
+:root[data-theme] #toast{white-space:pre-line}
+/* 통계 카드에 값 대신 넣는 '할 일' 링크 (예: 월수입 입력하고 계산하기 →) (MOA-105) */
+:root[data-theme] .stat-cta{padding:0;border:0;background:none;font:inherit;font-size:16px;font-weight:700;color:var(--t-blue-text);cursor:pointer;letter-spacing:-.01em}
+:root[data-theme] .stat-cta:hover{text-decoration:underline;text-underline-offset:3px}
+/* 큰 숫자 칸 안의 링크는 옆 카드 숫자(24px·굵게)와 같은 크기로 */
+:root[data-theme] .metric .stat-cta{font-size:inherit;font-weight:600;letter-spacing:inherit;line-height:inherit;color:var(--t-text5)}   /* 옆 숫자와 같은 크기, 덜 굵고 흐리게 */
+:root[data-theme] .metric .stat-cta:hover{color:var(--t-blue-text)}

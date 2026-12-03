@@ -502,7 +502,7 @@ function GroupAccount({ groupId, onVerifyStatus }) {
               </div>
               <div>
                 <dt>인증 일시</dt>
-                <dd>{account.verifiedAt ? formatVerifiedAt(account.verifiedAt) : '-'}</dd>
+                <dd>{account.verifiedAt ? formatVerifiedAt(account.verifiedAt) : <span className="stat-empty">인증 전</span>}</dd>
               </div>
             </dl>
           </div>

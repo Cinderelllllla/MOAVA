@@ -202,6 +202,16 @@
         WHERE SUPPORT_REPORT_ID = #{reportId}
     </update>
 
+    <!-- 신고자 본인 취소: 접수(RECEIVED) 상태일 때만 CANCELED 로 (MOA-105) -->
+    <update id="cancelReport">
+        UPDATE SUPPORT_REPORT
+        SET STATUS     = 'CANCELED',
+            UPDATED_AT = SYSDATE
+        WHERE SUPPORT_REPORT_ID = #{reportId}
+          AND MEMBER_ID = #{memberId}
+          AND STATUS = 'RECEIVED'
+    </update>
+
     <!-- ==================== 5. 감사 로그 (Append-only) ==================== -->
 
     <!-- 신고 접수 감사 로그 및 모임 변경 기록 (유형·대상 모임만, 상세 평문 절대 금지) -->

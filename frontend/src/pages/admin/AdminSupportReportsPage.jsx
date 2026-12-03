@@ -6,6 +6,7 @@ import {
   REPORT_STATUSES,
   fetchAdminSupportReports,
   updateAdminSupportReportStatus,
+  reportCategoryLabel,
 } from '../../api/supportReports';
 import { PageHead, Card, Empty } from '../../components/ui';
 import { LoadState } from '../../components/shared';
@@ -24,6 +25,8 @@ function statusPillKind(status) {
       return 'mine';
     case 'REJECTED':
       return 'danger';
+    case 'CANCELED':
+      return 'mg-dissolved-pill';
     default:
       return '';
   }
@@ -217,7 +220,8 @@ export default function AdminSupportReportsPage() {
                     <div className="list-item" key={item.reportId} style={{ marginTop: 12 }}>
                       <div className="item-head">
                         <div>
-                          <b>#{item.reportId} · {item.categoryLabel}</b>
+                          {/* DB 번호(reportId)는 화면에 보이지 않는다 (MOA-105) */}
+                          <b>{item.groupTitle ? `${item.groupTitle} · ` : ''}{reportCategoryLabel(item.category, item.categoryLabel)}</b>
                         </div>
                         <span className={`pill ${statusPillKind(item.status)}`}>{item.statusLabel}</span>
                       </div>
@@ -239,7 +243,10 @@ export default function AdminSupportReportsPage() {
                         </p>
                       )}
 
-                      {/* 상태 변경 폼 (처리 메모 필수) */}
+                      {/* 상태 변경 폼 (처리 메모 필수). 신고자가 취소한 신고는 바꿀 수 없다 (MOA-105) */}
+                      {item.status === 'CANCELED' ? (
+                        <p className="muted mini" style={{ marginTop: 12 }}>신고자가 접수 단계에서 취소한 신고예요. 처리 상태를 바꿀 수 없어요.</p>
+                      ) : (
                       <div className="policy-panel" style={{ marginTop: 12 }}>
                         <div className="form-grid">
                           <div className="field" style={{ marginBottom: 0 }}>
@@ -250,7 +257,7 @@ export default function AdminSupportReportsPage() {
                               onChange={e => setDraftField(item.reportId, item.status, 'status', e.target.value)}
                               disabled={isSaving}
                             >
-                              {REPORT_STATUSES.map(st => (
+                              {REPORT_STATUSES.filter(st => st.code !== 'CANCELED').map(st => (
                                 <option key={st.code} value={st.code}>
                                   {st.label}
                                 </option>
@@ -285,6 +292,7 @@ export default function AdminSupportReportsPage() {
                           </button>
                         </div>
                       </div>
+                      )}
 
                       {/* MOA-96 대상 모임 채팅 열람 (처리 중 신고만, 읽기 전용) */}
                       {chat.canViewReportChat(item) && (

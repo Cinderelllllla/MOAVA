@@ -12,6 +12,7 @@ import { LoadState } from '../../components/shared';
 import useAsyncAction from '../../common/useAsyncAction';
 import { askText } from '../../components/PromptDialog';
 import SelectBox from '../../components/SelectBox';
+import Pager from '../../components/Pager';
 
 const PAGE_SIZE = 8;
 
@@ -20,17 +21,6 @@ const INITIAL_HISTORY_FILTER = {
   type: 'ALL',
   page: 0,
 };
-
-function buildPageNumbers(currentPage, totalPages) {
-  if (totalPages <= 1) return [0];
-  const windowSize = 5;
-  let start = Math.max(0, currentPage - Math.floor(windowSize / 2));
-  let end = Math.min(totalPages - 1, start + windowSize - 1);
-  start = Math.max(0, end - windowSize + 1);
-  const nums = [];
-  for (let i = start; i <= end; i += 1) nums.push(i);
-  return nums;
-}
 
 export default function AdminSanctionsPage() {
   const { run } = useApp();
@@ -160,7 +150,6 @@ export default function AdminSanctionsPage() {
 
   const { candidates, bannedMembers, bannedCount, warnings } = overviewState.data;
   const history = historyState.data;
-  const pageNumbers = buildPageNumbers(history.page, Math.max(1, history.totalPages));
 
   return (
     <>
@@ -362,37 +351,11 @@ export default function AdminSanctionsPage() {
                 <Empty>조건에 맞는 경고·강제 탈퇴 이력이 없습니다.</Empty>
               )}
 
-              <div className="actions" style={{ justifyContent: 'flex-end', marginTop: 14 }}>
-                <span className="muted mini">
-                  총 {history.totalCount}건 · {history.totalPages > 0 ? history.page + 1 : 0}/{history.totalPages}페이지
-                </span>
-                <button
-                  type="button"
-                  className="btn small soft"
-                  disabled={!history.hasPrev}
-                  onClick={() => setFilter(prev => ({ ...prev, page: Math.max(0, prev.page - 1) }))}
-                >
-                  이전
-                </button>
-                {history.totalPages > 0 && pageNumbers.map(num => (
-                  <button
-                    key={num}
-                    type="button"
-                    className={`btn small ${num === history.page ? 'primary' : 'soft'}`}
-                    onClick={() => setFilter(prev => ({ ...prev, page: num }))}
-                  >
-                    {num + 1}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="btn small soft"
-                  disabled={!history.hasNext}
-                  onClick={() => setFilter(prev => ({ ...prev, page: prev.page + 1 }))}
-                >
-                  다음
-                </button>
-              </div>
+              {/* 공통 페이지 번호 (10개 묶음 · 맨 앞/뒤 이동, MOA-105) */}
+              <p className="muted mini pager-summary">
+                총 {history.totalCount}건 · {history.totalPages > 0 ? history.page + 1 : 0}/{history.totalPages}페이지
+              </p>
+              <Pager page={history.page} totalPages={history.totalPages} onChange={num => setFilter(prev => ({ ...prev, page: num }))} />
             </LoadState>
           </div>
         </Card>

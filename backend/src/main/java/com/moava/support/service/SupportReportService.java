@@ -53,8 +53,11 @@ public class SupportReportService {
     private static final String EVENT_REPORT_STATUS = "REPORT_STATUS";
     private static final String UNASSIGNED_GROUP_LABEL = "모임 미지정";
 
+    /** 신고자 취소 상태 (MOA-105, infra/sql/04_support_report_cancel_migration.sql) */
+    static final String STATUS_CANCELED = "CANCELED";
+
     private static final List<String> STATUS_ORDER = List.of(
-            "RECEIVED", "REVIEWING", "MORE_INFO", "CLOSED", "REJECTED"
+            "RECEIVED", "REVIEWING", "MORE_INFO", "CLOSED", "REJECTED", "CANCELED"
     );
 
     private static final Pattern REPORT_PREFIX_PATTERN =
@@ -109,23 +112,26 @@ public class SupportReportService {
         String category = normalizeCategory(request.getCategory());
         String detail = requireDetail(request.getDetail());
 
+        // 신고는 모임 단위로만 받는다 — 모임 없는 일반 문의는 받지 않는다 (MOA-105).
+        // (예전에 모임 없이 접수된 신고는 조회 시 '모임 미지정'으로 그대로 보인다)
         Long groupId = request.getGroupId();
-        String groupLabel = UNASSIGNED_GROUP_LABEL;
-        if (groupId != null) {
-            if (groupId <= 0) {
-                throw badRequest("올바른 대상 모임을 선택해 주세요.");
-            }
-            SupportReportDTO.GroupBasicRow group = mapper.selectGroupById(groupId);
-            if (group == null) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "대상 모임을 찾을 수 없습니다.");
-            }
-            boolean belongsToGroup = mapper.selectMemberGroups(memberId).stream()
-                    .anyMatch(row -> groupId.equals(row.getGroupId()));
-            if (!belongsToGroup) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "신고 대상 모임에 소속된 회원만 신고할 수 있습니다.");
-            }
-            groupLabel = trimToNull(group.getTitle()) != null ? group.getTitle().trim() : "모임 #" + groupId;
+        if (groupId == null) {
+            throw badRequest("신고할 모임을 선택해 주세요.");
         }
+        if (groupId <= 0) {
+            throw badRequest("올바른 대상 모임을 선택해 주세요.");
+        }
+        SupportReportDTO.GroupBasicRow group = mapper.selectGroupById(groupId);
+        if (group == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "대상 모임을 찾을 수 없습니다.");
+        }
+        boolean belongsToGroup = mapper.selectMemberGroups(memberId).stream()
+                .anyMatch(row -> groupId.equals(row.getGroupId()));
+        if (!belongsToGroup) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "신고 대상 모임에 소속된 회원만 신고할 수 있습니다.");
+        }
+        // 모임 이름이 비어 있어도 DB 번호(GROUP_ID)는 알림·화면에 노출하지 않는다
+        String groupLabel = trimToNull(group.getTitle()) != null ? group.getTitle().trim() : "대상 모임";
 
         int keyVer = cryptoKeyService.getCurrentKeyVersion();
         String detailEnc = cryptoKeyService.encrypt(detail, keyVer);
@@ -291,6 +297,13 @@ public class SupportReportService {
         if (nextStatus.equalsIgnoreCase(prevStatus)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 동일한 처리 상태입니다.");
         }
+        // 취소는 신고자만 할 수 있고, 취소된 신고는 관리자도 상태를 바꾸지 않는다 (MOA-105)
+        if (STATUS_CANCELED.equals(nextStatus)) {
+            throw badRequest("취소는 신고자만 할 수 있어요.");
+        }
+        if (STATUS_CANCELED.equalsIgnoreCase(prevStatus)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "신고자가 취소한 신고라 처리 상태를 바꿀 수 없어요.");
+        }
 
         mapper.updateReportStatus(reportId, nextStatus, adminMemo, adminId);
 
@@ -331,6 +344,41 @@ public class SupportReportService {
                 .currentStatusLabel(nextStatusLabel)
                 .message("신고 처리 상태를 저장했습니다.")
                 .build();
+    }
+
+    /**
+     * S15 신고자 본인의 신고 접수 취소 (MOA-105)
+     * - 관리자가 검토를 시작하기 전(STATUS = RECEIVED)에만 가능, 이후는 409
+     * - STATUS 를 CANCELED 로 바꾸고, 처리 이력(AUDIT_LOG REPORT_STATUS)에 '접수 → 취소'를 남긴다 → 관리자 목록·이력에 '취소'로 보인다
+     * - 남의 신고·없는 신고는 404 (존재 여부를 알려 주지 않는다)
+     */
+    @Transactional
+    public SupportReportDTO.ReportItem cancelMyReport(Long memberId, Long reportId) {
+        requireActiveMember(memberId);
+        if (reportId == null || reportId <= 0) {
+            throw badRequest("올바른 신고를 선택해 주세요.");
+        }
+        SupportReportDTO.SupportReportRow target = mapper.selectReportForUpdate(reportId);
+        if (target == null || !memberId.equals(target.getMemberId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "신고 내역을 찾을 수 없습니다.");
+        }
+        if (!"RECEIVED".equalsIgnoreCase(target.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "관리자가 이미 처리를 시작해 취소할 수 없어요.");
+        }
+        if (mapper.cancelReport(reportId, memberId) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "관리자가 이미 처리를 시작해 취소할 수 없어요.");
+        }
+        String auditDescription = cutBytes(
+                "REPORT #" + reportId + " · " + formatStatusLabel("RECEIVED") + " → " + formatStatusLabel(STATUS_CANCELED)
+                        + " · 사유: 신고자가 취소했어요",
+                MAX_AUDIT_DESCRIPTION_BYTES
+        );
+        mapper.insertMemberAuditLog(target.getGroupId(), memberId, EVENT_REPORT_STATUS, auditDescription);
+
+        SupportReportDTO.SupportReportRow updated = mapper.selectReportById(reportId);
+        List<SupportReportDTO.StatusHistoryItem> history =
+                toHistoryItems(mapper.selectReportStatusHistoryByReportId(reportId));
+        return toReportItem(updated != null ? updated : target, history);
     }
 
     // ---------- 내부 도우미 ----------
@@ -488,7 +536,7 @@ public class SupportReportService {
                 case "계좌 변경 의심" -> "ACCOUNT_CHANGE";
                 case "자금 유용 의심", "자금 유용" -> "FUND_MISUSE";
                 case "거래 증빙 불일치", "증빙 불일치" -> "PROOF_MISMATCH";
-                case "기타 문의", "기타" -> "OTHER";
+                case "기타 의심 행위", "기타 문의", "기타" -> "OTHER";
                 default -> throw badRequest("올바른 신고 유형을 선택해 주세요.");
             };
         };
@@ -502,7 +550,7 @@ public class SupportReportService {
             case "ACCOUNT_CHANGE" -> "계좌 변경 의심";
             case "FUND_MISUSE" -> "자금 유용 의심";
             case "PROOF_MISMATCH" -> "거래 증빙 불일치";
-            case "OTHER" -> "기타 문의";
+            case "OTHER" -> "기타 의심 행위";   // 일반 문의가 아니라 신고 유형 (MOA-105, 코드는 OTHER 그대로)
             default -> category;
         };
     }
@@ -527,12 +575,14 @@ public class SupportReportService {
             case "MORE_INFO" -> "MORE_INFO";
             case "CLOSED" -> "CLOSED";
             case "REJECTED" -> "REJECTED";
+            case "CANCELED" -> "CANCELED";
             default -> switch (trimmed) {
                 case "접수" -> "RECEIVED";
                 case "검토 중" -> "REVIEWING";
                 case "추가 자료 요청" -> "MORE_INFO";
                 case "처리 완료" -> "CLOSED";
                 case "반려" -> "REJECTED";
+                case "취소" -> "CANCELED";
                 default -> throw badRequest("올바른 처리 상태를 선택해 주세요.");
             };
         };
@@ -548,6 +598,7 @@ public class SupportReportService {
             case "MORE_INFO" -> "추가 자료 요청";
             case "CLOSED" -> "처리 완료";
             case "REJECTED" -> "반려";
+            case "CANCELED" -> "취소";
             default -> status;
         };
     }

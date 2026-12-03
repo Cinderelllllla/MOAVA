@@ -16,7 +16,7 @@ import { won, wonFromKrw } from '../common/format';
 import { formatRegionFromServer } from '../common/regions';
 import Icon from '../components/Icon';
 
-/** 서버의 안 읽은 알림 개수. 실패하면 null(화면에는 '-' 표시) */
+/** 서버의 안 읽은 알림 개수. 실패하면 null(화면에는 '불러오지 못했어요' 표시) */
 function useUnreadCount() {
   const [count, setCount] = useState(null);
   useEffect(() => {
@@ -46,7 +46,7 @@ export default function Dashboard() {
   const groupCount = myGroups.status === 'loading'
     ? '조회 중'
     : myGroups.status === 'error'
-      ? '-'
+      ? <span className="stat-empty">불러오지 못했어요</span>
       : `${mine.length}개`;
 
   // 통계 카드
@@ -126,7 +126,8 @@ export default function Dashboard() {
       <div className="grid cols3 section">
         <Stat
           label="매달 남는 돈"
-          val={a ? finance.freeText(a.free) : '-'}
+          // 분석 전에는 '-' 대신 무엇을 하면 나오는지 짧게 (MOA-105)
+          val={a ? finance.freeText(a.free) : <span className="stat-empty">분석 전이에요</span>}
           ico="◉"
           to="/finance"
         />
@@ -140,7 +141,7 @@ export default function Dashboard() {
 
         <Stat
           label="읽지 않은 알림"
-          val={unread == null ? '-' : `${unread}건`}
+          val={unread == null ? <span className="stat-empty">불러오지 못했어요</span> : `${unread}건`}
           ico="♧"
           to="/notifications"
         />
@@ -209,10 +210,15 @@ export default function Dashboard() {
                       className="item-head"
                       style={{ margin: 0 }}
                     >
-                      <b>{g.title}</b>
-                      <span className={`pill ${g.role === 'OWNER' ? 'mine' : ''}`}>
-                        {g.role === 'OWNER' ? '모임장' : '회원'} · {groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}
+                      {/* 모임명 바로 옆에 역할·상태 칩 (MOA-105) */}
+                      <span className="dash-group-left">
+                        <b>{g.title}</b>
+                        <span className={`pill ${g.role === 'OWNER' ? 'mine' : ''}`}>
+                          {g.role === 'OWNER' ? '모임장' : '회원'} · {groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}
+                        </span>
                       </span>
+                      {/* 카드 전체가 모임 상세로 가는 버튼이라 글자 대신 오른쪽 화살표만 (MOA-105) */}
+                      <Icon name="right" size={18} className="dash-group-chevron" />
                     </div>
 
                     <p
@@ -223,7 +229,6 @@ export default function Dashboard() {
                       {' · '}매월 {g.payDay}일
                       {' · '}{formatRegionFromServer(g)}
                       {` · 최대 ${g.maxMembers}명`}
-                      {' · '}모임 상세 →
                     </p>
                   </button>
                 ))

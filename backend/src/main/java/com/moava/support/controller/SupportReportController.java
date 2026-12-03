@@ -57,6 +57,16 @@ public class SupportReportController {
         return ApiResponse.ok(supportReportService.getMyReports(memberId), requestId());
     }
 
+    /** S15 신고자 본인의 신고 취소 — 관리자가 검토를 시작하기 전(접수 상태)에만 (MOA-105) */
+    @PostMapping("/api/v1/support/reports/{reportId}/cancel")
+    public ApiResponse<SupportReportDTO.ReportItem> cancelMyReport(
+            @PathVariable Long reportId,
+            Authentication authentication
+    ) {
+        Long memberId = requireMemberId(authentication);
+        return ApiResponse.ok(supportReportService.cancelMyReport(memberId, reportId), requestId());
+    }
+
     /** S15/A08 신고 단건 상세 조회 (회원은 본인 건만 열람 가능, 타인 건 403) */
     @GetMapping("/api/v1/support/reports/{reportId}")
     public ApiResponse<SupportReportDTO.ReportItem> getReportDetail(

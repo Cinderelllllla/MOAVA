@@ -123,28 +123,17 @@ class SupportReportServiceTest {
     }
 
     @Test
-    @DisplayName("신고 접수: 대상 모임 미지정(groupId=null) 기타 문의도 정상 접수")
-    void createReport_withoutGroup_success() {
+    @DisplayName("신고 접수: 대상 모임 없이(groupId=null) 보내면 400 — 일반 문의는 받지 않는다 (MOA-105)")
+    void createReport_withoutGroup_throws400() {
         when(mapper.countActiveMember(10L)).thenReturn(1);
-        when(cryptoKeyService.getCurrentKeyVersion()).thenReturn(1);
-        when(cryptoKeyService.encrypt("기타 문의 내용", 1)).thenReturn("ENC_OTHER==");
-        when(mapper.nextSupportReportId()).thenReturn(702L);
-        when(mapper.selectReportById(702L)).thenReturn(reportRow(
-                702L, 10L, "이솔", null, null,
-                "OTHER", "ENC_OTHER==", 1, "RECEIVED", null, null, null,
-                "2026-11-25 13:05", null
-        ));
-        when(cryptoKeyService.decrypt("ENC_OTHER==", 1)).thenReturn("기타 문의 내용");
 
-        SupportReportDTO.CreateReportResponse response = service.createReport(
-                10L,
-                new SupportReportDTO.CreateReportRequest(null, "OTHER", "기타 문의 내용")
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> service.createReport(10L, new SupportReportDTO.CreateReportRequest(null, "OTHER", "기타 내용"))
         );
 
-        assertEquals("모임 미지정", response.getReport().getGroupTitle());
-        assertEquals("이○", response.getReport().getReporterName());
-        verify(mapper).insertSupportReport(702L, 10L, null, "OTHER", "ENC_OTHER==", 1);
-        verify(mapper).insertMemberAuditLog(isNull(), eq(10L), eq("REPORT_RECEIVED"), anyString());
+        assertEquals(HttpStatus.BAD_REQUEST, HttpStatus.valueOf(ex.getStatusCode().value()));
+        verify(mapper, never()).insertSupportReport(anyLong(), anyLong(), any(), anyString(), anyString(), anyInt());
     }
 
     @Test
@@ -348,6 +337,77 @@ class SupportReportServiceTest {
                         701L,
                         new SupportReportDTO.StatusUpdateRequest("REVIEWING", "동일 상태 변경 시도")
                 )
+        );
+
+        assertEquals(HttpStatus.CONFLICT, HttpStatus.valueOf(ex.getStatusCode().value()));
+        verify(mapper, never()).updateReportStatus(anyLong(), anyString(), anyString(), anyLong());
+    }
+
+    // ---------- 신고자 취소 (MOA-105) ----------
+
+    @Test
+    @DisplayName("신고 취소: 접수 상태인 내 신고는 취소되고 처리 이력에 '접수 → 취소'가 남는다")
+    void cancelMyReport_received_success() {
+        when(mapper.countActiveMember(10L)).thenReturn(1);
+        when(mapper.selectReportForUpdate(701L)).thenReturn(reportRow(
+                701L, 10L, null, 101L, null,
+                "ACCOUNT_CHANGE", "ENC_1==", 1, "RECEIVED", null, null, null,
+                "2026-11-25 13:00", null
+        ));
+        when(mapper.cancelReport(701L, 10L)).thenReturn(1);
+
+        service.cancelMyReport(10L, 701L);
+
+        verify(mapper).cancelReport(701L, 10L);
+        verify(mapper).insertMemberAuditLog(eq(101L), eq(10L), eq("REPORT_STATUS"),
+                eq("REPORT #701 · 접수 → 취소 · 사유: 신고자가 취소했어요"));
+    }
+
+    @Test
+    @DisplayName("신고 취소 실패: 관리자가 검토를 시작했으면 409")
+    void cancelMyReport_reviewing_throws409() {
+        when(mapper.countActiveMember(10L)).thenReturn(1);
+        when(mapper.selectReportForUpdate(701L)).thenReturn(reportRow(
+                701L, 10L, null, 101L, null,
+                "ACCOUNT_CHANGE", "ENC_1==", 1, "REVIEWING", "검토 시작", 1L, null,
+                "2026-11-25 13:00", "2026-11-25 13:10"
+        ));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.cancelMyReport(10L, 701L));
+
+        assertEquals(HttpStatus.CONFLICT, HttpStatus.valueOf(ex.getStatusCode().value()));
+        verify(mapper, never()).cancelReport(anyLong(), anyLong());
+    }
+
+    @Test
+    @DisplayName("신고 취소 실패: 남의 신고면 404")
+    void cancelMyReport_otherMember_throws404() {
+        when(mapper.countActiveMember(11L)).thenReturn(1);
+        when(mapper.selectReportForUpdate(701L)).thenReturn(reportRow(
+                701L, 10L, null, 101L, null,
+                "ACCOUNT_CHANGE", "ENC_1==", 1, "RECEIVED", null, null, null,
+                "2026-11-25 13:00", null
+        ));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.cancelMyReport(11L, 701L));
+
+        assertEquals(HttpStatus.NOT_FOUND, HttpStatus.valueOf(ex.getStatusCode().value()));
+        verify(mapper, never()).cancelReport(anyLong(), anyLong());
+    }
+
+    @Test
+    @DisplayName("관리자는 취소된 신고의 상태를 바꿀 수 없다 (409)")
+    void updateReportStatus_canceled_throws409() {
+        when(mapper.countActiveAdmin(1L)).thenReturn(1);
+        when(mapper.selectReportForUpdate(701L)).thenReturn(reportRow(
+                701L, 10L, null, 101L, null,
+                "ACCOUNT_CHANGE", "ENC_1==", 1, "CANCELED", null, null, null,
+                "2026-11-25 13:00", "2026-11-25 13:05"
+        ));
+
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> service.updateReportStatus(1L, 701L, new SupportReportDTO.StatusUpdateRequest("REVIEWING", "검토 시작"))
         );
 
         assertEquals(HttpStatus.CONFLICT, HttpStatus.valueOf(ex.getStatusCode().value()));
