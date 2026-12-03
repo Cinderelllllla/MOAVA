@@ -7,13 +7,12 @@ import { useApp } from '../common/store';
 import { auth } from '../api';
 import { askConfirm } from './PromptDialog';
 
-export default function AccountWithdraw() {
+/** onClose: [취소]를 누르면 부르는 함수 — 펼치기·접기는 부르는 쪽(FAQ)이 정한다 */
+export default function AccountWithdraw({ onClose }) {
   const { user, run, toast } = useApp();
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [withdrawing, setWithdrawing] = useState(false);
-  // 처음엔 [탈퇴하시겠습니까?] 버튼만 보이고, 눌러야 비밀번호 칸·탈퇴 버튼이 펼쳐진다 (MOA-105)
-  const [open, setOpen] = useState(false);
   const isSocialOnly = Boolean(user?.signupType && user.signupType !== 'EMAIL');
 
   const handleWithdraw = async () => {
@@ -36,14 +35,6 @@ export default function AccountWithdraw() {
     }
   };
 
-  if (!open) {
-    return <div className="account-withdraw">
-      <div className="actions">
-        <button className="btn soft" type="button" onClick={() => setOpen(true)}>탈퇴하시겠습니까?</button>
-      </div>
-    </div>;
-  }
-
   return <div className="account-withdraw">
     {isSocialOnly ? (
       <p className="muted mini">간편 로그인({user.signupType})으로 가입한 계정이에요. 비밀번호 입력 없이 탈퇴할 수 있어요.</p>
@@ -58,7 +49,7 @@ export default function AccountWithdraw() {
       <button className="btn danger" type="button" onClick={handleWithdraw} disabled={withdrawing}>
         {withdrawing ? '탈퇴 처리 중...' : '회원 탈퇴'}
       </button>
-      <button className="btn soft" type="button" disabled={withdrawing} onClick={() => { setOpen(false); setPassword(''); }}>취소</button>
+      <button className="btn soft" type="button" disabled={withdrawing} onClick={() => { setPassword(''); onClose?.(); }}>취소</button>
     </div>
   </div>;
 }

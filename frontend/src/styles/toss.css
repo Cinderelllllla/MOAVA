@@ -1210,7 +1210,7 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .faq-q{flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--t-blue-pale);color:var(--t-blue-text);font-size:13px;font-weight:800}
 :root[data-theme] .faq-question{flex:1;min-width:0;line-height:1.5}
 /* 하위 질문: 대표 질문 안쪽에 들여 쓴 목록 */
-:root[data-theme] .faq-sub{display:grid;gap:8px;padding:0 20px 18px 60px}
+:root[data-theme] .faq-sub{display:grid;gap:8px;padding:0 20px 18px}   /* 하위 질문 상자 양옆 여백 같게 (MOA-105) */
 :root[data-theme] .faq-item{border-radius:var(--t-radius-s);background:var(--t-surface2)}
 :root[data-theme] .faq-item{padding:14px 16px}
 :root[data-theme] .faq-item-q{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--t-text)}
@@ -1276,3 +1276,6 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .faq-item .account-withdraw{margin-top:14px;padding-top:14px;border-top:1px solid var(--t-line)}
 :root[data-theme] .faq-item .account-withdraw .field{max-width:420px}
 :root[data-theme] .info-list{display:grid;gap:14px;max-width:560px;margin-bottom:6px}
+/* FAQ 안의 눈에 덜 띄는 글자 링크 (예: 탈퇴하시겠습니까?) — 버튼 모양 없이 흐린 밑줄 글자 */
+:root[data-theme] .faq-quiet-link{padding:0;border:0;background:none;font:inherit;font-size:inherit;color:var(--t-text4);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+:root[data-theme] .faq-quiet-link:hover{color:var(--t-text2)}

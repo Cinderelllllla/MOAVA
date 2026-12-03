@@ -71,6 +71,7 @@ const TOPICS = [
 
 export default function Faq() {
   const [q, setQ] = useState('');
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
   const word = q.trim().toLowerCase();
 
   // 대표 질문마다 하위 질문 목록 (검색어가 있으면 맞는 것만, 하나도 없으면 그 대표 질문은 숨김)
@@ -99,8 +100,14 @@ export default function Faq() {
                 // 하위 질문은 접지 않고 질문·답을 바로 보여 준다 (MOA-105)
                 <div key={question} className="faq-item">
                   <h4 className="faq-item-q">{question}</h4>
-                  <p className="faq-answer">{answer}</p>
-                  {extra === 'withdraw' && <AccountWithdraw />}
+                  <p className="faq-answer">
+                    {answer}
+                    {/* 회원 탈퇴: 답 끝의 흐린 글자 링크를 눌러야 비밀번호 칸이 펼쳐진다 (MOA-105) */}
+                    {extra === 'withdraw' && !withdrawOpen && <>{' '}
+                      <button type="button" className="faq-quiet-link" onClick={() => setWithdrawOpen(true)}>탈퇴하시겠습니까?</button>
+                    </>}
+                  </p>
+                  {extra === 'withdraw' && withdrawOpen && <AccountWithdraw onClose={() => setWithdrawOpen(false)} />}
                 </div>
               ))}
             </div>
