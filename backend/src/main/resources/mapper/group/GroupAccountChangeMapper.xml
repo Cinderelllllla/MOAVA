@@ -5,6 +5,13 @@
 
 <mapper namespace="com.moava.group.account.mapper.GroupAccountChangeMapper">
 
+    <!-- F20 - 알림에 사용할 모임명 조회 -->
+    <select id="findGroupTitle" resultType="java.lang.String">
+        SELECT TITLE
+        FROM GYE_GROUP
+        WHERE GROUP_ID = #{groupId}
+    </select>
+
     <!-- F20 - 모임 단위 동시 신청 방지 -->
     <select id="lockGroup" resultType="java.lang.Long">
         SELECT GROUP_ID

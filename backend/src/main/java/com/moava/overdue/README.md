@@ -10,7 +10,7 @@
 
 | 경로 | 역할 |
 |---|---|
-| `service/OverdueScheduler` | 매일 02:00(Asia/Seoul) 실행, 결과 요약 로그 |
+| `service/OverdueScheduler` | 매일 09:00(Asia/Seoul) 실행, 결과 요약 로그 |
 | `service/OverdueDetectService` | 안내 대상 조회 · 회원 알림 · 새 미납 건 처리 (대상별로 실패 격리) |
 | `service/OverdueCaseRegistrar` | 새 미납 건 1건 등록 (저장 + 관리자 알림 + 감사 로그를 한 트랜잭션) |
 | `service/OverdueAdminService` | 관리자 목록 · 조치 |
@@ -18,7 +18,7 @@
 | `resources/mapper/overdue/OverdueMapper.xml` | 미납 판단 SQL, 조건부 UPDATE, 행 잠금 |
 | `test/.../overdue/` | `OverdueDetectServiceTest`, `OverdueCaseRegistrarTest`, `OverdueAdminServiceTest`, `OverdueControllerTest` |
 
-## 1. 배치 (매일 02:00)
+## 1. 배치 (매일 09:00)
 
 ### 미납 판단 SQL (`unpaidDues`)
 운영 중(`ACTIVE`) 모임의 ACTIVE 회원 × 각 달 납입일(`PAY_DAY`)에 대해 아래를 모두 만족하면 "미납 후보"입니다.

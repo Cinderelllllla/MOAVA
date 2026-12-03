@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
 import { finance, groups, joined, leader } from '../api';
-import { won, krw } from '../common/format';
+import { won, krw, digitsOnlyKeyDown } from '../common/format';
 import { Empty, Input } from './ui';
 import Icon from './Icon';
 import { askConfirm } from './PromptDialog';
@@ -83,7 +83,8 @@ export function GroupInfo({ g, onSim }) {
   const { current, max } = groupMemberCounts(g);
   const targetId = g.groupId ?? g.id;
   const isServerGroup = g.source === 'SERVER' || g.role != null;
-  const rulesText = g.rules ?? g.rulesBody ?? '';
+  // 입력한 줄바꿈을 그대로 보여 준다 (글자 그대로 저장된 \n 도 줄바꿈으로)
+  const rulesText = String(g.rules ?? g.rulesBody ?? '').replace(/\\n/g, '\n');
   const canJoin = isServerGroup
     ? g.statusCode === 'RECRUITING' && (max <= 0 || current < max)
     : true;
@@ -94,10 +95,17 @@ export function GroupInfo({ g, onSim }) {
 
   const handleJoin = async () => {
     if (joining || pending) return;
+    // 추천 월 납입액보다 비싼 모임이면 확인창에 경고 한 줄 추가 (가입은 그대로 가능, 추천액이 없으면 경고 없음)
+    const a = finance.affordability();
+    const rec = a && Number(a.rec) > 0 ? Number(a.rec) : 0;
+    const over = rec > 0 && Number(g.amount) > rec ? Number(g.amount) - rec : 0;
+    const overWarn = over > 0
+      ? `\n\n※ 내 추천 월 납입액(${won(rec)})보다 ${won(over)} 많아요. 매달 부담이 되지 않는지 확인해 주세요.`
+      : '';
     // 바로 보내지 않고 한 번 확인 (MOA-105)
     const ok = await askConfirm(`'${g.title}' 모임에 가입 신청할까요?
 
-모임장이 승인하면 모임에 참여하게 돼요. 월 ${won(g.amount)} · 매월 ${g.payDay}일 납입이에요.`);
+모임장이 승인하면 모임에 참여하게 돼요. 월 ${won(g.amount)} · 매월 ${g.payDay}일 납입이에요.${overWarn}`);
     if (!ok) return;
     setJoining(true);
     try {
@@ -126,9 +134,9 @@ export function GroupInfo({ g, onSim }) {
     ['운영 기간', `${g.months}개월`],
     ['참여 인원', `${current} / ${max}명`],
   ];
-  return <div className="group-info-full"><span className={`pill ${isJoined ? 'mine' : ''}`}>{isJoined ? (isLeader ? '내 모임 · 모임장' : '참여 중 · ' + g.status) : g.status}</span><h2>{g.title}</h2><p>{g.description || '모임 소개가 등록되지 않았습니다.'}</p>
+  return <div className="group-info-full"><span className={`pill ${isJoined ? 'mine' : ''}`}>{isJoined ? (isLeader ? '내 모임 · 모임장' : '참여 중 · ' + g.status) : g.status}</span><h2>{g.title}</h2><p style={{ whiteSpace: 'pre-line' }}>{String(g.description || '모임 소개가 등록되지 않았습니다.').replace(/\\n/g, '\n')}</p>
     <div className="group-info-rows">{rows.map(([k, v]) => <div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>
-    <div className="info" style={{ marginTop: 14 }}><b>운영 규칙 · {g.rulesTitle || '운영 규칙'}</b><p>{rulesText || '등록된 규칙이 없습니다.'}</p></div>
+    <div className="info" style={{ marginTop: 14 }}><b>운영 규칙 · {g.rulesTitle || '운영 규칙'}</b><p style={{ whiteSpace: 'pre-line' }}>{rulesText || '등록된 규칙이 없습니다.'}</p></div>
     <div className="actions group-info-actions">{isJoined
       ? <button type="button" className="btn primary" onClick={() => { setUi({ selected: targetId }); nav(`/operations?groupId=${encodeURIComponent(targetId)}`); }}>모임 상세</button>
       : <button type="button" className="btn primary" disabled={joining || !canJoin || pending} onClick={handleJoin}>{!canJoin ? '모집 마감' : pending ? '승인 대기 중' : joining ? '신청 중…' : '가입 신청'}</button>
@@ -177,7 +185,7 @@ export function InlineSimulator({ g, onClose }) {
   const bankTop = saving?.available && saving.topMaxRate != null
     ? finance.savingMaturity(a, n, saving.topMaxRate)
     : null;
-  const F = (label, key, props) => <Input label={label} name={`inline-sim-${key}`} type="number" value={v[key]} onChange={e => setV({ ...v, [key]: e.target.value })} {...props} />;
+  const F = (label, key, props) => <Input label={label} name={`inline-sim-${key}`} type="number" inputMode="numeric" onKeyDown={digitsOnlyKeyDown} value={v[key]} onChange={e => setV({ ...v, [key]: e.target.value })} {...props} />;
   return <div className="inline-sim"><p className="muted mini">{g.title} · 추천 단계와 금융 정보는 그대로 유지돼요.</p>
     <div className="inline-sim-fields">{F('월 납입액', 'amount', { min: 1, step: 1, unit: '만 원' })}{F('참여 인원', 'members', { min: 2, max: 30, unit: '명' })}{F('수령 회차', 'round', { min: 1, max: n, unit: '회차' })}</div>
     {valid ? <>

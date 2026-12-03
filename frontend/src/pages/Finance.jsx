@@ -6,7 +6,7 @@ import useMlFinanceAssessment from '../common/useMlFinanceAssessment';
 import { finance } from '../api';
 import { PageHead, Card, Input, Select } from '../components/ui';
 import { BarChart, FallbackNotice, FinanceAssessmentStatus, LoadState, MonthlyChart, RecommendCalc, RiskBadge, RiskExplanation } from '../components/shared';
-import { won } from '../common/format';
+import { won, digitsOnlyKeyDown } from '../common/format';
 import { askConfirm } from '../components/PromptDialog';
 
 export function Finance() {
@@ -91,7 +91,7 @@ export function FinanceMonthly() {
   };
 
   return <><PageHead kicker="MONTHLY DATA" title="월별 금융 데이터 관리" sub="월별 수입·지출 데이터를 추가하고 저장합니다." />
-    <Card><form className="form-grid" onSubmit={submit}><Select label="대상 월" name="month" options={months.map(m => [m.yearMonth, m.label])} value={v.month} onChange={e => setV({ ...v, month: e.target.value })} /><Input label="월수입" unit="만 원" name="income" type="number" min={0} required value={v.income} onChange={e => setV({ ...v, income: e.target.value })} /><Input label="월지출" unit="만 원" name="expense" type="number" min={0} required value={v.expense} onChange={e => setV({ ...v, expense: e.target.value })} /><div className="field"><label>데이터 저장</label><button className="btn primary">이 월 데이터 저장</button></div></form>
+    <Card><form className="form-grid" onSubmit={submit}><Select label="대상 월" name="month" options={months.map(m => [m.yearMonth, m.label])} value={v.month} onChange={e => setV({ ...v, month: e.target.value })} /><Input label="월수입" unit="만 원" name="income" type="number" inputMode="numeric" onKeyDown={digitsOnlyKeyDown} min={0} required value={v.income} onChange={e => setV({ ...v, income: e.target.value })} /><Input label="월지출" unit="만 원" name="expense" type="number" inputMode="numeric" onKeyDown={digitsOnlyKeyDown} min={0} required value={v.expense} onChange={e => setV({ ...v, expense: e.target.value })} /><div className="field"><label>데이터 저장</label><button className="btn primary">이 월 데이터 저장</button></div></form>
       <p className="info mini">같은 달을 다시 저장하면 덮어써요. 오늘 기준 최근 12개월({months[0].label} ~ {months[months.length - 1].label})만 저장할 수 있어요.</p>
       <MonthlyBatchInput months={months} items={monthly.items} />
     </Card>
@@ -177,8 +177,8 @@ function MonthlyBatchInput({ months, items }) {
           const bad = st === 'half' || st === 'bad';
           return <tr key={m.yearMonth} className={bad ? 'mb-bad' : st === 'ok' ? 'mb-ok' : ''}>
             <th scope="row">{m.label}{bad && <small className="mb-msg">{st === 'half' ? '수입·지출을 둘 다 채우거나 비워 주세요' : '0 이상의 숫자만 넣을 수 있어요'}</small>}</th>
-            <td><input className="mb-input" type="number" inputMode="numeric" min={0} placeholder="-" aria-label={`${m.label} 수입 (만 원)`} aria-invalid={bad || undefined} value={r.income} onChange={e => setCell(m.yearMonth, 'income', e.target.value)} /></td>
-            <td><input className="mb-input" type="number" inputMode="numeric" min={0} placeholder="-" aria-label={`${m.label} 지출 (만 원)`} aria-invalid={bad || undefined} value={r.expense} onChange={e => setCell(m.yearMonth, 'expense', e.target.value)} /></td>
+            <td><input className="mb-input" type="number" inputMode="numeric" min={0} placeholder="-" onKeyDown={digitsOnlyKeyDown} aria-label={`${m.label} 수입 (만 원)`} aria-invalid={bad || undefined} value={r.income} onChange={e => setCell(m.yearMonth, 'income', e.target.value)} /></td>
+            <td><input className="mb-input" type="number" inputMode="numeric" min={0} placeholder="-" onKeyDown={digitsOnlyKeyDown} aria-label={`${m.label} 지출 (만 원)`} aria-invalid={bad || undefined} value={r.expense} onChange={e => setCell(m.yearMonth, 'expense', e.target.value)} /></td>
           </tr>;
         })}
       </tbody></table>

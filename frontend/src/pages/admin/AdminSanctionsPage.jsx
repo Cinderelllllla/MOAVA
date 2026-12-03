@@ -186,7 +186,7 @@ export default function AdminSanctionsPage() {
                   <option value="">회원 선택</option>
                   {candidates.map(c => (
                     <option key={c.memberId} value={c.memberId}>
-                      #{c.memberId} · {c.memberName}{c.email ? ` (${c.email})` : ''}
+                      {c.memberName}{c.email ? ` (${c.email})` : ''}
                     </option>
                   ))}
                 </SelectBox>

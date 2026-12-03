@@ -5,3 +5,5 @@ export const krw = man => Math.round(Number(man || 0) * 10000).toLocaleString('k
 export const formatKrw = n => Math.round(Number(n || 0)).toLocaleString('ko-KR') + '원';
 export const signed = (n, fmt) => (n > 0 ? '+' : '') + fmt(n);
 export const todayStr = () => new Date().toISOString().slice(0, 10);
+/** 숫자 입력칸(type=number)에서 e, E, +, -, . 입력 막기 */
+export const digitsOnlyKeyDown = e => { if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault(); };

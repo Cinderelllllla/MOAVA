@@ -6,6 +6,8 @@ import com.moava.references.dto.RefNoResponse;
 import com.moava.references.dto.RefProofDto;
 import com.moava.references.mapper.RefNoMapper;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,8 @@ import java.util.regex.Pattern;
 public class RefNoService {
 
     private final RefNoMapper refNoMapper;
+
+    private static final Logger log = LoggerFactory.getLogger(RefNoService.class);
 
     private static final String REF_NO_PATTERN = "^MOAVA-\\d{5}$";
     private static final int MAX_REASON_BYTES = 600;     // 한글 약 200자 (AUDIT_LOG.DESCRIPTION 1000바이트 안에 들어가도록)
@@ -146,6 +150,22 @@ public class RefNoService {
                 "참조번호 정정 #" + proofId + " (" + oldRefNo + " → " + newRefNo + ", 사유: " + reason + ")");
 
         return RefNoResponse.corrected(proofId, newRefNo, proof.getRefCorrectCount() + 1);
+    }
+
+    /**
+     * F23 연계: 모임장이 증빙을 승인(CONFIRMED)한 직후 같은 트랜잭션에서 호출 — 다음 번호(SEQ_REF_NO)로 자동 발급.
+     * 관리자 직접 입력 없이 시스템이 채번한다 (멘토링 피드백 반영). 발급에 실패해도 승인은 유지하고 null 을 돌려준다
+     * (번호가 빈 증빙은 관리자 참조번호 화면 '미지정' 탭에서 [자동 발급]으로 다시 발급).
+     */
+    public String issueOnConfirm(Long proofId) {
+        try {
+            String refNo = issueNextRefNo();
+            LocalDateTime assignedAt = LocalDateTime.now(SEOUL).withNano(0);
+            return refNoMapper.assignRefNo(proofId, refNo, assignedAt) == 1 ? refNo : null;
+        } catch (RuntimeException e) {
+            log.warn("[F24] 참조번호 자동 발급 실패 proofId={}", proofId, e);
+            return null;
+        }
     }
 
     // ---------- 내부 도우미 ----------

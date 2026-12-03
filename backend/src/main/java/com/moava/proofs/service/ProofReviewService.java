@@ -7,7 +7,9 @@ import com.moava.proofs.dto.PaymentProofReviewRequest;
 import com.moava.proofs.dto.ProofActionResponse;
 import com.moava.proofs.dto.ProofGroupDto;
 import com.moava.proofs.mapper.PaymentProofMapper;
+import com.moava.references.service.RefNoService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +30,10 @@ public class ProofReviewService {
     private final PaymentProofMapper paymentProofMapper;
     private final NotificationService notificationService;
     private final ProofAccessChecker proofAccessChecker;
+
+    // F24 승인 시 거래 참조번호 자동 발급 (기존 생성자·단위 테스트를 바꾸지 않도록 필드 주입, 없으면 발급 생략)
+    @Autowired(required = false)
+    private RefNoService refNoService;
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
@@ -84,6 +90,9 @@ public class ProofReviewService {
 
         boolean confirmed = "CONFIRMED".equals(decision);
 
+        // 6-1. 승인 시 거래 참조번호 자동 발급 (MOAVA-00001 형식, 실패해도 승인은 유지)
+        String refNo = (confirmed && refNoService != null) ? refNoService.issueOnConfirm(proofId) : null;
+
         // 7. 승인 시 같은 회원·귀속 월 미납 건 해소 (F23-2, F26 연계) 및 잔여 채팅 제한 미납 건이 없으면 채팅 제한 자동 복원
         if (confirmed) {
             int resolved = paymentProofMapper.resolveOverdueCase(groupId, proof.getMemberId(), proof.getPayMonth());
@@ -106,7 +115,8 @@ public class ProofReviewService {
         paymentProofMapper.insertAuditLog(groupId, memberId, proof.getMemberId(),
                 confirmed ? "PROOF_CONFIRM" : "PROOF_REVISION",
                 (confirmed ? "증빙 승인 #" : "증빙 보완 요청 #") + proofId
-                        + " (귀속 월 " + proof.getPayMonth() + ", " + proof.getRoundNo() + "회차)");
+                        + " (귀속 월 " + proof.getPayMonth() + ", " + proof.getRoundNo() + "회차"
+                        + (refNo != null ? ", 참조번호 " + refNo : "") + ")");
 
         return ProofActionResponse.reviewed(proofId, decision, reviewedAt.atZone(SEOUL).toOffsetDateTime());
     }

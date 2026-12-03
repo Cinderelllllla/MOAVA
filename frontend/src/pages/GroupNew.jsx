@@ -61,6 +61,8 @@ export default function GroupNew() {
   }, []);
 
   const on = k => e => setF(prev => ({ ...prev, [k]: e.target.value }));
+  // 숫자 칸: 브라우저가 허용하는 지수(e·E)·부호(+·-)·소수점(.) 입력을 막아 숫자만 받는다
+  const digitsOnly = e => { if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault(); };
   const submit = async (e) => {
     e.preventDefault();
 
@@ -115,14 +117,14 @@ export default function GroupNew() {
         <h2 id="group-payment-info-heading">2. 납입 및 운영 조건</h2>
         <div className="form-grid group-create-grid-two">
           {/* 단위는 칸 안에, 규칙은 칸 아래 도움말로 나눠 적는다 (MOA-105) */}
-          <Input label="월 납입액" name="amount" type="number" min={1} step={1} required unit="만 원"
+          <Input label="월 납입액" name="amount" type="number" inputMode="numeric" onKeyDown={digitsOnly} min={1} step={1} required unit="만 원"
             hint={Number(f.amount) >= 1 ? `매달 ${(Number(f.amount) * 10000).toLocaleString('ko-KR')}원씩 내요 · 1만 원 단위, 최소 1만 원` : '1만 원 단위로, 최소 1만 원부터 입력해요'}
             value={f.amount} onChange={on('amount')} />
-          <Input label="매월 납입일" name="payDay" type="number" min={1} max={28} required unit="일" hint="1일부터 28일 중에서 정해요" value={f.payDay} onChange={on('payDay')} />
+          <Input label="매월 납입일" name="payDay" type="number" inputMode="numeric" onKeyDown={digitsOnly} min={1} max={28} required unit="일" hint="1일부터 28일 중에서 정해요" value={f.payDay} onChange={on('payDay')} />
         </div>
         <div className="form-grid group-create-grid-two group-create-gap">
-          <Input label="최대 인원" name="max" type="number" min={2} max={30} required unit="명" hint="2명부터 30명까지" value={f.max} onChange={on('max')} />
-          <Input label="운영 기간" name="months" type="number" min={2} max={36} required unit="개월" hint="2개월부터 36개월까지" value={f.months} onChange={on('months')} />
+          <Input label="최대 인원" name="max" type="number" inputMode="numeric" onKeyDown={digitsOnly} min={2} max={30} required unit="명" hint="2명부터 30명까지" value={f.max} onChange={on('max')} />
+          <Input label="운영 기간" name="months" type="number" inputMode="numeric" onKeyDown={digitsOnly} min={2} max={36} required unit="개월" hint="2개월부터 36개월까지" value={f.months} onChange={on('months')} />
         </div>
       </section>
 
@@ -139,7 +141,7 @@ export default function GroupNew() {
         <div className="policy-grid">
           <Select label="은행명" name="bank" options={bankOptions} value={f.bank} onChange={on('bank')} />
           <Field label="예금주"><input value={user.name} readOnly /></Field>
-          <Field label="계좌번호"><input required inputMode="numeric" maxLength={20} placeholder="숫자 8~20자리 입력" value={f.accountNo} onChange={on('accountNo')} /></Field>
+          <Field label="계좌번호"><input required inputMode="numeric" maxLength={20} placeholder="숫자 8~20자리 입력" value={f.accountNo} onChange={e => setF(prev => ({ ...prev, accountNo: e.target.value.replace(/\D/g, '') }))} /></Field>
           <Select label="미납 대응 규칙" name="overduePolicy" options={['5일차 알림', '5일차 알림 + 채팅 제한·수령 후순위 검토']} value={f.overduePolicy} onChange={on('overduePolicy')} />
           <div className="policy-visibility-field">
             <Field label="모임 공개 설정">

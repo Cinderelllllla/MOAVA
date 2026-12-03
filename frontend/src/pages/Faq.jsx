@@ -85,7 +85,7 @@ export default function Faq() {
     <PageHead kicker="FAQ" title="자주 묻는 질문" sub="모아바를 쓰면서 자주 궁금해하는 내용을 모았어요." />
 
     <Card>
-      <input className="control faq-search" type="search" placeholder="궁금한 내용을 검색해 보세요 (예: 증빙, 탈퇴)"
+      <input className="control faq-search" type="search" name="faq-search" autoComplete="off" placeholder="궁금한 내용을 검색해 보세요 (예: 증빙, 탈퇴)"
         aria-label="자주 묻는 질문 검색" value={q} onChange={e => setQ(e.target.value)} />
       {topics.length ? <div className="faq-list">
         {topics.map(topic => (

@@ -9,7 +9,8 @@ import { PageHead, Card, Empty, Field, Input } from '../components/ui';
 import ManageTabs, { ManageGate } from '../components/ManageTabs';
 import { ProofAttachment } from '../components/shared';
 import DatePicker from '../components/DatePicker';
-import { todayStr, won } from '../common/format';
+import EvidenceTransferBox from '../components/EvidenceTransferBox';
+import { todayStr, won, digitsOnlyKeyDown } from '../common/format';
 
 const STATUS_FROM_BE = {
   PENDING: '확인 대기',
@@ -60,6 +61,26 @@ export default function Evidence() {
   // 모임 상세의 '보완 재제출'로 들어오면(?redo=증빙번호) 그 증빙을 다시 올리는 화면으로 연다 (MOA-105).
   // 주소의 groupId 를 다시 쓰면서 redo 가 지워지므로 처음 값을 기억해 둔다
   const redoParamRef = useRef(searchParams.get('redo'));
+  // 모의 은행 이체 영수증의 [납입 증빙 하러 가기]로 들어온 경우 (?from=transfer&tranId=&amt=&date=)
+  // 주소의 groupId 를 다시 쓰면서 나머지 값이 지워지므로 처음 값을 기억해 둔다
+  const transferRef = useRef(searchParams.get('from') === 'transfer'
+    ? {
+        tranId: searchParams.get('tranId') || '',
+        amt: Number(searchParams.get('amt')) || 0,
+        date: /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('date') || '') ? searchParams.get('date') : '',
+      }
+    : null);
+  // 이체 정보: 모의 은행 화면에서 넘어왔거나, 이 화면의 [모의 회비 이체]로 방금 이체한 경우
+  const [fromTransfer, setFromTransfer] = useState(transferRef.current);
+  // 증빙 등록 직후 [수령 순서 신청하러 가기] 안내 표시
+  const [justSubmitted, setJustSubmitted] = useState(false);
+  // 이체일을 실제 납입일로 한 번만 채운다 (모임 선택이 끝난 뒤)
+  const transferDateAppliedRef = useRef(false);
+  useEffect(() => {
+    if (!fromTransfer?.date || !selectedGroupId || transferDateAppliedRef.current) return;
+    transferDateAppliedRef.current = true;
+    setForm((current) => ({ ...current, date: fromTransfer.date }));
+  }, [selectedGroupId, fromTransfer]);
   // 파일을 끌어다 놓는 중인지 (드롭 영역 테두리 강조)
   const [dragging, setDragging] = useState(false);
 
@@ -165,6 +186,17 @@ export default function Evidence() {
     setForm({ period: currentPeriod(), round: 1, date: todayStr() });
     setFiles([]);
     setRedo(null);
+    setJustSubmitted(false);
+    setFromTransfer(null);
+  };
+
+  /** 이 화면의 모의 회비 이체가 끝나면: 납입일 = 이체일, 상단 안내에 거래번호·금액 */
+  const handleInlineTransfer = (res) => {
+    const d = String(res?.bankTranDate || '');
+    const date = d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : todayStr();
+    setFromTransfer({ tranId: res?.bankTranId || '', amt: Number(res?.tranAmt) || 0, date });
+    setForm((current) => ({ ...current, date }));
+    setJustSubmitted(false);
   };
 
   /** 파일 추가 (파일 선택 버튼 · 끌어다 놓기 공통) */
@@ -225,6 +257,7 @@ export default function Evidence() {
       if (result.ok) {
         setFiles([]);
         setRedo(null);
+        setJustSubmitted(true);
         setRefresh((current) => current + 1);
       }
     } finally {
@@ -252,7 +285,20 @@ export default function Evidence() {
           : serverGroups.length === 0 ? <Empty>가입한 계모임이 없어요.</Empty>
             : <>
               {/* 모임 선택은 상단 모임 탭(GroupTabs)에서 한다 (MOA-105) */}
+              {/* 회원: 이 화면에서 바로 모의 회비 이체 → 아래 증빙 등록으로 이어짐 (모임장은 자기 계좌라 숨김) */}
+              {selectedGroup && !isOwner && isActiveGroup && !redo && (
+                <div className="section" style={{ marginBottom: 0 }}>
+                  <EvidenceTransferBox group={selectedGroup} onTransferred={handleInlineTransfer} />
+                </div>
+              )}
               <form className="section" onSubmit={submitProof}>
+                {fromTransfer && !redo && (
+                  <p className="info mini" style={{ marginBottom: 10 }}>
+                    모의 은행 이체{fromTransfer.tranId && <> (거래번호 <b>{fromTransfer.tranId}</b>)</>}
+                    {fromTransfer.amt > 0 && <> · <b>{fromTransfer.amt.toLocaleString('ko-KR')}원</b></>}을 증빙해요.
+                    이체 영수증 화면을 캡처해 첨부해 주세요.
+                  </p>
+                )}
                 {/* 보완 재제출 안내: 어떤 증빙인지 · 보완 사유 · 바꿀 수 있는 것 (MOA-105) */}
                 {redo && <div className="redo-box" role="note">
                   <b className="redo-title">보완 재제출 · {periodLabel(redo.period)} {redo.round}회차</b>
@@ -273,6 +319,8 @@ export default function Evidence() {
                     label={redo ? '납입 회차 (변경 불가)' : '납입 회차'}
                     name="round"
                     type="number"
+                    inputMode="numeric"
+                    onKeyDown={digitsOnlyKeyDown}
                     unit="회차"
                     hint={roundPeriod ? `${periodLabel(roundPeriod)} 납입이에요` : undefined}
                     min={1}
@@ -357,6 +405,19 @@ export default function Evidence() {
                   >재제출 취소</button>)}
                 </div>
               </form>
+              {/* 다음 단계: 모임장 승인 → 희망 수령 회차 신청 */}
+              {justSubmitted && (
+                <div className="info" style={{ marginTop: 10 }}>
+                  <p className="mini" style={{ margin: 0 }}>
+                    증빙이 제출됐어요. <b>모임장 승인 대기</b> 중이에요. 승인되면 희망 수령 회차를 신청할 수 있어요.
+                  </p>
+                  <div className="actions" style={{ marginTop: 8 }}>
+                    <button type="button" className="btn small primary" onClick={() => nav(`/procedures?groupId=${selectedGroup.groupId}&tab=order`)}>
+                      수령 순서 신청하러 가기 →
+                    </button>
+                  </div>
+                </div>
+              )}
               {/* 증빙 목록은 모임 상세 > 납입 칸으로 옮겼다 (MOA-105) */}
               <p className="muted mini proof-list-moved">
                 제출한 증빙과 승인 상태는 <button type="button" className="faq-quiet-link" onClick={() => nav(`/operations?groupId=${selectedGroup.groupId}`)}>모임 상세 › 납입</button>에서 볼 수 있어요.

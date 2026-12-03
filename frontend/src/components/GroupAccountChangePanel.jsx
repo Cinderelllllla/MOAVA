@@ -213,8 +213,18 @@ export default function GroupAccountChangePanel({ g, onReload, verifyStatus, def
   const [open, setOpen] = useState(defaultOpen);
   useEffect(() => { if (defaultOpen) setOpen(true); }, [defaultOpen]);
 
-  if (!g || g.role !== 'OWNER' || !verifyStatus) {
+  if (!g || g.role !== 'OWNER') {
     return null;
+  }
+
+  // 모임장에게는 계좌 변경 칸을 항상 보여 준다. 현재 계좌 상태를 아직 못 받았으면 안내만 표시
+  if (!verifyStatus) {
+    return (
+      <div className="policy-panel account-change-closed" style={{ marginTop: 16 }}>
+        <h3>모임 계좌 변경</h3>
+        <p className="muted">현재 모임 계좌 정보를 불러오는 중이거나 확인하지 못했어요. 위 모임 계좌에서 등록·인증 상태를 확인해 주세요.</p>
+      </div>
+    );
   }
 
   if (verifyStatus !== 'VERIFIED') {
@@ -782,7 +792,7 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
             inputMode="numeric"
             value={accountNumber}
             onChange={event => {
-              setAccountNumber(event.target.value);
+              setAccountNumber(event.target.value.replace(/\D/g, ''));   // 숫자만
               setError('');
             }}
             placeholder="숫자만 입력"

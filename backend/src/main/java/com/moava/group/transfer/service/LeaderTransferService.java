@@ -466,7 +466,6 @@ public class LeaderTransferService {
                     Map.of(
                             "group", title,
                             "item", "모임장 승계 수락",
-                            "deadline", "수락 기한 내",
                             "groupId", groupId
                     )
             );
@@ -568,7 +567,6 @@ public class LeaderTransferService {
                         Map.of(
                                 "group", title,
                                 "item", "모임장 승계",
-                                "deadline", "기한 내",
                                 "groupId", groupId
                         ),
                         List.of()

@@ -15,6 +15,7 @@ public interface AdminDashboardMapper {
 
     // 1. 대시보드 4대 지표 및 최근 이력 7건
     AdminDashboardDTO.SummaryStats selectDashboardStats();
+    AdminDashboardDTO.PendingTasks selectPendingTasks();
     List<AdminDashboardDTO.RecentAuditRow> selectRecentAuditLogs();
 
     // 2. 시연용 테스트 회원 5명 생성 관련
