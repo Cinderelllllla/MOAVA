@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
 import { auth, fetchNotifications, fetchUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, hideNotifications } from '../api';
 import { PageHead, Card, Input, Empty } from '../components/ui';
-import { ThemeSwitcher } from '../components/Shell';
 import { notifyNotificationsChanged, isInternalLink, resolveNotificationLink } from '../common/notificationEvents';
 import RegionSelector from '../components/RegionSelector';
 import { parseRegionFromServer } from '../common/regions';
@@ -310,8 +309,8 @@ export function Account() {
       </div>
     </form>) : (
       <><h2>회원 정보</h2>
-        {/* 보기 전용: 입력칸처럼 눌리지 않고 글자 복사만 된다 (MOA-105) */}
-        <div className="form-grid">
+        {/* 보기 전용: 입력칸처럼 눌리지 않고 글자 복사만 된다. 한 줄에 하나씩 세로로 (MOA-105) */}
+        <div className="info-list">
           <InfoField label="이름" value={user?.name || ''} />
           <InfoField label="이메일" value={user?.email || ''} />
           <InfoField label="전화번호" value={serverPhone || user?.phone || '등록된 번호가 없어요'} />
@@ -319,12 +318,7 @@ export function Account() {
         </div>
         <div className="actions">
           <button className="btn primary" type="button" onClick={startEditing} disabled={opening}>{opening ? '확인 중...' : '내 정보 수정'}</button></div></>)}
-    {/* 회원 탈퇴는 고객센터 FAQ '회원 탈퇴는 어떻게 하나요?'로 옮겼다 (MOA-105) */}
-    <div className="theme-settings">
-      <h2>화면 테마 설정</h2>
-      <p className="muted mini">밝은 테마 또는 어두운 테마를 선택할 수 있습니다.</p>
-      <ThemeSwitcher/>
-    </div>
+    {/* 회원 탈퇴는 고객센터 FAQ '회원 탈퇴는 어떻게 하나요?'로 옮겼다. 화면 테마는 상단 해·달 버튼으로 바꾼다 (MOA-105) */}
     </Card></>;
 }
 
