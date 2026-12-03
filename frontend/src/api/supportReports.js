@@ -8,8 +8,12 @@ export const REPORT_CATEGORIES = [
   { code: 'ACCOUNT_CHANGE', label: '계좌 변경 의심' },
   { code: 'FUND_MISUSE', label: '자금 유용 의심' },
   { code: 'PROOF_MISMATCH', label: '거래 증빙 불일치' },
-  { code: 'OTHER', label: '기타 문의' },
+  { code: 'OTHER', label: '기타 의심 행위' },   // 일반 문의가 아니라 신고 유형만 (MOA-105, DB 코드는 OTHER 그대로)
 ];
+
+/** 신고 유형 코드 → 화면 이름 (서버 categoryLabel 대신 화면 이름을 우선, 없으면 서버 값) */
+export const reportCategoryLabel = (code, fallback) =>
+  REPORT_CATEGORIES.find(c => c.code === code)?.label || fallback || code;
 
 export const REPORT_STATUSES = [
   { code: 'RECEIVED', label: '접수' },

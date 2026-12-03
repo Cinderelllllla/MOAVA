@@ -123,28 +123,17 @@ class SupportReportServiceTest {
     }
 
     @Test
-    @DisplayName("신고 접수: 대상 모임 미지정(groupId=null) 기타 문의도 정상 접수")
-    void createReport_withoutGroup_success() {
+    @DisplayName("신고 접수: 대상 모임 없이(groupId=null) 보내면 400 — 일반 문의는 받지 않는다 (MOA-105)")
+    void createReport_withoutGroup_throws400() {
         when(mapper.countActiveMember(10L)).thenReturn(1);
-        when(cryptoKeyService.getCurrentKeyVersion()).thenReturn(1);
-        when(cryptoKeyService.encrypt("기타 문의 내용", 1)).thenReturn("ENC_OTHER==");
-        when(mapper.nextSupportReportId()).thenReturn(702L);
-        when(mapper.selectReportById(702L)).thenReturn(reportRow(
-                702L, 10L, "이솔", null, null,
-                "OTHER", "ENC_OTHER==", 1, "RECEIVED", null, null, null,
-                "2026-11-25 13:05", null
-        ));
-        when(cryptoKeyService.decrypt("ENC_OTHER==", 1)).thenReturn("기타 문의 내용");
 
-        SupportReportDTO.CreateReportResponse response = service.createReport(
-                10L,
-                new SupportReportDTO.CreateReportRequest(null, "OTHER", "기타 문의 내용")
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> service.createReport(10L, new SupportReportDTO.CreateReportRequest(null, "OTHER", "기타 내용"))
         );
 
-        assertEquals("모임 미지정", response.getReport().getGroupTitle());
-        assertEquals("이○", response.getReport().getReporterName());
-        verify(mapper).insertSupportReport(702L, 10L, null, "OTHER", "ENC_OTHER==", 1);
-        verify(mapper).insertMemberAuditLog(isNull(), eq(10L), eq("REPORT_RECEIVED"), anyString());
+        assertEquals(HttpStatus.BAD_REQUEST, HttpStatus.valueOf(ex.getStatusCode().value()));
+        verify(mapper, never()).insertSupportReport(anyLong(), anyLong(), any(), anyString(), anyString(), anyInt());
     }
 
     @Test

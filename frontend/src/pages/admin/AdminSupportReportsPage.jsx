@@ -6,6 +6,7 @@ import {
   REPORT_STATUSES,
   fetchAdminSupportReports,
   updateAdminSupportReportStatus,
+  reportCategoryLabel,
 } from '../../api/supportReports';
 import { PageHead, Card, Empty } from '../../components/ui';
 import { LoadState } from '../../components/shared';
@@ -217,7 +218,8 @@ export default function AdminSupportReportsPage() {
                     <div className="list-item" key={item.reportId} style={{ marginTop: 12 }}>
                       <div className="item-head">
                         <div>
-                          <b>#{item.reportId} · {item.categoryLabel}</b>
+                          {/* DB 번호(reportId)는 화면에 보이지 않는다 (MOA-105) */}
+                          <b>{item.groupTitle ? `${item.groupTitle} · ` : ''}{reportCategoryLabel(item.category, item.categoryLabel)}</b>
                         </div>
                         <span className={`pill ${statusPillKind(item.status)}`}>{item.statusLabel}</span>
                       </div>

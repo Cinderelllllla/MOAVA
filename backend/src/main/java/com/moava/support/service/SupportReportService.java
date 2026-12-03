@@ -109,23 +109,26 @@ public class SupportReportService {
         String category = normalizeCategory(request.getCategory());
         String detail = requireDetail(request.getDetail());
 
+        // 신고는 모임 단위로만 받는다 — 모임 없는 일반 문의는 받지 않는다 (MOA-105).
+        // (예전에 모임 없이 접수된 신고는 조회 시 '모임 미지정'으로 그대로 보인다)
         Long groupId = request.getGroupId();
-        String groupLabel = UNASSIGNED_GROUP_LABEL;
-        if (groupId != null) {
-            if (groupId <= 0) {
-                throw badRequest("올바른 대상 모임을 선택해 주세요.");
-            }
-            SupportReportDTO.GroupBasicRow group = mapper.selectGroupById(groupId);
-            if (group == null) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "대상 모임을 찾을 수 없습니다.");
-            }
-            boolean belongsToGroup = mapper.selectMemberGroups(memberId).stream()
-                    .anyMatch(row -> groupId.equals(row.getGroupId()));
-            if (!belongsToGroup) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "신고 대상 모임에 소속된 회원만 신고할 수 있습니다.");
-            }
-            groupLabel = trimToNull(group.getTitle()) != null ? group.getTitle().trim() : "모임 #" + groupId;
+        if (groupId == null) {
+            throw badRequest("신고할 모임을 선택해 주세요.");
         }
+        if (groupId <= 0) {
+            throw badRequest("올바른 대상 모임을 선택해 주세요.");
+        }
+        SupportReportDTO.GroupBasicRow group = mapper.selectGroupById(groupId);
+        if (group == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "대상 모임을 찾을 수 없습니다.");
+        }
+        boolean belongsToGroup = mapper.selectMemberGroups(memberId).stream()
+                .anyMatch(row -> groupId.equals(row.getGroupId()));
+        if (!belongsToGroup) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "신고 대상 모임에 소속된 회원만 신고할 수 있습니다.");
+        }
+        // 모임 이름이 비어 있어도 DB 번호(GROUP_ID)는 알림·화면에 노출하지 않는다
+        String groupLabel = trimToNull(group.getTitle()) != null ? group.getTitle().trim() : "대상 모임";
 
         int keyVer = cryptoKeyService.getCurrentKeyVersion();
         String detailEnc = cryptoKeyService.encrypt(detail, keyVer);
@@ -488,7 +491,7 @@ public class SupportReportService {
                 case "계좌 변경 의심" -> "ACCOUNT_CHANGE";
                 case "자금 유용 의심", "자금 유용" -> "FUND_MISUSE";
                 case "거래 증빙 불일치", "증빙 불일치" -> "PROOF_MISMATCH";
-                case "기타 문의", "기타" -> "OTHER";
+                case "기타 의심 행위", "기타 문의", "기타" -> "OTHER";
                 default -> throw badRequest("올바른 신고 유형을 선택해 주세요.");
             };
         };
@@ -502,7 +505,7 @@ public class SupportReportService {
             case "ACCOUNT_CHANGE" -> "계좌 변경 의심";
             case "FUND_MISUSE" -> "자금 유용 의심";
             case "PROOF_MISMATCH" -> "거래 증빙 불일치";
-            case "OTHER" -> "기타 문의";
+            case "OTHER" -> "기타 의심 행위";   // 일반 문의가 아니라 신고 유형 (MOA-105, 코드는 OTHER 그대로)
             default -> category;
         };
     }

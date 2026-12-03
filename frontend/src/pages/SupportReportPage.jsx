@@ -5,6 +5,7 @@ import { useApp } from '../common/store';
 import {
   DEFAULT_GUIDANCE_NOTICE,
   REPORT_CATEGORIES,
+  reportCategoryLabel,
   createSupportReport,
   fetchMyReportGroups,
   fetchMySupportReports,
@@ -13,6 +14,7 @@ import { notifyNotificationsChanged } from '../common/notificationEvents';
 import { PageHead, Card, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
 import SelectBox from '../components/SelectBox';
+import { LimitedTextarea } from '../components/LimitedField';
 
 const MAX_DETAIL_LENGTH = 4000;
 
@@ -133,7 +135,7 @@ export default function SupportReportPage() {
 
   const handleSubmit = async e => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || !form.groupId) return;
     setSubmitting(true);
     try {
       const res = await run(
@@ -183,14 +185,15 @@ export default function SupportReportPage() {
           <form className="support-form" onSubmit={handleSubmit}>
             <div className="form-grid">
               <div className="field">
-                <label htmlFor="support-group-select">대상 모임 (선택)</label>
+                <label htmlFor="support-group-select">대상 모임 (필수)</label>
+                {/* 신고는 모임 단위로만 받는다 — '모임 미지정(일반 문의)'는 뺐다 (MOA-105) */}
                 <SelectBox
                   id="support-group-select"
                   value={form.groupId}
                   onChange={e => setForm(prev => ({ ...prev, groupId: e.target.value }))}
-                  disabled={groupsState.status === 'loading'}
+                  disabled={groupsState.status === 'loading' || !groupsState.items.length}
                 >
-                  <option value="">모임 미지정 (일반 문의)</option>
+                  {!groupsState.items.length && <option value="">참여 중인 모임이 없어요</option>}
                   {groupsState.items.map(g => (
                     <option key={g.groupId} value={g.groupId}>
                       {g.title} ({g.role === 'OWNER' ? '모임장' : '회원'})
@@ -198,7 +201,10 @@ export default function SupportReportPage() {
                   ))}
                 </SelectBox>
                 {groupsState.status === 'error' && (
-                  <small className="muted">{groupsState.error} 모임 미지정으로도 접수할 수 있어요.</small>
+                  <small className="muted">{groupsState.error}</small>
+                )}
+                {groupsState.status === 'ready' && !groupsState.items.length && (
+                  <small className="muted">참여 중인 모임이 있어야 신고할 수 있어요.</small>
                 )}
               </div>
 
@@ -218,23 +224,19 @@ export default function SupportReportPage() {
               </div>
             </div>
 
-            <div className="field">
-              <label htmlFor="support-detail-textarea">
-                상세 내용 (필수 · {form.detail.length}/{MAX_DETAIL_LENGTH}자)
-              </label>
-              <textarea
-                id="support-detail-textarea"
-                required
-                maxLength={MAX_DETAIL_LENGTH}
-                rows={5}
-                value={form.detail}
-                onChange={e => setForm(prev => ({ ...prev, detail: e.target.value }))}
-                placeholder="발생 일시, 대상 모임, 의심 상황 및 관련 내역을 구체적으로 작성해 주세요."
-              />
-            </div>
+            {/* 계모임 만들기·운영 규칙과 같은 길이 제한 칸: 오른쪽 아래 글자 수, 손잡이 없이 자동 높이 (MOA-105) */}
+            <LimitedTextarea
+              label="상세 내용 (필수)"
+              name="support-detail-textarea"
+              required
+              maxChars={MAX_DETAIL_LENGTH}
+              value={form.detail}
+              onChange={e => setForm(prev => ({ ...prev, detail: e.target.value }))}
+              placeholder="발생 일시, 대상 모임, 의심 상황 및 관련 내역을 구체적으로 작성해 주세요."
+            />
 
             <div className="actions">
-              <button type="submit" className="btn primary" disabled={submitting}>
+              <button type="submit" className="btn primary" disabled={submitting || !form.groupId}>
                 {submitting ? '신고 접수 중…' : '신고 접수'}
               </button>
             </div>
@@ -262,7 +264,8 @@ export default function SupportReportPage() {
                   <div className="list-item" key={r.reportId}>
                     <div className="item-head">
                       <div>
-                        <b>#{r.reportId} · {r.groupTitle} · {r.categoryLabel}</b>
+                        {/* DB 번호(reportId)는 화면에 보이지 않는다 (MOA-105) */}
+                        <b>{r.groupTitle || '모임 미지정'} · {reportCategoryLabel(r.category, r.categoryLabel)}</b>
                       </div>
                       <span className={`pill ${statusPillKind(r.status)}`}>{r.statusLabel}</span>
                     </div>
