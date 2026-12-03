@@ -18,6 +18,8 @@ import { groups } from '../api';
 import { PageHead, Card, Empty } from '../components/ui';
 import { LoadState } from '../components/shared';
 import { formatRegionFromServer } from '../common/regions';
+import Icon from '../components/Icon';
+import ProofList from '../components/ProofList';
 
 import { wonFromKrw } from '../common/format';
 
@@ -86,8 +88,10 @@ function ServerOperations() {
           : '내 계모임의 상태와 납입, 운영 기록을 확인해요.'}
       >
         {g && <span className="ops-badges">
-          <span className="pill">{groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}</span>
-          <span className={`pill ${g.role === 'OWNER' ? 'mine' : ''}`}>{roleLabel(g.role)}</span>
+          <span className={`pill ${groups.groupStatusClass(g.status, g.currentMembers, g.maxMembers)}`}>{groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}</span>
+          {g.role === 'OWNER'
+            ? <span className="pill leader-pill"><Icon name="crown" size={13} />{roleLabel(g.role)}</span>
+            : <span className="pill">{roleLabel(g.role)}</span>}
         </span>}
       </PageHead>
 
@@ -177,7 +181,16 @@ function ServerOperations() {
                   key={`payment-${g.groupId}`}
                   groupId={g.groupId}
                 />
-                {/* F28 곗돈 수령 완료 표시 */}
+                {/* 증빙 목록 (납입 증빙 화면에서 옮김, 5건씩 페이지, MOA-105) */}
+                <ProofList key={`proofs-${g.groupId}`} groupId={g.groupId} isOwner={g.role === 'OWNER'} />
+              </Card>
+            </div>
+
+            {/* F28 곗돈 수령 완료 표시 — 납입과 다른 상자로 분리 (MOA-105) */}
+            <div className="section">
+              <Card className="ops-flat ops-payout-card">
+                {/* 다른 상자(운영 규칙·운영 관리·납입)처럼 큰 제목을 둔다 (MOA-105) */}
+                <h2>곗돈 수령</h2>
                 <GroupPayoutReceiptPanel
                   key={`payout-receipt-${g.groupId}`}
                   groupId={g.groupId}

@@ -5,6 +5,7 @@
    - 검색하면 맞는 하위 질문이 있는 대표 질문만 남기고, 펼친 채로 보여 준다 */
 import { useMemo, useState } from 'react';
 import { PageHead, Card, Empty } from '../components/ui';
+import AccountWithdraw from '../components/AccountWithdraw';
 
 /** [분류, 질문, 답] */
 const FAQ = [
@@ -49,6 +50,13 @@ const FAQ = [
     '그 모임에 승인된 회원만 볼 수 있어요. 다만 신고를 처리할 때는 관리자가 대상 모임의 채팅을 열람할 수 있고, 열람 기록이 남아요.'],
   ['안전 · 개인정보', '사기나 자금 유용이 의심돼요.',
     '고객센터 → 신고하기에서 바로 신고해 주세요. 다만 모아바는 실제 계좌를 동결하거나 피해를 구제할 수 없으니, 실제 피해가 있다면 은행과 경찰에도 꼭 신고해 주세요.'],
+
+  ['계정', '내 정보는 어디서 바꾸나요?',
+    '오른쪽 위 사람 아이콘 → 내 정보에서 [내 정보 수정]을 눌러요. 현재 비밀번호를 확인한 뒤 이름·전화번호·활동 지역을 바꿀 수 있어요. 이메일은 로그인 아이디라 바꿀 수 없어요.'],
+  // 4번째 칸 'withdraw' = 답 아래에 회원 탈퇴 칸을 바로 보여 준다 (내 정보 화면에서 옮김, MOA-105)
+  ['계정', '회원 탈퇴는 어떻게 하나요?',
+    '참여 중이거나 내가 만든 모임이 있으면 먼저 모임을 정리(탈퇴·해산)해야 해요. 그다음 아래에서 현재 비밀번호를 입력하고 [회원 탈퇴]를 누르면 돼요. 간편 로그인으로 가입했다면 비밀번호 없이 탈퇴할 수 있어요. 탈퇴하면 되돌릴 수 없어요.',
+    'withdraw'],
 ];
 /** 분류 → 화면에 보이는 대표 질문 (분류 이름 대신 질문으로 보여 준다) */
 const TOPICS = [
@@ -58,10 +66,12 @@ const TOPICS = [
   ['수령 · 탈퇴', '곗돈은 언제 받고, 중간에 나갈 수 있나요?'],
   ['AI 금융 분석', '추천 납입액과 연체 위험 등급은 뭔가요?'],
   ['안전 · 개인정보', '내 정보와 돈은 안전한가요?'],
+  ['계정', '내 정보 수정과 회원 탈퇴는 어떻게 하나요?'],
 ];
 
 export default function Faq() {
   const [q, setQ] = useState('');
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
   const word = q.trim().toLowerCase();
 
   // 대표 질문마다 하위 질문 목록 (검색어가 있으면 맞는 것만, 하나도 없으면 그 대표 질문은 숨김)
@@ -86,11 +96,18 @@ export default function Faq() {
               <span className="faq-question">{topic.title}</span>
             </summary>
             <div className="faq-sub">
-              {topic.items.map(([, question, answer]) => (
+              {topic.items.map(([, question, answer, extra]) => (
                 // 하위 질문은 접지 않고 질문·답을 바로 보여 준다 (MOA-105)
                 <div key={question} className="faq-item">
                   <h4 className="faq-item-q">{question}</h4>
-                  <p className="faq-answer">{answer}</p>
+                  <p className="faq-answer">
+                    {answer}
+                    {/* 회원 탈퇴: 답 끝의 흐린 글자 링크를 눌러야 비밀번호 칸이 펼쳐진다 (MOA-105) */}
+                    {extra === 'withdraw' && !withdrawOpen && <>{' '}
+                      <button type="button" className="faq-quiet-link" onClick={() => setWithdrawOpen(true)}>탈퇴하시겠습니까?</button>
+                    </>}
+                  </p>
+                  {extra === 'withdraw' && withdrawOpen && <AccountWithdraw onClose={() => setWithdrawOpen(false)} />}
                 </div>
               ))}
             </div>

@@ -213,8 +213,12 @@ export default function Dashboard() {
                       {/* 모임명 바로 옆에 역할·상태 칩 (MOA-105) */}
                       <span className="dash-group-left">
                         <b>{g.title}</b>
-                        <span className={`pill ${g.role === 'OWNER' ? 'mine' : ''}`}>
-                          {g.role === 'OWNER' ? '모임장' : '회원'} · {groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}
+                        {/* 모임 홈과 같은 칩: 모임장은 왕관·남색, 상태는 상태별 색 (MOA-105) */}
+                        {g.role === 'OWNER'
+                          ? <span className="pill leader-pill"><Icon name="crown" size={13} />모임장</span>
+                          : <span className="pill">회원</span>}
+                        <span className={`pill ${groups.groupStatusClass(g.status, g.currentMembers, g.maxMembers)}`}>
+                          {groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}
                         </span>
                       </span>
                       {/* 카드 전체가 모임 상세로 가는 버튼이라 글자 대신 오른쪽 화살표만 (MOA-105) */}

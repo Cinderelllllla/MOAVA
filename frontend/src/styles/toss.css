@@ -1210,7 +1210,7 @@ html{scrollbar-gutter:stable}
 :root[data-theme] .faq-q{flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--t-blue-pale);color:var(--t-blue-text);font-size:13px;font-weight:800}
 :root[data-theme] .faq-question{flex:1;min-width:0;line-height:1.5}
 /* 하위 질문: 대표 질문 안쪽에 들여 쓴 목록 */
-:root[data-theme] .faq-sub{display:grid;gap:8px;padding:0 20px 18px 60px}
+:root[data-theme] .faq-sub{display:grid;gap:8px;padding:0 20px 18px}   /* 하위 질문 상자 양옆 여백 같게 (MOA-105) */
 :root[data-theme] .faq-item{border-radius:var(--t-radius-s);background:var(--t-surface2)}
 :root[data-theme] .faq-item{padding:14px 16px}
 :root[data-theme] .faq-item-q{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--t-text)}
@@ -1257,3 +1257,52 @@ html{scrollbar-gutter:stable}
 /* 큰 숫자 칸 안의 링크는 옆 카드 숫자(24px·굵게)와 같은 크기로 */
 :root[data-theme] .metric .stat-cta{font-size:inherit;font-weight:600;letter-spacing:inherit;line-height:inherit;color:var(--t-text5)}   /* 옆 숫자와 같은 크기, 덜 굵고 흐리게 */
 :root[data-theme] .metric .stat-cta:hover{color:var(--t-blue-text)}
+:root[data-theme] .notice-read-hint{margin:-4px 0 12px}
+/* 모임 상태 칩 색 (groupStatusClass, MOA-105) */
+:root[data-theme] .pill.st-recruiting{background:var(--t-green-pale)!important;color:var(--t-green)!important}
+:root[data-theme] .pill.st-full{background:var(--t-teal-pale)!important;color:var(--t-teal)!important}
+:root[data-theme] .pill.st-active{background:var(--t-blue-pale)!important;color:var(--t-blue-text)!important}
+:root[data-theme] .pill.st-dissolving{background:var(--t-red-pale)!important;color:var(--t-red)!important}
+:root[data-theme] .pill.st-dissolved{background:var(--t-fill)!important;color:var(--t-text4)!important}
+/* 모임장 칩: 남색 바탕 + 흰 글씨 + 왕관 */
+:root[data-theme] .pill.leader-pill{display:inline-flex;align-items:center;gap:4px;background:color-mix(in srgb,var(--t-text) 72%,#fff)!important;color:#fff!important}   /* 강조 남색보다 한 단계 옅게 */
+:root[data-theme="v9meeting"] .pill.leader-pill{background:#3d6aa8!important}
+/* 비공개 모임 칩: 보라 (상태 칩 색과 겹치지 않게, MOA-105) */
+:root[data-theme] .pill.private-pill{background:var(--t-purple-pale)!important;color:var(--t-purple)!important}
+/* 내 정보 보기 전용 칸 (InfoField, MOA-105): 입력칸 모양이지만 클릭해도 커서·테두리가 생기지 않고, 글자 복사만 된다 */
+:root[data-theme] .field .field-label{font-size:13px;font-weight:700;color:var(--t-text2)}
+:root[data-theme] .info-field{box-sizing:border-box;display:flex;align-items:center;min-height:50px;padding:13px 16px;border-radius:14px;background:var(--t-fill);color:var(--t-text);font-size:15px;cursor:default;user-select:text;word-break:break-all}
+/* FAQ 안 회원 탈퇴 칸 */
+:root[data-theme] .faq-item .account-withdraw{margin-top:14px;padding-top:14px;border-top:1px solid var(--t-line)}
+:root[data-theme] .faq-item .account-withdraw .field{max-width:420px}
+:root[data-theme] .info-list{display:grid;gap:14px;max-width:560px;margin-bottom:6px}
+/* FAQ 안의 눈에 덜 띄는 글자 링크 (예: 탈퇴하시겠습니까?) — 버튼 모양 없이 흐린 밑줄 글자 */
+:root[data-theme] .faq-quiet-link{padding:0;border:0;background:none;font:inherit;font-size:inherit;color:var(--t-text4);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+:root[data-theme] .faq-quiet-link:hover{color:var(--t-text2)}
+/* 납입 증빙 보완 재제출 안내 상자 (MOA-105) */
+:root[data-theme] .redo-box{display:grid;gap:10px;margin-bottom:18px;padding:16px 18px;border-radius:var(--t-radius-m);background:var(--t-surface2);border:1px solid var(--t-line);border-left:4px solid var(--t-blue)}
+:root[data-theme] .redo-title{font-size:15px;color:var(--t-text)}
+:root[data-theme] .redo-reason{display:flex;gap:12px;align-items:baseline}
+:root[data-theme] .redo-reason span{flex:0 0 auto;padding:2px 8px;border-radius:999px;background:var(--t-blue-pale);color:var(--t-blue-text);font-size:12px;font-weight:700}
+:root[data-theme] .redo-reason p{margin:0;color:var(--t-text2);font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+/* 모임 상세 납입 칸의 증빙 목록 (ProofList, MOA-105) */
+:root[data-theme] .proof-list-section{margin-top:22px;padding-top:20px;border-top:1px solid var(--t-line)}
+:root[data-theme] .proof-list-section .proof-list-head h3{margin:0}
+/* 첨부파일은 가로로 나란히, 넘치면 다음 줄로 */
+:root[data-theme] .proof-files{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:6px 0 10px}
+:root[data-theme] .proof-files>*{flex:0 0 auto;margin:0!important}
+:root[data-theme] .proof-list-moved{margin-top:16px}
+/* 증빙 목록 카드 (ProofList, MOA-105): 연한 카드 · 제목/정보/사유/버튼 한 줄 정리 */
+:root[data-theme] .proof-list-section .proof-list-head{align-items:center;margin-bottom:12px}
+:root[data-theme] .proof-list-section .proof-period-filter{width:150px}
+:root[data-theme] .proof-list-section .proof-period-filter .sb-trigger{min-height:38px;padding:7px 12px;font-size:13px;border-radius:10px}
+:root[data-theme] .proof-cards{display:grid;gap:10px}
+:root[data-theme] .proof-card{display:grid;gap:8px;padding:16px 18px;border-radius:var(--t-radius-m);background:var(--t-surface2);border:1px solid var(--t-line-soft)}
+:root[data-theme] .proof-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+:root[data-theme] .proof-card-head b{font-size:15px;color:var(--t-text)}
+:root[data-theme] .proof-card-meta{margin:0;font-size:13px;color:var(--t-text4)}
+:root[data-theme] .proof-card-reason p{font-size:13px}
+:root[data-theme] .proof-card-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:2px}
+:root[data-theme] .proof-card-actions-right{display:flex;gap:8px;flex-wrap:wrap}
+/* 곗돈 수령 상자: 큰 제목 아래 바로 붙게 위 여백 줄임 */
+:root[data-theme] .ops-payout-card>.policy-panel{margin-top:4px!important}

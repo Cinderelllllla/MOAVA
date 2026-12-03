@@ -15,6 +15,7 @@ import { groups, finance } from '../api';
 import { PageHead, Card } from '../components/ui';
 import { LoadState } from '../components/shared';
 import { askConfirm } from '../components/PromptDialog';
+import Icon from '../components/Icon';
 import { useApp } from '../common/store';
 import { wonFromKrw } from '../common/format';
 import { formatRegionFromServer } from '../common/regions';
@@ -61,14 +62,17 @@ export default function MyGroups() {
     }
   };
 
-  // 분류 알약: 내가 만든 모임 · 참여 중인 모임 · 가입 신청한 모임 (처음엔 모임이 있는 첫 분류)
+  // 분류 알약: 내가 만든 모임 · 가입한 모임 · 가입 신청한 모임 · 해산 완료한 모임 (처음엔 모임이 있는 첫 분류)
+  // 해산 완료(DISSOLVED) 모임은 역할과 상관없이 마지막 분류로 따로 모은다 (MOA-105)
+  const live = list.filter(g => g.status !== 'DISSOLVED');
   const parts = {
-    OWNER: list.filter(g => g.role === 'OWNER'),
-    MEMBER: list.filter(g => g.role !== 'OWNER'),
+    OWNER: live.filter(g => g.role === 'OWNER'),
+    MEMBER: live.filter(g => g.role !== 'OWNER'),
     PENDING: pending.items,
+    DISSOLVED: list.filter(g => g.status === 'DISSOLVED'),
   };
   const [tab, setTab] = useState(null);
-  const currentTab = tab || ['OWNER', 'MEMBER', 'PENDING'].find(k => parts[k].length) || 'OWNER';
+  const currentTab = tab || ['OWNER', 'MEMBER', 'PENDING', 'DISSOLVED'].find(k => parts[k].length) || 'OWNER';
 
 
   const requestedGroupId = params.get('groupId');
@@ -177,7 +181,7 @@ export default function MyGroups() {
       {/* 내 계모임 목록 — 분류 알약을 눌러 하나씩 본다 (MOA-105) */}
       <div className="section">
         <div className="proc-tabs mg-tabs" role="tablist" aria-label="내 계모임 분류">
-          {[['OWNER', '내가 만든 모임'], ['MEMBER', '참여 중인 모임'], ['PENDING', '가입 신청한 모임']].map(([key, label]) => (
+          {[['OWNER', '내가 만든 모임'], ['MEMBER', '가입한 모임'], ['PENDING', '가입 신청한 모임'], ['DISSOLVED', '해산 완료한 모임']].map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={currentTab === key}
               className={`tab ${currentTab === key ? 'active' : ''}`} onClick={() => setTab(key)}>
               {label}
@@ -202,13 +206,16 @@ export default function MyGroups() {
                     <div className="item-head mg-head">
                       <h2 style={{ margin: 0 }}>{g.title}</h2>
                       <span className="mg-badges">
+                        {/* 모임장은 왕관 + 남색 칩, 회원은 연한 칩. 모임 상태는 상태마다 다른 색 (MOA-105) */}
                         {isPending
                           ? <span className="pill mine">승인 대기 중</span>
-                          : <span className={`pill ${g.role === 'OWNER' ? 'mine' : ''}`}>{g.role === 'OWNER' ? '모임장' : '회원'}</span>}
-                        <span className={`pill${g.status === 'DISSOLVED' ? ' mg-dissolved-pill' : ''}`}>
+                          : g.role === 'OWNER'
+                            ? <span className="pill leader-pill"><Icon name="crown" size={13} />모임장</span>
+                            : <span className="pill">회원</span>}
+                        <span className={`pill ${groups.groupStatusClass(g.status, g.currentMembers, g.maxMembers)}`}>
                           {groups.groupStatusLabel(g.status, g.currentMembers, g.maxMembers)}
                         </span>
-                        {g.visibility === 'PRIVATE' && <span className="pill">비공개</span>}
+                        {g.visibility === 'PRIVATE' && <span className="pill private-pill">비공개</span>}
                       </span>
                     </div>
 
@@ -229,7 +236,7 @@ export default function MyGroups() {
                       // 아직 회원이 아니라 모임 상세로는 못 들어간다 → 신청일·안내 + 가입 신청 취소
                       <div className="mg-pending-row">
                         <p className="muted mini mg-pending-note">
-                          {g.requestedAt ? `${g.requestedAt}에 신청했어요. ` : ''}모임장이 승인하면 '참여 중인 모임'으로 옮겨져요.
+                          {g.requestedAt ? `${g.requestedAt}에 신청했어요. ` : ''}모임장이 승인하면 '가입한 모임'으로 옮겨져요.
                         </p>
                         <button type="button" className="btn soft" disabled={cancelingId != null} onClick={() => cancelRequest(g)}>
                           {cancelingId === g.requestId ? '취소 중…' : '가입 신청 취소'}
@@ -250,7 +257,8 @@ export default function MyGroups() {
             <div className="empty">
               {currentTab === 'OWNER' && <>아직 만든 계모임이 없어요.{' '}
                 <button type="button" className="btn small soft" onClick={() => nav('/groups/new')}>계모임 만들기</button></>}
-              {currentTab === 'MEMBER' && '아직 참여 중인 계모임이 없어요.'}
+              {currentTab === 'MEMBER' && '아직 가입한 계모임이 없어요.'}
+              {currentTab === 'DISSOLVED' && '해산 완료한 계모임이 없어요.'}
               {currentTab === 'PENDING' && <>승인을 기다리는 가입 신청이 없어요.{' '}
                 <button type="button" className="btn small soft" onClick={() => nav('/groups')}>계모임 찾기</button></>}
             </div>

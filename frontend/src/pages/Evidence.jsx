@@ -1,6 +1,6 @@
 /* S12 납입 증빙 — 서버에서 모임장 소유 모임과 증빙을 조회·심사 */
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../common/store';
 import { useInitialGroupId } from '../common/useInitialGroupId';
 import { groups, proofs } from '../api';
@@ -9,8 +9,7 @@ import { PageHead, Card, Empty, Field, Input } from '../components/ui';
 import ManageTabs, { ManageGate } from '../components/ManageTabs';
 import { ProofAttachment } from '../components/shared';
 import DatePicker from '../components/DatePicker';
-import { krw, todayStr, won } from '../common/format';
-import SelectBox from '../components/SelectBox';
+import { todayStr, won } from '../common/format';
 
 const STATUS_FROM_BE = {
   PENDING: '확인 대기',
@@ -39,6 +38,7 @@ function periodOfRound(startedAt, payDay, round) {
 
 export default function Evidence() {
   const { run, toast } = useApp();
+  const nav = useNavigate();
   const [serverGroups, setServerGroups] = useState([]);
   const pickGroup = useInitialGroupId();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -57,20 +57,11 @@ export default function Evidence() {
   const fileInputRef = useRef(null);
   const [redo, setRedo] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [reviewingId, setReviewingId] = useState(null);
-  const [attachmentsByProof, setAttachmentsByProof] = useState({});
-  const objectUrlsRef = useRef([]);
-  // 증빙 목록 필터: 납입 귀속 월 ('' = 전체, MOA-105)
-  const [periodFilter, setPeriodFilter] = useState('');
+  // 모임 상세의 '보완 재제출'로 들어오면(?redo=증빙번호) 그 증빙을 다시 올리는 화면으로 연다 (MOA-105).
+  // 주소의 groupId 를 다시 쓰면서 redo 가 지워지므로 처음 값을 기억해 둔다
+  const redoParamRef = useRef(searchParams.get('redo'));
   // 파일을 끌어다 놓는 중인지 (드롭 영역 테두리 강조)
   const [dragging, setDragging] = useState(false);
-
-  const revokeAllObjectUrls = () => {
-    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-    objectUrlsRef.current = [];
-  };
-
-  useEffect(() => () => revokeAllObjectUrls(), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -106,10 +97,8 @@ export default function Evidence() {
   const roundPeriod = redo ? redo.period : periodOfRound(minPayDate, selectedGroup?.payDay, form.round);
   const amountInManwon = Number(selectedGroup?.amount || 0) / 10000;
 
+  // 보완 재제출할 증빙을 찾으려고 이 모임의 증빙 목록을 받아 둔다 (화면에 목록은 그리지 않음)
   useEffect(() => {
-    revokeAllObjectUrls();
-    setAttachmentsByProof({});
-
     if (!selectedGroup) {
       setItems([]);
       setProofsError('');
@@ -143,91 +132,21 @@ export default function Evidence() {
     }
 
     void loadProofs();
-    return () => {
-      cancelled = true;
-      revokeAllObjectUrls();
-    };
+    return () => { cancelled = true; };
   }, [selectedGroup?.groupId, refresh]);
 
-  const loadAttachments = async (proof) => {
-    if (!selectedGroup) return;
-    const current = attachmentsByProof[proof.id];
-    if (current?.loading || current?.loaded) return;
+  // ?redo=증빙번호 로 들어왔으면, 목록을 받은 뒤 그 증빙을 재제출 상태로 연다
+  useEffect(() => {
+    const redoId = redoParamRef.current;
+    if (!redoId || !items.length) return;
+    const proof = items.find((p) => String(p.id) === String(redoId));
+    redoParamRef.current = null;
+    if (!proof || proof.status !== '보완 요청' || Number(proof.memberId) !== getAccessTokenMemberId()) return;
+    setRedo(proof);
+    setForm((current) => ({ ...current, period: proof.period, round: proof.round, date: proof.date || todayStr() }));
+    setFiles([]);
+  }, [items]);
 
-    setAttachmentsByProof((prev) => ({
-      ...prev,
-      [proof.id]: { loading: true, loaded: false, files: [], error: '' },
-    }));
-
-    try {
-      const detail = await proofs.fetchProofDetailFromServer(selectedGroup.groupId, proof.id);
-      const loadedFiles = await Promise.all((detail.files || []).map(async (file) => {
-        const blob = await proofs.fetchProofFileFromServer(
-          selectedGroup.groupId,
-          proof.id,
-          file.fileId
-        );
-        const url = URL.createObjectURL(blob);
-        objectUrlsRef.current.push(url);
-        return { ...file, url };
-      }));
-
-      setItems((prev) => prev.map((item) => (
-        item.id === proof.id
-          ? {
-            ...item,
-            memberName: detail.memberName || item.memberName,
-            reviewMemo: detail.reviewMemo || item.reviewMemo,
-            resubmitCount: detail.resubmitCount ?? item.resubmitCount,
-            status: STATUS_FROM_BE[detail.status] || detail.status || item.status,
-          }
-          : item
-      )));
-
-      setAttachmentsByProof((prev) => ({
-        ...prev,
-        [proof.id]: { loading: false, loaded: true, files: loadedFiles, error: '' },
-      }));
-    } catch (error) {
-      setAttachmentsByProof((prev) => ({
-        ...prev,
-        [proof.id]: {
-          loading: false,
-          loaded: false,
-          files: [],
-          error: error?.message || '첨부 파일을 불러오지 못했습니다.',
-        },
-      }));
-    }
-  };
-
-  const review = async (proof, decision, reviewMemo = '') => {
-    if (reviewingId != null) return;
-    setReviewingId(proof.id);
-    try {
-      await run(async () => {
-        await proofs.reviewProofOnServer(
-          selectedGroup.groupId,
-          proof.id,
-          decision,
-          reviewMemo
-        );
-        setRefresh((current) => current + 1);
-      }, decision === 'CONFIRMED' ? '납입을 승인했어요.' : '보완 요청을 보냈어요.');
-    } finally {
-      setReviewingId(null);
-    }
-  };
-
-  // 보완 요청 사유는 그 증빙 아래 입력칸으로 받는다 (브라우저 기본 팝업 대신, MOA-105)
-  const [revision, setRevision] = useState({ id: null, memo: '' });
-  const requestRevision = (proof) => setRevision({ id: proof.id, memo: '' });
-  const sendRevision = (proof) => {
-    const memo = revision.memo.trim();
-    if (!memo || reviewingId != null) return;
-    setRevision({ id: null, memo: '' });
-    void review(proof, 'REVISION', memo);
-  };
 
   // 선택한 모임을 주소(?groupId=)에도 남긴다 → 상단 모임 탭(모임 홈·절차·채팅)이 같은 모임으로 이동 (MOA-105)
   useEffect(() => {
@@ -246,7 +165,6 @@ export default function Evidence() {
     setForm({ period: currentPeriod(), round: 1, date: todayStr() });
     setFiles([]);
     setRedo(null);
-    setPeriodFilter('');
   };
 
   /** 파일 추가 (파일 선택 버튼 · 끌어다 놓기 공통) */
@@ -335,10 +253,12 @@ export default function Evidence() {
             : <>
               {/* 모임 선택은 상단 모임 탭(GroupTabs)에서 한다 (MOA-105) */}
               <form className="section" onSubmit={submitProof}>
-                {redo && <p className="warning mini">
-                  보완 재제출: {redo.period}월분 {redo.round}회차 · 보완 사유 "{redo.reviewMemo}" —
-                  귀속 월·회차·약정액은 변경할 수 없습니다.
-                </p>}
+                {/* 보완 재제출 안내: 어떤 증빙인지 · 보완 사유 · 바꿀 수 있는 것 (MOA-105) */}
+                {redo && <div className="redo-box" role="note">
+                  <b className="redo-title">보완 재제출 · {periodLabel(redo.period)} {redo.round}회차</b>
+                  <div className="redo-reason"><span>보완 사유</span><p>{redo.reviewMemo || '사유 없음'}</p></div>
+                  <small className="muted">귀속 월·회차·약정액은 그대로예요. 실제 납입일과 증빙 파일만 다시 올려 주세요.</small>
+                </div>}
                 <div className="form-grid">
                   {/* 실제 납입일 (귀속 월 자리로 옮김). 모집 마감(운영 시작) 전 날짜와 미래 날짜는 고를 수 없다 (MOA-105) */}
                   <DatePicker
@@ -398,7 +318,12 @@ export default function Evidence() {
                               className="proof-remove"
                               aria-label={`${file.name} 빼기`}
                               onClick={() => setFiles((current) => current.filter((_, fileIndex) => fileIndex !== index))}
-                            >×</button>
+                            >
+                              {/* 글자 '×' 대신 선으로 그린 X — 글꼴 때문에 가운데에서 어긋나지 않게 (MOA-105) */}
+                              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                                <path d="M7 7l10 10M17 7L7 17" />
+                              </svg>
+                            </button>
                             <small className="proof-file-name" title={file.name}>{file.name}</small>
                             <ProofAttachment data={file.data} />
                           </div>
@@ -432,118 +357,10 @@ export default function Evidence() {
                   >재제출 취소</button>)}
                 </div>
               </form>
-              {proofsLoading ? <p className="muted section">증빙 목록을 불러오는 중입니다.</p>
-                : proofsError ? <p className="warning section" role="alert">
-                  {proofsError}{' '}
-                  <button type="button" className="btn small soft" onClick={() => setRefresh((current) => current + 1)}>
-                    다시 시도
-                  </button>
-                </p>
-                  : items.length === 0 ? <Empty>이 모임에 등록된 납입 증빙이 없습니다.</Empty>
-                    : <div className="section">
-                      {/* 증빙 목록 + 납입 귀속 월 필터 (낸 달만 골라 보기, MOA-105) */}
-                      <div className="item-head proof-list-head">
-                        <h2>증빙 목록 · {selectedGroup?.title}</h2>
-                        <div className="proof-period-filter">
-                          <SelectBox
-                            value={periodFilter}
-                            aria-label="납입 귀속 월로 거르기"
-                            onChange={(event) => setPeriodFilter(event.target.value)}
-                          >
-                            <option value="">전체 기간</option>
-                            {[...new Set(items.map((proof) => proof.period).filter(Boolean))].sort().reverse().map((period) => (
-                              <option key={period} value={period}>{periodLabel(period)}</option>
-                            ))}
-                          </SelectBox>
-                        </div>
-                      </div>
-                      {items.filter((proof) => !periodFilter || proof.period === periodFilter).length === 0 &&
-                        <Empty>{periodLabel(periodFilter)} 증빙이 없어요.</Empty>}
-                      {items.filter((proof) => !periodFilter || proof.period === periodFilter).map((proof) => {
-                        const att = attachmentsByProof[proof.id];
-                        return (
-                        <div className="list-item" key={proof.id}>
-                          <div className="item-head">
-                            <b>{proof.period || '귀속 월 미지정'}월분 · {proof.round}회차 · {proof.memberName}</b>
-                            <span className={`pill ${proof.status === '보완 요청' ? 'warn' : ''}`}>
-                              {proof.status}
-                            </span>
-                          </div>
-                          <p className="muted mini">
-                            납입액 {krw(proof.amount)} · 납입일 {proof.date} · 참조번호 {proof.ref || '미지정'}
-                            {proof.resubmitCount > 0 && ` · 재제출 ${proof.resubmitCount}회`}
-                          </p>
-                          {proof.reviewMemo && <p className="warning mini">보완 사유: {proof.reviewMemo}</p>}
-                          <div className="actions" style={{ marginTop: 6, marginBottom: 6 }}>
-                            {!att?.loaded && (
-                              <button
-                                type="button"
-                                className="btn small soft"
-                                disabled={att?.loading}
-                                onClick={() => void loadAttachments(proof)}
-                              >
-                                {att?.loading ? '첨부파일 불러오는 중...' : '첨부파일 보기'}
-                              </button>
-                            )}
-                            {att?.error && <span className="warning mini">{att.error}</span>}
-                          </div>
-                          {att?.loaded && (att.files.length === 0
-                            ? <p className="muted mini">첨부 파일이 없습니다.</p>
-                            : att.files.map((file) => file.url && (
-                              file.mimeType === 'application/pdf'
-                                ? <a
-                                  className="pdf-proof-link"
-                                  href={file.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  key={file.fileId}
-                                >PDF 증빙 보기</a>
-                                : <ProofAttachment key={file.fileId} data={file.url} />
-                            ))
-                          )}
-                          {proof.status === '보완 요청' &&
-                            Number(proof.memberId) === getAccessTokenMemberId() && (
-                              <button
-                                type="button"
-                                className="btn small primary"
-                                disabled={submitting}
-                                onClick={() => {
-                                  setRedo(proof);
-                                  setForm((current) => ({
-                                    ...current,
-                                    period: proof.period,
-                                    round: proof.round,
-                                    date: proof.date || todayStr(),
-                                  }));
-                                  setFiles([]);
-                                  window.scrollTo(0, 0);
-                                }}
-                              >보완 재제출</button>
-                            )}
-                          {proof.status === '확인 대기' && isOwner && <div className="actions">
-                            <button
-                              type="button"
-                              className="btn small primary"
-                              disabled={reviewingId != null}
-                              onClick={() => void review(proof, 'CONFIRMED')}
-                            >{reviewingId === proof.id ? '처리 중...' : '납입 승인'}</button>
-                            <button
-                              type="button"
-                              className="btn small soft"
-                              disabled={reviewingId != null}
-                              onClick={() => requestRevision(proof)}
-                            >보완 요청</button>
-                          </div>}
-                          {revision.id === proof.id && <form className="revision-form" onSubmit={(e) => { e.preventDefault(); sendRevision(proof); }}>
-                            <input className="control" autoFocus maxLength={200} placeholder="보완 요청 사유 (예: 입금자명 불일치, 금액 식별 불가)"
-                              aria-label="보완 요청 사유" value={revision.memo} onChange={(e) => setRevision(r => ({ ...r, memo: e.target.value }))} />
-                            <button type="submit" className="btn small primary" disabled={reviewingId != null || !revision.memo.trim()}>보내기</button>
-                            <button type="button" className="btn small soft" disabled={reviewingId != null} onClick={() => setRevision({ id: null, memo: '' })}>취소</button>
-                          </form>}
-                        </div>
-                        );
-                      })}
-                    </div>}
+              {/* 증빙 목록은 모임 상세 > 납입 칸으로 옮겼다 (MOA-105) */}
+              <p className="muted mini proof-list-moved">
+                제출한 증빙과 승인 상태는 <button type="button" className="faq-quiet-link" onClick={() => nav(`/operations?groupId=${selectedGroup.groupId}`)}>모임 상세 › 납입</button>에서 볼 수 있어요.
+              </p>
             </>}
     </Card>
     </ManageGate>

@@ -4,6 +4,12 @@ import { getAccessToken } from '../api/auth';
 
 let myGroupsCache = null;
 
+/* 목록을 쓰는 화면(모임 홈·탭 줄·모임 상세 …)이 동시에 여러 개 떠 있다.
+   한 곳이 서버에서 새 목록을 받으면 나머지도 같이 새 목록으로 바뀌게 알린다 (MOA-105:
+   예전엔 탭 줄이 옛 목록을 들고 있다가 새 모임을 '없는 모임'으로 보고 첫 모임으로 주소를 바꿔 버렸다) */
+const listeners = new Set();
+const publish = items => listeners.forEach(fn => fn(items));
+
 /** 모임을 만들거나 가입·탈퇴한 뒤 부른다: 다음에 목록을 쓰는 화면이 서버에서 새로 받아 오게 한다 (MOA-105) */
 export function invalidateMyGroups() {
   myGroupsCache = null;
@@ -29,6 +35,7 @@ function fetchMyGroups(force = false) {
       if (myGroupsCache === entry) {
         entry.items = items;
         entry.promise = null;
+        publish(items);
       }
       return items;
     })
@@ -48,6 +55,13 @@ function fetchMyGroups(force = false) {
 export default function useMyGroups() {
   const [state, setState] = useState({ status: 'loading', items: [], error: '' });
   const [key, setKey] = useState(0);
+
+  // 다른 화면이 새 목록을 받으면 이 화면도 바로 바꾼다
+  useEffect(() => {
+    const onItems = items => setState({ status: 'ready', items, error: '' });
+    listeners.add(onItems);
+    return () => { listeners.delete(onItems); };
+  }, []);
 
   useEffect(() => {
     let alive = true;

@@ -4,17 +4,19 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../common/store';
 import { auth, fetchNotifications, fetchUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, hideNotifications } from '../api';
 import { PageHead, Card, Input, Empty } from '../components/ui';
-import { ThemeSwitcher } from '../components/Shell';
 import { notifyNotificationsChanged, isInternalLink, resolveNotificationLink } from '../common/notificationEvents';
 import RegionSelector from '../components/RegionSelector';
 import { parseRegionFromServer } from '../common/regions';
-import { askConfirm } from '../components/PromptDialog';
+import { askConfirm, askText } from '../components/PromptDialog';
+import Pager, { pageSlice } from '../components/Pager';
 
 /* ---- 알림 (F35) — 서버 알림함 API(/api/v1/notifications) 연동 ----
  * 안 읽은 알림(read=N)과 읽은 알림(read=Y)을 서버에서 따로 받아 온다.
  * "읽지 않은 알림 N건"은 상단 배지와 같은 서버 unread-count 값을 쓴다. */
-const PAGE_SIZE = 20; // 서버 최대 50
-const EMPTY_LIST = { items: [], page: -1, hasNext: false };
+const FETCH_SIZE = 50;     // 서버에 한 번에 요청하는 개수 (서버 최대 50)
+const MAX_FETCH_PAGES = 40; // 안전장치: 최대 2000건까지만 받는다
+const LIST_PAGE_SIZE = 10;  // 화면 한 페이지에 보여 줄 알림 수 (MOA-105)
+const EMPTY_LIST = { items: [] };
 /** 최신순(createdAt, id 내림차순) 정렬 + id 중복 제거 */
 const mergeById = (...lists) => {
   const map = new Map();
@@ -38,10 +40,15 @@ const fmtTime = v => {
   const md = `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   return d.getFullYear() === new Date().getFullYear() ? md : `${d.getFullYear()}.${md}`;
 };
-/** read('N'|'Y') 목록을 0 ~ lastPage 페이지까지 다시 불러온다 (더 보기로 열어 둔 페이지 유지) */
-const fetchPages = async (read, lastPage) => {
-  const pages = await Promise.all(Array.from({ length: lastPage + 1 }, (_, page) => fetchNotifications({ read, page, size: PAGE_SIZE })));
-  return { items: mergeById(pages.map(d => d?.items || [])), page: lastPage, hasNext: Boolean(pages[lastPage]?.hasNext) };
+/** read('N'|'Y') 목록을 끝까지 받아 온다. 서버가 전체 개수를 주지 않아서, 받은 뒤 화면에서 10개씩 페이지를 나눈다 (MOA-105) */
+const fetchAll = async read => {
+  const pages = [];
+  for (let page = 0; page < MAX_FETCH_PAGES; page += 1) {
+    const data = await fetchNotifications({ read, page, size: FETCH_SIZE });
+    pages.push(data?.items || []);
+    if (!data?.hasNext) break;
+  }
+  return { items: mergeById(pages) };
 };
 
 /** 알림 한 줄. 링크가 있는 알림만 제목·본문 클릭(제목은 키보드 Enter/Space)으로 이동, 링크 없는 알림은 '읽음' 버튼 */
@@ -74,34 +81,26 @@ export function Notifications() {
   const nav = useNavigate();
   const [unread, setUnread] = useState(EMPTY_LIST), [read, setRead] = useState(EMPTY_LIST);
   const [unreadTotal, setUnreadTotal] = useState(0);
-  const [loading, setLoading] = useState(true), [more, setMore] = useState(null), [error, setError] = useState('');
+  const [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [sel, setSel] = useState([]);
-  const pagesRef = useRef({ N: 0, Y: 0 }); // 더 보기로 열어 둔 마지막 페이지
+  // 페이지 (0부터): 안 읽은 알림 · 읽은 알림 각각 10개씩
+  const [pageN, setPageN] = useState(0), [pageY, setPageY] = useState(0);
+  const pagesN = Math.ceil(unread.items.length / LIST_PAGE_SIZE), pagesY = Math.ceil(read.items.length / LIST_PAGE_SIZE);
+  // 읽음 처리·삭제로 개수가 줄어 지금 페이지가 비면 마지막 페이지로
+  useEffect(() => { if (pageN > 0 && pageN >= pagesN) setPageN(Math.max(0, pagesN - 1)); }, [pageN, pagesN]);
+  useEffect(() => { if (pageY > 0 && pageY >= pagesY) setPageY(Math.max(0, pagesY - 1)); }, [pageY, pagesY]);
   const busyRef = useRef(new Set());       // 읽음 요청 중인 알림 id (중복 클릭 방지)
 
   const reload = useCallback(async () => {
     setLoading(true); setError('');
     try {
-      const [u, r, count] = await Promise.all([fetchPages('N', pagesRef.current.N), fetchPages('Y', pagesRef.current.Y), fetchUnreadNotificationCount()]);
+      const [u, r, count] = await Promise.all([fetchAll('N'), fetchAll('Y'), fetchUnreadNotificationCount()]);
       setUnread(u); setRead(r); setUnreadTotal(count);
     } catch (e) {
       setError(e.message || '알림을 불러오지 못했어요.');
     } finally { setLoading(false); }
   }, []);
   useEffect(() => { reload(); }, [reload]);
-
-  const loadMore = async key => {
-    const cur = key === 'N' ? unread : read, setter = key === 'N' ? setUnread : setRead;
-    const next = cur.page + 1;
-    setMore(key);
-    try {
-      const data = await fetchNotifications({ read: key, page: next, size: PAGE_SIZE });
-      setter(prev => ({ items: mergeById(prev.items, data?.items || []), page: next, hasNext: Boolean(data?.hasNext) }));
-      pagesRef.current[key] = next;
-    } catch (e) {
-      setError(e.message || '알림을 불러오지 못했어요.');
-    } finally { setMore(null); }
-  };
 
   const afterChange = async () => { setSel([]); await reload(); notifyNotificationsChanged(); };
 
@@ -155,7 +154,6 @@ export function Notifications() {
   };
   const toggle = useCallback(id => setSel(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])), []);
   const row = n => <NotificationItem key={n.id} n={n} checked={sel.includes(n.id)} onToggle={toggle} onOpen={open} onRead={markRead} />;
-  const moreBtn = (key, list) => list.hasNext && <div className="actions"><button className="btn soft" onClick={() => loadMore(key)} disabled={more === key}>{more === key ? '불러오는 중…' : '이전 알림 더 보기'}</button></div>;
   const empty = !unread.items.length && !read.items.length;
 
   return <><PageHead kicker="NOTIFICATION CENTER" title={isAdmin ? '관리자 알림' : '내 알림함'} sub="알림을 누르면 읽음 처리되고 관련 화면으로 이동합니다.">
@@ -166,47 +164,54 @@ export function Notifications() {
       {error && <p className="warning" role="alert">{error} <button className="btn small soft" onClick={reload}>다시 시도</button></p>}
       {loading && empty ? <Empty>알림을 불러오는 중이에요…</Empty> : <>
         <h2>읽지 않은 알림 <small className="muted">{unreadTotal}건</small></h2>
-        <div className="list">{unread.items.length ? unread.items.map(row) : <Empty>아직 읽을 알림이 없습니다.</Empty>}</div>
-        {moreBtn('N', unread)}
+        <div className="list">{unread.items.length ? pageSlice(unread.items, pageN, LIST_PAGE_SIZE).map(row) : <Empty>아직 읽을 알림이 없습니다.</Empty>}</div>
+        <Pager page={pageN} totalPages={pagesN} onChange={setPageN} />
         <div className="divider" />
-        <h2>읽음</h2>
-        <div className="list">{read.items.length ? read.items.map(row) : <Empty>읽은 알림이 없습니다.</Empty>}</div>
-        {moreBtn('Y', read)}
+        <h2>읽음 <small className="muted">{read.items.length}건</small></h2>
+        {/* 삭제 안내는 '읽음' 제목 바로 밑으로 (MOA-105) */}
+        <p className="muted mini notice-read-hint">
+          {isAdmin
+            ? '읽은 알림은 체크해서 삭제할 수 있어요. 선택 삭제한 알림은 관리자 알림함에서만 사라지고, 플랫폼 운영 기록은 그대로 남아요.'
+            : '읽은 알림은 체크해서 삭제할 수 있어요. 선택 삭제한 알림은 내 알림함에서만 사라지고, 모임 운영 기록은 그대로 남아요.'}
+        </p>
+        <div className="list">{read.items.length ? pageSlice(read.items, pageY, LIST_PAGE_SIZE).map(row) : <Empty>읽은 알림이 없습니다.</Empty>}</div>
+        <Pager page={pageY} totalPages={pagesY} onChange={setPageY} />
       </>}
-      <p className="muted mini">
-        {isAdmin
-          ? '읽은 알림은 체크해서 삭제할 수 있어요. 선택 삭제한 알림은 관리자 알림함에서만 사라지고, 플랫폼 운영 기록은 그대로 남아요.'
-          : '읽은 알림은 체크해서 삭제할 수 있어요. 선택 삭제한 알림은 내 알림함에서만 사라지고, 모임 운영 기록은 그대로 남아요.'}
-      </p>
     </Card></>;
 }
 
 /* ---- 내 정보 (F03 F04) ---- */
 export function Account() {
-  const { user, run, toast } = useApp();
-  const navigate = useNavigate();
+  const { user, run } = useApp();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [withdrawing, setWithdrawing] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   const parsedRegion = parseRegionFromServer(user?.regionSido, user?.regionSigungu, user?.regionDong);
 
   // 서버(/api/auth/me)에서 내려준 전화번호를 로컬 state 로 유지해 수정 시 재입력을 강제하지 않는다.
+  // 전화번호는 개인정보라 브라우저에 저장하지 않는다(client.js setServerMember) → 화면을 열 때마다 서버에서 받아 온다.
+  // 받는 중·실패·정말 없음을 구분해 보여 준다 (MOA-105: 실패해도 '등록된 번호가 없어요'로 보이던 문제)
   const [serverPhone, setServerPhone] = useState(user?.phone || '');
+  const [phoneStatus, setPhoneStatus] = useState('loading');   // loading | ready | error
+  const [phoneKey, setPhoneKey] = useState(0);
 
   useEffect(() => {
     let alive = true;
+    setPhoneStatus('loading');
     auth.refreshMe()
       .then(me => {
-        if (alive && me?.phone) {
+        if (!alive) return;
+        setPhoneStatus('ready');
+        if (me?.phone) {
           setServerPhone(me.phone);
           // 수정 폼이 이미 열려 있고 전화번호가 비어 있으면 채워 넣는다.
           setForm(prev => (prev.phone ? prev : { ...prev, phone: me.phone }));
         }
       })
-      .catch(() => {});
+      .catch(() => { if (alive) setPhoneStatus('error'); });
     return () => { alive = false; };
-  }, []);
+  }, [phoneKey]);
 
   const buildInitialForm = () => {
     const r = parseRegionFromServer(user?.regionSido, user?.regionSigungu, user?.regionDong);
@@ -221,7 +226,6 @@ export function Account() {
   };
 
   const [form, setForm] = useState(buildInitialForm);
-  const [password, setPassword] = useState('');
   const change = key => e => {
     setForm(prev => ({
       ...prev,
@@ -229,7 +233,29 @@ export function Account() {
     }));
   };
 
-  const startEditing = () => {
+  const isSocialOnly = Boolean(user?.signupType && user.signupType !== 'EMAIL');
+
+  // 수정 화면은 비밀번호를 확인해야 열린다 (MOA-105). 간편 로그인 가입은 비밀번호가 없어 바로 연다
+  const startEditing = async () => {
+    if (opening) return;
+    if (!isSocialOnly) {
+      const pw = await askText({
+        title: '비밀번호 확인',
+        message: '개인정보를 수정하려면 현재 비밀번호를 입력해 주세요.',
+        inputType: 'password',
+        placeholder: '현재 비밀번호',
+        required: true,
+        confirmText: '확인',
+      });
+      if (pw == null) return;
+      setOpening(true);
+      try {
+        const r = await run(() => auth.verifyPassword(pw));
+        if (!r.ok) return;
+      } finally {
+        setOpening(false);
+      }
+    }
     setForm(buildInitialForm());
     setEditing(true);
   };
@@ -237,10 +263,16 @@ export function Account() {
   const handleUpdate = async e => {
     e.preventDefault();
     if (saving) return;
+    // 저장 전에 한 번 확인 (MOA-105)
+    if (!(await askConfirm('정말 수정하시겠습니까?\n\n입력한 이름·전화번호·활동 지역으로 내 정보를 바꿔요.'))) return;
     setSaving(true);
     try {
-      const result = await run(() => auth.updateAccount(form), '회원정보가 수정되었습니다.');
+      // 이메일은 바꿀 수 없다 — 지금 이메일 그대로 보낸다
+      const result = await run(() => auth.updateAccount({ ...form, email: user?.email || form.email }), '회원정보가 수정되었습니다.');
       if (result.ok) {
+        // 저장한 전화번호를 바로 보여 준다 (전화번호는 브라우저에 저장되지 않아 따로 갱신해야 함, MOA-105)
+        setServerPhone(result.value?.phone || form.phone.trim());
+        setPhoneStatus('ready');
         setEditing(false);
       }
     } finally {
@@ -253,34 +285,15 @@ export function Account() {
     setEditing(false);
   };
 
-  const isSocialOnly = Boolean(user?.signupType && user.signupType !== 'EMAIL');
-
-  const handleWithdraw = async () => {
-    if (withdrawing) return;
-    if (!isSocialOnly && !password.trim()) {
-      toast('탈퇴하려면 비밀번호를 입력해 주세요.');
-      return;
-    }
-    const confirmed = await askConfirm('정말 회원 탈퇴할까요?\n\n탈퇴하면 되돌릴 수 없어요.', { confirmText: '탈퇴' });
-    if (!confirmed) return;
-
-    setWithdrawing(true);
-
-    try {
-      const result = await run(() => auth.withdrawAccount(isSocialOnly ? '' : password), '회원 탈퇴가 완료되었습니다.');
-      if (result.ok) {
-        navigate('/login', { replace: true });
-      }
-    } finally {
-      setWithdrawing(false);
-    }
-  };
+  const regionText = [parsedRegion.sido, parsedRegion.sigungu, parsedRegion.dong].filter(v => v && v !== '전체').join(' ')
+    + (parsedRegion.dong && parsedRegion.dong !== '전체' ? '' : ' (읍/면/동은 수정에서 선택할 수 있어요)');
 
   return <><PageHead kicker="MY ACCOUNT" title="내 정보 · 개인정보" sub="활동 지역 등 계정 정보를 확인합니다." />
     <Card>{editing ? (<form onSubmit={handleUpdate}><h2>회원정보 수정</h2>
       <div className="form-grid">
         <Input label="이름" name="name" value={form.name} onChange={change('name')} required />
-        <Input label="이메일" name="email" type="email" value={form.email} onChange={change('email')} required />
+        {/* 이메일은 로그인 아이디라 바꿀 수 없다 (MOA-105) */}
+        <InfoField label="이메일 (변경 불가)" value={user?.email || ''} />
         <Input label="전화번호" name="phone" type="tel" placeholder="010-0000-0000" value={form.phone} onChange={change('phone')} required />
         <RegionSelector
           mode="required"
@@ -306,36 +319,27 @@ export function Account() {
       </div>
     </form>) : (
       <><h2>회원 정보</h2>
-        <div className="form-grid">
-          <Input label="이름" name="name" value={user?.name || ''} readOnly />
-          <Input label="이메일" name="email" type="email" value={user?.email || ''} readOnly />
-          {/* 전화번호 추가, 활동 지역 세 칸은 한 칸으로 합침 (MOA-105) */}
-          <Input label="전화번호" name="phone" type="tel" value={serverPhone || user?.phone || '등록된 번호가 없어요'} readOnly />
-          <Input label="활동 지역" name="region"
-            value={[parsedRegion.sido, parsedRegion.sigungu, parsedRegion.dong].filter(v => v && v !== '전체').join(' ')
-              + (parsedRegion.dong && parsedRegion.dong !== '전체' ? '' : ' (읍/면/동은 수정에서 선택할 수 있어요)')}
-            readOnly />
+        {/* 보기 전용: 입력칸처럼 눌리지 않고 글자 복사만 된다. 한 줄에 하나씩 세로로 (MOA-105) */}
+        <div className="info-list">
+          <InfoField label="이름" value={user?.name || ''} />
+          <InfoField label="이메일" value={user?.email || ''} />
+          <InfoField label="전화번호" value={serverPhone || user?.phone || (
+            phoneStatus === 'loading' ? '불러오는 중…'
+              : phoneStatus === 'error'
+                ? <>불러오지 못했어요 <button type="button" className="btn small soft" style={{ marginLeft: 8 }} onClick={() => setPhoneKey(k => k + 1)}>다시 시도</button></>
+                : '등록된 번호가 없어요')} />
+          <InfoField label="활동 지역" value={regionText} />
         </div>
         <div className="actions">
-          <button className="btn primary" onClick={startEditing}>내 정보 수정</button></div></>)}
-    <div className="divider"/>
-    <h2>회원 탈퇴</h2>
-    <p className="muted mini">탈퇴 시 회원 계정이 비활성화되며, 기존 모임 참여 상태에 따라 탈퇴가 제한될 수 있습니다.</p>
-    {isSocialOnly ? (
-      <p className="info mini">간편 로그인({user.signupType})으로 가입한 계정이에요. 비밀번호 입력 없이 회원 탈퇴를 진행할 수 있어요.</p>
-    ) : (
-      <div className="field">
-        <label htmlFor="withdrawPassword">비밀번호 확인</label>
-        <input id="withdrawPassword" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="현재 비밀번호 입력" autoComplete="current-password"/>
-      </div>
-    )}
-    <div className="actions">
-      <button className="btn danger" type="button" onClick={handleWithdraw} disabled={withdrawing}>{withdrawing ? '탈퇴 처리 중...' : '회원 탈퇴'}</button>
-    </div>
-    <div className="theme-settings">
-      <h2>화면 테마 설정</h2>
-      <p className="muted mini">밝은 테마 또는 어두운 테마를 선택할 수 있습니다.</p>
-      <ThemeSwitcher/>
-    </div>
+          <button className="btn primary" type="button" onClick={startEditing} disabled={opening}>{opening ? '확인 중...' : '내 정보 수정'}</button></div></>)}
+    {/* 회원 탈퇴는 고객센터 FAQ '회원 탈퇴는 어떻게 하나요?'로 옮겼다. 화면 테마는 상단 해·달 버튼으로 바꾼다 (MOA-105) */}
     </Card></>;
+}
+
+/** 보기 전용 칸: 입력칸과 같은 모양이지만 눌러도 커서가 생기지 않고, 글자는 드래그해서 복사할 수 있다 */
+function InfoField({ label, value }) {
+  return <div className="field">
+    <span className="field-label">{label}</span>
+    <div className="info-field">{value}</div>
+  </div>;
 }
