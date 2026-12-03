@@ -190,21 +190,28 @@ export function Account() {
   const parsedRegion = parseRegionFromServer(user?.regionSido, user?.regionSigungu, user?.regionDong);
 
   // 서버(/api/auth/me)에서 내려준 전화번호를 로컬 state 로 유지해 수정 시 재입력을 강제하지 않는다.
+  // 전화번호는 개인정보라 브라우저에 저장하지 않는다(client.js setServerMember) → 화면을 열 때마다 서버에서 받아 온다.
+  // 받는 중·실패·정말 없음을 구분해 보여 준다 (MOA-105: 실패해도 '등록된 번호가 없어요'로 보이던 문제)
   const [serverPhone, setServerPhone] = useState(user?.phone || '');
+  const [phoneStatus, setPhoneStatus] = useState('loading');   // loading | ready | error
+  const [phoneKey, setPhoneKey] = useState(0);
 
   useEffect(() => {
     let alive = true;
+    setPhoneStatus('loading');
     auth.refreshMe()
       .then(me => {
-        if (alive && me?.phone) {
+        if (!alive) return;
+        setPhoneStatus('ready');
+        if (me?.phone) {
           setServerPhone(me.phone);
           // 수정 폼이 이미 열려 있고 전화번호가 비어 있으면 채워 넣는다.
           setForm(prev => (prev.phone ? prev : { ...prev, phone: me.phone }));
         }
       })
-      .catch(() => {});
+      .catch(() => { if (alive) setPhoneStatus('error'); });
     return () => { alive = false; };
-  }, []);
+  }, [phoneKey]);
 
   const buildInitialForm = () => {
     const r = parseRegionFromServer(user?.regionSido, user?.regionSigungu, user?.regionDong);
@@ -313,7 +320,11 @@ export function Account() {
         <div className="info-list">
           <InfoField label="이름" value={user?.name || ''} />
           <InfoField label="이메일" value={user?.email || ''} />
-          <InfoField label="전화번호" value={serverPhone || user?.phone || '등록된 번호가 없어요'} />
+          <InfoField label="전화번호" value={serverPhone || user?.phone || (
+            phoneStatus === 'loading' ? '불러오는 중…'
+              : phoneStatus === 'error'
+                ? <>불러오지 못했어요 <button type="button" className="btn small soft" style={{ marginLeft: 8 }} onClick={() => setPhoneKey(k => k + 1)}>다시 시도</button></>
+                : '등록된 번호가 없어요')} />
           <InfoField label="활동 지역" value={regionText} />
         </div>
         <div className="actions">
