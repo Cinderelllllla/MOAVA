@@ -199,9 +199,8 @@ public class GroupAccountChangeService {
                     NotifType.CONSENT_REQ,
                     accountId,
                     Map.of(
-                            "group", "모임 #" + groupId,
+                            "group", groupTitle(groupId),
                             "item", "계좌 변경",
-                            "deadline", "기한 내",
                             "groupId", groupId,
                             "linkPage", "/operations?groupId=" + groupId + "&section=account-consent"
                     ),
@@ -219,6 +218,14 @@ public class GroupAccountChangeService {
                 "PENDING",
                 "계좌 변경 신청이 접수되었습니다."
         );
+    }
+
+    // 알림에 보여줄 모임 이름. 이름을 못 찾으면 번호로 대신한다.
+    private String groupTitle(Long groupId) {
+        String title = mapper.findGroupTitle(groupId);
+        return title == null || title.isBlank()
+                ? "모임 #" + groupId
+                : title.strip();
     }
 
     // =====================================================
@@ -541,7 +548,7 @@ public class GroupAccountChangeService {
                         NotifType.CONSENT_RESULT,
                         accountId,
                         Map.of(
-                                "group", "모임 #" + groupId,
+                                "group", groupTitle(groupId),
                                 "item", "계좌 변경",
                                 "result", "부결",
                                 "detail", "기존 모임 계좌가 유지됩니다.",

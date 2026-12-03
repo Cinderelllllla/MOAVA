@@ -32,9 +32,8 @@ class NotificationServiceTest {
                 NotifType.CONSENT_REQ,
                 9L,
                 Map.of(
-                        "group", "모임 #16",
+                        "group", "동네 여행계",
                         "item", "계좌 변경",
-                        "deadline", "기한 내",
                         "groupId", 16L,
                         "linkPage", "/operations?groupId=16&section=account-consent"
                 ),
@@ -44,6 +43,8 @@ class NotificationServiceTest {
         ArgumentCaptor<NotificationInsert> row = ArgumentCaptor.forClass(NotificationInsert.class);
         verify(mapper).insertForGroup(eq(16L), anyList(), row.capture());
         assertEquals("/operations?groupId=16&section=account-consent", row.getValue().getLinkPage());
+        assertEquals("동네 여행계 계좌 변경 동의 요청이 왔어요. 확인 후 동의 여부를 선택해 주세요.",
+                row.getValue().getBody());
     }
 
     @Test
@@ -60,9 +61,8 @@ class NotificationServiceTest {
                 NotifType.CONSENT_REQ,
                 9L,
                 Map.of(
-                        "group", "모임 #16",
+                        "group", "동네 여행계",
                         "item", "수령 순서 변경",
-                        "deadline", "기한 내",
                         "groupId", 16L
                 ),
                 List.of()
