@@ -12,9 +12,10 @@ import { formatKrw } from '../../common/format';
 import { formatAuditEventLabel } from '../../api/groupOperations';
 import { GROUP_STATUS_LABEL, PURPOSE_LABEL } from '../../api/groups';
 import SelectBox from '../../components/SelectBox';
-import Pager from '../../components/Pager';
+import Pager, { pageSlice } from '../../components/Pager';
 
 const PAGE_SIZE = 8;
+const GROUP_PAGE_SIZE = 10;
 
 const OVERDUE_POLICY_LABEL = {
   ALERT_ONLY: '5일차 알림',
@@ -48,6 +49,19 @@ export default function AdminGroupsPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [groupsState, setGroupsState] = useState({ status: 'loading', items: [], error: '' });
   const [metaState, setMetaState] = useState({ eventTypes: [], admins: [] });
+
+  const [groupKeyword, setGroupKeyword] = useState('');
+  const [groupStatus, setGroupStatus] = useState('all');
+  const [groupPage, setGroupPage] = useState(0);
+  const keyword = groupKeyword.trim().toLowerCase();
+  const filteredGroups = groupsState.items.filter(g =>
+    (groupStatus === 'all' || g.status === groupStatus)
+    && (!keyword
+      || String(g.title || '').toLowerCase().includes(keyword)
+      || String(g.ownerName || '').toLowerCase().includes(keyword)));
+  const groupTotalPages = Math.max(1, Math.ceil(filteredGroups.length / GROUP_PAGE_SIZE));
+  const safeGroupPage = Math.min(groupPage, groupTotalPages - 1);
+  const pagedGroups = pageSlice(filteredGroups, safeGroupPage, GROUP_PAGE_SIZE);
 
   const [selectedGroupId, setSelectedGroupId] = useState(null);
   const [detailState, setDetailState] = useState({ status: 'idle', data: null, error: '' });
@@ -200,13 +214,35 @@ export default function AdminGroupsPage() {
         <span className="muted mini">행을 선택해 규칙 및 가입 요청·증빙·탈퇴 건수를 확인할 수 있습니다.</span>
       </div>
 
+      <div style={{ display: 'flex', gap: 10, margin: '0 0 14px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ width: 170 }}>
+          <SelectBox
+            id="group-status-filter"
+            aria-label="상태"
+            value={groupStatus}
+            onChange={e => { setGroupStatus(e.target.value); setGroupPage(0); }}
+            options={[['all', '전체 상태'], ...Object.entries(GROUP_STATUS_LABEL)]}
+          />
+        </div>
+        <div style={{ flex: 1, maxWidth: 360 }}>
+          <input
+            className="control"
+            type="search"
+            aria-label="계모임 검색"
+            value={groupKeyword}
+            onChange={e => { setGroupKeyword(e.target.value); setGroupPage(0); }}
+            placeholder="모임명 또는 모임장 이름으로 검색"
+          />
+        </div>
+      </div>
+
       <LoadState
         status={groupsState.status}
         error={groupsState.error}
         onRetry={reloadAll}
         loadingText="계모임 목록을 불러오는 중이에요."
       >
-        {groupsState.items.length ? (
+        {filteredGroups.length ? (
           <div className="tablewrap">
             <table>
               <thead>
@@ -222,7 +258,7 @@ export default function AdminGroupsPage() {
                 </tr>
               </thead>
               <tbody>
-                {groupsState.items.map(g => {
+                {pagedGroups.map(g => {
                   const isSelected = selectedGroupId === g.groupId;
                   return (
                     <tr
@@ -261,9 +297,12 @@ export default function AdminGroupsPage() {
                 })}
               </tbody>
             </table>
+            {groupTotalPages > 1 && (
+              <Pager page={safeGroupPage} totalPages={groupTotalPages} onChange={setGroupPage} />
+            )}
           </div>
         ) : (
-          <Empty>등록된 계모임이 없습니다.</Empty>
+          <Empty>{(keyword || groupStatus !== 'all') ? '검색 결과가 없습니다.' : '등록된 계모임이 없습니다.'}</Empty>
         )}
       </LoadState>
     </Card>

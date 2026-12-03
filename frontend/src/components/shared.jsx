@@ -83,7 +83,8 @@ export function GroupInfo({ g, onSim }) {
   const { current, max } = groupMemberCounts(g);
   const targetId = g.groupId ?? g.id;
   const isServerGroup = g.source === 'SERVER' || g.role != null;
-  const rulesText = g.rules ?? g.rulesBody ?? '';
+  // 입력한 줄바꿈을 그대로 보여 준다 (글자 그대로 저장된 \n 도 줄바꿈으로)
+  const rulesText = String(g.rules ?? g.rulesBody ?? '').replace(/\\n/g, '\n');
   const canJoin = isServerGroup
     ? g.statusCode === 'RECRUITING' && (max <= 0 || current < max)
     : true;
@@ -133,9 +134,9 @@ export function GroupInfo({ g, onSim }) {
     ['운영 기간', `${g.months}개월`],
     ['참여 인원', `${current} / ${max}명`],
   ];
-  return <div className="group-info-full"><span className={`pill ${isJoined ? 'mine' : ''}`}>{isJoined ? (isLeader ? '내 모임 · 모임장' : '참여 중 · ' + g.status) : g.status}</span><h2>{g.title}</h2><p>{g.description || '모임 소개가 등록되지 않았습니다.'}</p>
+  return <div className="group-info-full"><span className={`pill ${isJoined ? 'mine' : ''}`}>{isJoined ? (isLeader ? '내 모임 · 모임장' : '참여 중 · ' + g.status) : g.status}</span><h2>{g.title}</h2><p style={{ whiteSpace: 'pre-line' }}>{String(g.description || '모임 소개가 등록되지 않았습니다.').replace(/\\n/g, '\n')}</p>
     <div className="group-info-rows">{rows.map(([k, v]) => <div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>
-    <div className="info" style={{ marginTop: 14 }}><b>운영 규칙 · {g.rulesTitle || '운영 규칙'}</b><p>{rulesText || '등록된 규칙이 없습니다.'}</p></div>
+    <div className="info" style={{ marginTop: 14 }}><b>운영 규칙 · {g.rulesTitle || '운영 규칙'}</b><p style={{ whiteSpace: 'pre-line' }}>{rulesText || '등록된 규칙이 없습니다.'}</p></div>
     <div className="actions group-info-actions">{isJoined
       ? <button type="button" className="btn primary" onClick={() => { setUi({ selected: targetId }); nav(`/operations?groupId=${encodeURIComponent(targetId)}`); }}>모임 상세</button>
       : <button type="button" className="btn primary" disabled={joining || !canJoin || pending} onClick={handleJoin}>{!canJoin ? '모집 마감' : pending ? '승인 대기 중' : joining ? '신청 중…' : '가입 신청'}</button>

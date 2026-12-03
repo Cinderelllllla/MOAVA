@@ -476,12 +476,10 @@ export function AdminRefs() {
     return () => { alive = false; };
   }, [tab, reloadKey]);
 
+  // 참조번호는 모임장 승인 시 자동 발급된다. 여기서는 번호가 빠진 예전 승인 건만 다음 번호로 자동 발급 (직접 입력 없음)
   const assign = p => runAction(async () => {
-    let suggestion = '';
-    try { suggestion = (await admin.fetchRefNoSuggestion()) || ''; } catch { /* 제안을 못 받아도 직접 입력하거나 비워서 자동 지정 가능 */ }
-    const ref = await askText({ title: '거래 참조번호 지정', message: '비워 두면 다음 번호로 자동 지정돼요.', defaultValue: suggestion });
-    if (ref === null) return; // 취소
-    const r = await run(() => admin.assignAdminRefNo(p.paymentProofId, ref), res => `참조번호 ${res?.refNo ?? ''}를 지정했어요.`);
+    if (!await askConfirm('이 증빙에 다음 참조번호를 자동 발급할까요?')) return;
+    const r = await run(() => admin.assignAdminRefNo(p.paymentProofId, null), res => `참조번호 ${res?.refNo ?? ''}를 발급했어요.`);
     if (r.ok) reload();
   });
 
@@ -495,7 +493,7 @@ export function AdminRefs() {
   });
 
   return <>
-    <PageHead kicker="EVIDENCE REFERENCES" title="거래 참조번호 관리" sub="증빙은 회원이 등록하고 거래 참조번호는 ADMIN이 지정합니다. 정정은 사유와 함께 이력이 남습니다.">
+    <PageHead kicker="EVIDENCE REFERENCES" title="거래 참조번호 관리" sub="증빙은 회원이 등록하고, 모임장이 승인하면 거래 참조번호가 자동 발급됩니다. 정정은 사유와 함께 이력이 남습니다.">
       <button className="btn soft" onClick={reload}>새로고침</button>
     </PageHead>
     <div className="actions">
@@ -519,7 +517,7 @@ export function AdminRefs() {
                 {p.refNo
                     ? <button className="btn small soft" disabled={busy} onClick={() => correct(p)}>참조번호 정정 (사유)</button>
                     : p.status === 'CONFIRMED'
-                        ? <button className="btn small primary" disabled={busy} onClick={() => assign(p)}>참조번호 지정</button>
+                        ? <button className="btn small primary" disabled={busy} onClick={() => assign(p)}>자동 발급</button>
                         : <span className="muted mini">납입 확인 후 지정 가능</span>}
               </div>
             </div>
