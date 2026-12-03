@@ -77,6 +77,15 @@ export function AdminDashboard() {
   const recentLogs = state.data?.recentLogs || [];
   const demoEnabled = Boolean(state.data?.demoEnabled);
 
+  // 처리 대기 업무: 관리자가 직접 처리하는 항목만 (stale = 3일 넘게 처리 안 된 건)
+  const tasks = state.data?.pendingTasks || {};
+  const taskRows = [
+    { label: '미처리 신고', count: tasks.openReports ?? 0, stale: tasks.staleReports ?? 0, to: '/admin/support' },
+    { label: '진행 중 미납', count: tasks.openOverdues ?? 0, stale: 0, to: '/admin/overdue' },
+    { label: '해산 승인 대기', count: tasks.pendingDissolutions ?? 0, stale: tasks.staleDissolutions ?? 0, to: '/admin/dissolve' }
+  ];
+  const totalTasks = taskRows.reduce((sum, t) => sum + t.count, 0);
+
   return <>
     <PageHead
       kicker="ADMIN CONSOLE"
@@ -93,15 +102,15 @@ export function AdminDashboard() {
       loadingText="대시보드 통계를 불러오는 중이에요."
     >
       <div className="grid cols4">
-        <Stat label="전체 회원 (활성)" val={`${stats.totalMembers ?? 0}명`} ico="◌" to="/admin/sanctions" />
+        <Stat label="활성 회원" val={`${stats.totalMembers ?? 0}명`} ico="◌" to="/admin/sanctions" />
         <Stat label="전체 계모임" val={`${stats.totalGroups ?? 0}개`} ico="☁" to="/admin/groups" />
         <Stat label="해산 승인 대기" val={`${stats.pendingDissolutions ?? 0}건`} ico="◇" to="/admin/dissolve" />
         <Stat label="가입 제한 회원" val={`${stats.bannedMembers ?? 0}명`} ico="⚑" to="/admin/sanctions" />
       </div>
 
-      <div className="grid cols2 section">
+      <div className="grid section" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)' }}>
         <Card>
-          <h2>최근 운영 이력 (최근 7건)</h2>
+          <h2>최근 운영 이력</h2>
           {recentLogs.length ? (
             <div className="tablewrap">
               <table>
@@ -136,37 +145,68 @@ export function AdminDashboard() {
           )}
         </Card>
 
-        <Card>
-          <h2>시연용 데이터 관리</h2>
-          <p className="muted mini">
-            관리자 전용 테스트 회원 5명 생성 (이메일 중복 방지, 초기 비밀번호 <b>Test1234!</b>)
-          </p>
-          {demoEnabled ? (
-            <div className="actions">
-              <button className="btn small primary" disabled={busy} onClick={handleCreateTestMembers}>
-                테스트 회원 5명 준비
-              </button>
-              <button className="btn small danger" disabled={busy} onClick={handleResetDemo}>
-                시연 데이터 초기화
-              </button>
-            </div>
-          ) : (
-            <p className="muted mini" style={{ marginTop: 8 }}>
-              현재 환경에서는 시연용 데이터 관리 기능이 비활성화되어 있습니다.
-            </p>
-          )}
-          {demoResult && (
-            <div className="info mini" style={{ marginTop: 12 }}>
-              <b>{demoResult.message}</b>
-              {demoResult.createdEmails?.length > 0 && (
-                <div style={{ marginTop: 6 }}>
-                  생성된 계정 (초기 비밀번호: <code>Test1234!</code>):{' '}
-                  {demoResult.createdEmails.join(', ')}
+        {/* 오른쪽 세로줄: 처리 대기 업무 + 시연 도구 (내용 높이만큼만) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18, alignSelf: 'start', minWidth: 0 }}>
+          <Card>
+            <h2>
+              처리 대기 업무{' '}
+              {totalTasks > 0 && <span className="pill warn">{totalTasks}건</span>}
+            </h2>
+            {totalTasks === 0 ? (
+              <Empty>지금 처리할 업무가 없어요.</Empty>
+            ) : (
+              <div className="list">
+                {taskRows.map(t => (
+                  <button
+                    key={t.to}
+                    type="button"
+                    className="list-item item-head"
+                    style={{ width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit', opacity: t.count ? 1 : 0.55 }}
+                    onClick={() => nav(t.to)}
+                  >
+                    <b>{t.label}</b>
+                    <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      {t.stale > 0 && <span className="pill danger">3일 이상 {t.stale}건</span>}
+                      <b>{t.count}건</b>
+                      <span aria-hidden="true">›</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          {/* 시연 도구: 개발·시연 환경(demoEnabled)에서만 표시, 기본 접힘 */}
+          {demoEnabled && (
+            <details className="card">
+              <summary style={{ cursor: 'pointer', fontWeight: 800 }}>시연 도구 (개발·시연 환경 전용)</summary>
+              <div style={{ marginTop: 12 }}>
+                <p className="muted mini">
+                  관리자 전용 테스트 회원 5명 생성 (이메일 중복 방지, 초기 비밀번호 <b>Test1234!</b>)
+                </p>
+                <div className="actions">
+                  <button className="btn small primary" disabled={busy} onClick={handleCreateTestMembers}>
+                    테스트 회원 5명 준비
+                  </button>
+                  <button className="btn small danger" disabled={busy} onClick={handleResetDemo}>
+                    시연 데이터 초기화
+                  </button>
                 </div>
-              )}
-            </div>
+                {demoResult && (
+                  <div className="info mini" style={{ marginTop: 12 }}>
+                    <b>{demoResult.message}</b>
+                    {demoResult.createdEmails?.length > 0 && (
+                      <div style={{ marginTop: 6 }}>
+                        생성된 계정 (초기 비밀번호: <code>Test1234!</code>):{' '}
+                        {demoResult.createdEmails.join(', ')}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </details>
           )}
-        </Card>
+        </div>
       </div>
     </LoadState>
   </>;
