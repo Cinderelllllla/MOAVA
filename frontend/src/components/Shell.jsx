@@ -186,6 +186,8 @@ export default function Shell({ role }) {
     window.addEventListener(NOTIFICATIONS_CHANGED, loadUnread);
     return () => { clearInterval(timer); window.removeEventListener(NOTIFICATIONS_CHANGED, loadUnread); };
   }, [canNotify, loadUnread]);
+  // 다른 페이지로 옮기면 맨 위부터 보여 준다 (MOA-105, UI-02). 같은 페이지에서 모임만 바꾸는(?groupId=) 경우와 #칸 이동은 그대로 둔다
+  useEffect(() => { if (!window.location.hash) window.scrollTo(0, 0); }, [pathname]);
   // 화면 이동·로그인 시 한 번 갱신
   useEffect(() => { if (canNotify) loadUnread(); }, [canNotify, pathname, loadUnread]);
   if (!session || !user) return <Navigate to={role === 'ADMIN' ? '/admin/login' : '/login'} replace />;
