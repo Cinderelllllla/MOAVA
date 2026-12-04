@@ -374,7 +374,7 @@ export default function KakaoGroupMap({
           <strong>지도를 불러오지 못했어요.</strong>
           <p>{errorMsg}</p>
           <p className="muted mini">
-            지도가 보이지 않아도 위 검색 필터와 <b>목록 보기</b> 버튼으로 모임을 찾을 수 있어요.
+            지도가 보이지 않아도 위 검색 필터와 아래 모임 목록에서 모임을 찾을 수 있어요.
           </p>
         </div>
       )}

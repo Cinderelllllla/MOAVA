@@ -65,10 +65,13 @@ function ServerOperations() {
   const selectedId = g ? String(g.groupId) : '';
 
   useEffect(() => {
-    if (!['account-consent', 'account-change'].includes(requestedSection) || myGroups.status !== 'ready') return;
-    const targetId = requestedSection === 'account-consent' || g?.role !== 'OWNER'
-      ? 'account-change-consent'
-      : 'account-change-status';
+    if (!['account-consent', 'account-change', 'proofs'].includes(requestedSection) || myGroups.status !== 'ready') return;
+    // section=proofs: 새 납입 증빙 알림(PROOF_PENDING) → 납입 카드(증빙 목록)로 바로 내려간다
+    const targetId = requestedSection === 'proofs'
+      ? 'payment-proofs'
+      : requestedSection === 'account-consent' || g?.role !== 'OWNER'
+        ? 'account-change-consent'
+        : 'account-change-status';
     document
       .getElementById(targetId)
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -178,8 +181,8 @@ function ServerOperations() {
               </div>
             )}
 
-            {/* 3. 납입 (모두) */}
-            <div className="section">
+            {/* 3. 납입 (모두) — id: 새 납입 증빙 알림(section=proofs)이 여기로 스크롤 */}
+            <div className="section" id="payment-proofs">
               <Card className="ops-flat">
                 <h2>납입</h2>
                 {/* F25 이번 달 회원별 납입 현황 (납입 증빙 탭 바로가기 포함) */}

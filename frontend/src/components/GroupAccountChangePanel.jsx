@@ -191,7 +191,7 @@ function normalizeLookup(
           : kind === 'readiness'
             ? '계좌 변경 준비 상태'
             : '모의 계좌 연결 상태'
-        }: 응답의 모임 ID 또는 신청 ID가 일치하지 않아요.`
+        }: 응답의 모임 정보 또는 신청 정보가 일치하지 않아요.`
     };
   }
 
@@ -269,7 +269,9 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
   const [bankName, setBankName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
 
-  const [accountId, setAccountId] = useState('');
+  // 진행 중인 변경 신청 (서버에서 자동으로 찾아 온다)
+  const [pendingInfo, setPendingInfo] = useState(null);   // { bankName, accountMasked }
+  const [noPending, setNoPending] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -326,7 +328,7 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
   const loadChangeStatus = async (targetAccountId) => {
 
     if (!validAccountId(targetAccountId)) {
-      setLookupError('올바른 신청 ID를 입력해 주세요.');
+      setLookupError('신청 정보를 확인할 수 없어요. 새로고침해 주세요.');
       return;
     }
 
@@ -437,6 +439,79 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
   };
 
   // =========================================================
+  // 7-1. 진행 중인 변경 신청 자동 추적
+  // ID 없이 동의 현황을 조회하면 서버가 이 모임의 진행 중(PENDING) 신청을 찾아 준다.
+  // 404 = 진행 중인 신청 없음
+  // =========================================================
+
+  const clearPending = () => {
+    setPendingInfo(null);
+    setResult(null);
+    setNoPending(true);
+  };
+
+  const loadCurrentChange = async () => {
+    const requestId = ++requestIdRef.current;
+
+    setLoading(true);
+    setLookupError('');
+    setNoPending(false);
+
+    try {
+      const current = await fetchAccountChangeConsents(groupId);
+
+      if (
+        !mountedRef.current ||
+        requestId !== requestIdRef.current
+      ) {
+        return;
+      }
+
+      const currentId = current?.gyeAccountId;
+
+      if (!validAccountId(currentId)) {
+        setPendingInfo(null);
+        setResult(null);
+        setLookupError('진행 중인 신청 정보를 확인하지 못했어요.');
+        setLoading(false);
+        return;
+      }
+
+      setPendingInfo({
+        bankName: current.bankName,
+        accountMasked: current.accountMasked
+      });
+
+      // 동의 현황 · 사전 확인 · 모의 계좌 상태를 한 번에 조회
+      await loadChangeStatus(String(currentId));
+
+    } catch (err) {
+      if (
+        !mountedRef.current ||
+        requestId !== requestIdRef.current
+      ) {
+        return;
+      }
+
+      if (err?.status === 404) {
+        clearPending();
+      } else {
+        setPendingInfo(null);
+        setResult(null);
+        setLookupError(lookupErrorMessage('consents', err));
+      }
+
+      setLoading(false);
+    }
+  };
+
+  // 패널을 펼치면 진행 중인 신청을 자동으로 불러온다
+  useEffect(() => {
+    loadCurrentChange();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupId]);
+
+  // =========================================================
   // 8. 신규 계좌 변경 신청
   // =========================================================
 
@@ -444,6 +519,11 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
     event.preventDefault();
 
     if (submittingRef.current || actingRef.current || loading) {
+      return;
+    }
+
+    if (pendingInfo) {
+      setError('진행 중인 변경 신청을 먼저 확정하거나 취소해 주세요.');
       return;
     }
 
@@ -501,22 +581,19 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
         !validAccountId(newAccountId)
       ) {
         setError(
-          '신청 응답의 ID를 확인하지 못했어요. ' +
+          '신청 결과를 확인하지 못했어요. ' +
           '중복 신청하지 말고 기존 신청 내역을 확인해 주세요.'
         );
         return;
       }
-
-      // 서버가 반환한 변경 신청 ID 자동 반영
-      setAccountId(String(newAccountId));
 
       setSuccessMessage(
         '계좌 변경 신청이 접수됐어요. ' +
         '회원 동의 및 신규 계좌 인증이 필요합니다.'
       );
 
-      // 자동 상태 조회
-      await loadChangeStatus(String(newAccountId));
+      // 방금 만든 신청을 자동으로 다시 찾아 상태 표시
+      await loadCurrentChange();
 
     } catch (err) {
       if (mountedRef.current) {
@@ -533,34 +610,21 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
   };
 
   // =========================================================
-  // 9. 기존 신청 ID 입력 및 조회
+  // 9. 진행 중인 신청 새로고침
   // =========================================================
 
-  const handleAccountIdChange = event => {
-    if (submittingRef.current || actingRef.current || loading) {
-      return;
-    }
-
-    requestIdRef.current += 1;
-
-    setAccountId(event.target.value.trim());
-    setResult(null);
-    setLookupError('');
-    setError('');
-    setSuccessMessage('');
-  };
-
-  const handleLookup = async () => {
+  const handleRefresh = async () => {
     if (
       submittingRef.current ||
       actingRef.current ||
-      loading ||
-      !validAccountId(accountId)
+      loading
     ) {
       return;
     }
 
-    await loadChangeStatus(accountId);
+    setError('');
+    setSuccessMessage('');
+    await loadCurrentChange();
   };
 
   const handleVerify = async () => {
@@ -587,7 +651,7 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
       setSuccessMessage(
         response?.message || '신규 계좌 소유 인증이 완료되었습니다.'
       );
-      await loadChangeStatus(targetAccountId);
+      await loadCurrentChange();
     } catch (err) {
       if (mountedRef.current) {
         setError(
@@ -629,8 +693,7 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
       if (!mountedRef.current) return;
 
       requestIdRef.current += 1;
-      setAccountId('');
-      setResult(null);
+      clearPending();
       setSuccessMessage(
         response?.message || '계좌 변경 신청이 취소되었습니다.'
       );
@@ -677,8 +740,7 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
       if (!mountedRef.current) return;
 
       requestIdRef.current += 1;
-      setAccountId('');
-      setResult(null);
+      clearPending();
       const amountSuffix =
         response?.transferredAmount != null
           ? ` (이체 금액: ${displayMoney(response.transferredAmount)})`
@@ -816,13 +878,19 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
           <button
             type="submit"
             className="btn primary"
-            disabled={submitting || loading || Boolean(acting)}
+            disabled={submitting || loading || Boolean(acting) || Boolean(pendingInfo)}
           >
             {submitting
               ? '변경 신청 중...'
               : '계좌 변경 신청'}
           </button>
         </div>
+
+        {pendingInfo && (
+          <p className="muted mini" style={{ marginTop: 8 }}>
+            진행 중인 변경 신청이 있어요. 아래에서 확정하거나 취소한 뒤 새로 신청할 수 있어요.
+          </p>
+        )}
       </form>
 
       {error && (
@@ -856,28 +924,30 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
       <div style={{ marginTop: 24 }}>
         <h4>계좌 변경 신청 상태</h4>
 
-        <div
-          className="field"
-          style={{
-            maxWidth: 400,
-            marginTop: 12
-          }}
-        >
-          <label htmlFor={`change-id-${groupId}`}>
-            계좌 변경 신청 ID
-          </label>
+        {pendingInfo && (
+          <div className="group-info-rows" style={{ marginTop: 12 }}>
+            <div>
+              <span>변경할 계좌</span>
+              <strong>
+                {[pendingInfo.bankName, pendingInfo.accountMasked]
+                  .filter(Boolean)
+                  .join(' · ') || '-'}
+              </strong>
+            </div>
+          </div>
+        )}
 
-          <input
-            id={`change-id-${groupId}`}
-            type="text"
-            inputMode="numeric"
-            value={accountId}
-            onChange={handleAccountIdChange}
-            placeholder="신청 후 자동 표시 또는 ID 입력"
-            disabled={submitting || loading || Boolean(acting)}
-            autoComplete="off"
-          />
-        </div>
+        {!pendingInfo && noPending && !loading && (
+          <p className="muted" style={{ marginTop: 12 }}>
+            진행 중인 계좌 변경 신청이 없어요.
+          </p>
+        )}
+
+        {!pendingInfo && loading && (
+          <p className="muted" style={{ marginTop: 12 }}>
+            진행 중인 신청을 확인하는 중이에요...
+          </p>
+        )}
 
         <div
           className="actions"
@@ -886,17 +956,12 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
           <button
             type="button"
             className="btn soft"
-            disabled={
-              submitting ||
-              loading ||
-              Boolean(acting) ||
-              !validAccountId(accountId)
-            }
-            onClick={handleLookup}
+            disabled={submitting || loading || Boolean(acting)}
+            onClick={handleRefresh}
           >
             {loading
               ? '조회 중...'
-              : '변경 상태 확인'}
+              : '새로고침'}
           </button>
         </div>
 
@@ -908,7 +973,7 @@ function GroupAccountChangeContent({ groupId, onReload, onClose }) {
               marginTop: 12
             }}
           >
-            신청 ID는 유지돼 있어요. {lookupError}
+            {lookupError}
           </p>
         )}
       </div>

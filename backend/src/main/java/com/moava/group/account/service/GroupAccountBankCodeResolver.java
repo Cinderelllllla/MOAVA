@@ -64,7 +64,7 @@ public class GroupAccountBankCodeResolver {
 
         if (bankCode == null) {
             throw new IllegalStateException(
-                    "모의 은행코드가 확인되지 않아 계좌 변경을 진행할 수 없습니다."
+                    "선택한 계좌의 은행 정보를 확인할 수 없어 진행할 수 없습니다. 관리자에게 문의해 주세요."
             );
         }
 

@@ -114,7 +114,7 @@ public class PayoutOrderService {
         Integer aiSuggestedRound = payoutOrderMapper.selectAiSuggestedRound(groupId, memberId);
 
         Long ownerId = groupInfo.get("OWNER_ID") instanceof Number n ? n.longValue() : null;
-        String groupTitle = groupInfo.get("TITLE") != null ? String.valueOf(groupInfo.get("TITLE")) : ("모임 #" + groupId);
+        String groupTitle = groupInfo.get("TITLE") != null ? String.valueOf(groupInfo.get("TITLE")) : "모임";   // DB 번호(groupId)는 알림 문구에 넣지 않는다
 
         if (existingReq != null) {
             String currentStatus = (String) existingReq.get("STATUS");

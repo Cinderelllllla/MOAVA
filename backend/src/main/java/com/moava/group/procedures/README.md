@@ -101,7 +101,7 @@ F27(수령 순서), F29(중도 탈퇴), F32(해산) 및 관련 기능이며,
 | F32 해산 정산 안내 | 참고치 안내 분리 | 조회 DTO의 `perMemberRefundAmount`는 확인 납입액 합계 ÷ 현재 ACTIVE 회원 수 단순 참고치이며 `settlementNotice`로 한계를 명시한다. 해산 승인 알림에는 단순 1/N 금액을 포함하지 않고 실제 정산 내역 확인을 안내한다. |
 | F32 검색 인덱스 정리 | 미완료 | `DissolutionService.approveDissolutionByAdmin`에 Elasticsearch 문서 삭제가 TODO로 남아 있다(현재 프로젝트에 ES 연동 인프라 미구축). |
 | 인증 주체·조회 권한 검증 | 구현 | 컨트롤러 전반이 JWT `Authentication` 주체·역할을 사용하고, 조회·변경 서비스 모두 모임장·ACTIVE 회원·활성 관리자 권한을 서버 측에서 재검증한다. |
-| 프런트엔드 연동 | 미연동 | `frontend/src/api/procedures.js`가 아직 로컬 `./mock/db`를 사용하므로 화면 연동 작업이 남아 있다. |
+| 프런트엔드 연동 | 구현 | `frontend/src/api/procedures.js`가 `apiFetch`로 수령 순서·중도 탈퇴·해산 서버 API를 호출한다. |
 
 ## 확인 및 제한 사항
 

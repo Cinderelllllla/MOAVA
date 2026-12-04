@@ -224,7 +224,7 @@ public class GroupAccountChangeService {
     private String groupTitle(Long groupId) {
         String title = mapper.findGroupTitle(groupId);
         return title == null || title.isBlank()
-                ? "모임 #" + groupId
+                ? "모임"   // DB 번호(groupId)는 알림 문구에 넣지 않는다
                 : title.strip();
     }
 

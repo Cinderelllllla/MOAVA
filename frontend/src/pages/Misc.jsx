@@ -143,6 +143,11 @@ export function Notifications() {
       if (isDissolveRejected && targetPath.startsWith('/operations')) {
         targetPath = `/procedures?groupId=${gid}&tab=dissolve`;
       }
+      // 구 '확인할 납입 증빙' 알림(/evidence 저장분)은 증빙 목록이 있는 모임 상세 납입 카드로 보정
+      const isProofPending = n.notifType === 'PROOF_PENDING' || n.type === 'PROOF_PENDING';
+      if (isProofPending && targetPath.startsWith('/evidence')) {
+        targetPath = `/operations?groupId=${gid}&section=proofs`;
+      }
     }
     // 서버에서 전달한 알림 이동 경로 사용 (구 해산 반려 링크는 모임 절차 해산 탭으로 보정)
     nav(targetPath);

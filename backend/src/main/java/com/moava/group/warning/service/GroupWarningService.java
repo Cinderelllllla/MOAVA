@@ -137,7 +137,7 @@ public class GroupWarningService {
             throw new GroupWarningException(HttpStatus.FORBIDDEN, "LEADER_ONLY", "모임장만 경고·강제 탈퇴를 할 수 있어요.");
         }
         if (target.dissolved()) {
-            throw new GroupWarningException(HttpStatus.CONFLICT, "GROUP_DISSOLVED", "해산된 모임에서는 할 수 없어요.");
+            throw new GroupWarningException(HttpStatus.CONFLICT, "GROUP_DISSOLVED", "해산 검토 중이거나 해산된 모임에서는 할 수 없어요.");
         }
         if (target.isOwner(targetId)) {
             throw new GroupWarningException(HttpStatus.BAD_REQUEST, "CANNOT_TARGET_LEADER", "모임장 본인은 대상이 될 수 없어요.");

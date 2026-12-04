@@ -143,7 +143,8 @@ function MonthlyBatchInput({ months, items }) {
     const file = e.target.files?.[0];
     e.target.value = '';   // 같은 파일을 다시 골라도 동작하게
     if (!file) return;
-    const { rows: parsed, errors } = finance.parseMonthlyCsv(await file.text());
+    // 메모장에서 고친 EUC-KR(CP949) 파일도 읽히게 바이트로 읽어 인코딩을 고른다
+    const { rows: parsed, errors } = finance.parseMonthlyCsv(await finance.readCsvFileText(file));
     setRows(r => {
       const next = { ...r };
       parsed.forEach(x => { next[x.yearMonth] = { income: String(x.income), expense: String(x.expense) }; });
@@ -164,7 +165,7 @@ function MonthlyBatchInput({ months, items }) {
     <button type="button" className="btn soft small" aria-expanded={open} onClick={toggle}>{open ? '여러 달 입력 닫기' : '여러 달 한 번에 입력'}</button>
     {open && <div className="mb-wrap">
       <div className="mb-toolbar">
-        <span className="muted mini">수입·지출을 둘 다 채운 달만 저장돼요. 단위: 만 원</span>
+        <span className="muted mini">수입·지출을 둘 다 채운 달만 저장돼요. 단위: 만 원 · CSV {finance.CSV_FORMAT_HINT}</span>
         <div className="mb-tools">
           <label className="mb-link">CSV 불러오기<input type="file" accept=".csv,text/csv" onChange={loadCsv} hidden /></label>
           <button type="button" className="mb-link" onClick={downloadTemplate}>CSV 양식 받기</button>
