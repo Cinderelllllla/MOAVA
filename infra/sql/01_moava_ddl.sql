@@ -1,5 +1,6 @@
 -- =====================================================================
--- MOAVA (모아바) Oracle DDL  v2.1  2026-11-26 (v2.0 + 11/26 F31·F34·F35 변경분. 기준: develop MOA-76 PR 병합분, 테이블 정의서 v2.1)
+-- MOAVA (모아바) Oracle DDL  v2.2  2026-12-04 (v2.1 + infra/sql 02~07 마이그레이션 반영. 기준: develop, 테이블 정의서 v2.1)
+-- 12/04 변경(v2.2): SUPPORT_REPORT.STATUS에 CANCELED 추가. infra/sql 02~07 마이그레이션 반영 완료 — 신규 설치는 이 파일만 실행
 -- 11/26 변경(v2.1): CHAT_MESSAGE.MSG_TYPE 추가(USER/SYSTEM), MEMBER_ID NULL 허용(SYSTEM 메시지는 발신자 없음), CK_CHAT_MESSAGE_1·2 추가 (F31·F34)
 --           NOTIFICATION.NOTIF_TYPE 알림 코드표 v3.2(23종) 주석: RULE_UPDATED(F31 운영 규칙 수정 알림, 인앱만) 추가 — 코드값만 추가, 제약 변경 없음
 --           GYE_GROUP.RULES_BODY 주석: 원문 저장·화면 출력 시 이스케이프 / AUDIT_LOG.EVENT_TYPE 주석: RULE_UPDATE 사용 중으로 이동
@@ -845,7 +846,7 @@ CREATE TABLE SUPPORT_REPORT (
                                 UPDATED_AT             DATE,
                                 CONSTRAINT PK_SUPPORT_REPORT PRIMARY KEY (SUPPORT_REPORT_ID),
                                 CONSTRAINT CK_SUPPORT_REPORT_1 CHECK (CATEGORY IN ('ACCOUNT_CHANGE','FUND_MISUSE','PROOF_MISMATCH','OTHER')),
-                                CONSTRAINT CK_SUPPORT_REPORT_2 CHECK (STATUS IN ('RECEIVED','REVIEWING','MORE_INFO','CLOSED','REJECTED'))
+                                CONSTRAINT CK_SUPPORT_REPORT_2 CHECK (STATUS IN ('RECEIVED','REVIEWING','MORE_INFO','CLOSED','REJECTED','CANCELED'))
 );
 COMMENT ON TABLE SUPPORT_REPORT IS '고객센터 신고·문의. 본인만 조회, ADMIN 전체 조회·상태 변경';
 COMMENT ON COLUMN SUPPORT_REPORT.MEMBER_ID IS '신고 회원';
@@ -853,7 +854,7 @@ COMMENT ON COLUMN SUPPORT_REPORT.GROUP_ID IS '대상 모임 (선택)';
 COMMENT ON COLUMN SUPPORT_REPORT.CATEGORY IS 'ACCOUNT_CHANGE(계좌 변경 의심) / FUND_MISUSE(자금 유용) / PROOF_MISMATCH(증빙 불일치) / OTHER';
 COMMENT ON COLUMN SUPPORT_REPORT.DETAIL_ENC IS '신고 상세 내용 AES-256-GCM 암호문. 제3자 실명·계좌 포함 가능성 → 신고자·ADMIN만 복호화';
 COMMENT ON COLUMN SUPPORT_REPORT.KEY_VER IS '암호화 키 버전';
-COMMENT ON COLUMN SUPPORT_REPORT.STATUS IS 'RECEIVED(접수) / REVIEWING(검토 중) / MORE_INFO(추가 자료 요청) / CLOSED(처리 완료) / REJECTED(반려)';
+COMMENT ON COLUMN SUPPORT_REPORT.STATUS IS 'RECEIVED(접수) / REVIEWING(검토 중) / MORE_INFO(추가 자료 요청) / CLOSED(처리 완료) / REJECTED(반려) / CANCELED(신고자 취소, 접수 상태에서만)';
 COMMENT ON COLUMN SUPPORT_REPORT.ADMIN_MEMO IS '최근 처리 메모 (상태 변경 시 필수). 전체 이력은 AUDIT_LOG(REPORT_STATUS)';
 COMMENT ON COLUMN SUPPORT_REPORT.HANDLED_BY IS '처리 관리자 (FK ADMIN)';
 
