@@ -843,3 +843,35 @@ export async function closeGroupRecruitment(groupId) {
     }
   );
 }
+
+// 모집 중 모임에서 회원이 바로 나가기 (정산 없음, 나중에 다시 가입 신청 가능)
+export async function leaveRecruitingGroup(groupId) {
+  if (!getAccessToken()) {
+    throw new Error('로그인이 필요해요.');
+  }
+
+  const id = validateGroupId(groupId);
+
+  return apiFetch(
+    `/api/groups/${id}/leave`,
+    {
+      method: 'POST'
+    }
+  );
+}
+
+// 모임장이 모집 중 모임을 취소 (모임은 '해산 완료한 모임'으로 옮겨짐)
+export async function cancelGroupRecruitment(groupId) {
+  if (!getAccessToken()) {
+    throw new Error('로그인이 필요해요.');
+  }
+
+  const id = validateGroupId(groupId);
+
+  return apiFetch(
+    `/api/groups/${id}/cancel-recruitment`,
+    {
+      method: 'POST'
+    }
+  );
+}

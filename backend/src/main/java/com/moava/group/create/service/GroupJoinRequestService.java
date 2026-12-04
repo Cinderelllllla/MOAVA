@@ -732,31 +732,12 @@ public class GroupJoinRequestService {
             );
         }
 
-        mapper.expirePendingRequestsOnClose(groupId);
-
-        List<Map<String, Object>> pendingRequests =
-                mapper.findPendingRequestsForClose(groupId);
-        int rejectedCount = 0;
-
-        if (pendingRequests != null && !pendingRequests.isEmpty()) {
-            mapper.rejectAllPendingRequestsOnClose(groupId, ownerId);
-            rejectedCount = pendingRequests.size();
-            for (Map<String, Object> pending : pendingRequests) {
-                Long pendingReqId =
-                        ((Number) pending.get("JOIN_REQUEST_ID")).longValue();
-                Long pendingMemberId =
-                        ((Number) pending.get("MEMBER_ID")).longValue();
-                notificationService.notifyMember(
-                        pendingMemberId,
-                        NotifType.JOIN_RESULT,
-                        pendingReqId,
-                        Map.of(
-                                "group", groupTitle,
-                                "result", "모집 마감으로 거절"
-                        )
-                );
-            }
-        }
+        int rejectedCount = rejectPendingJoinRequests(
+                groupId,
+                ownerId,
+                groupTitle,
+                "모집 마감으로 거절"
+        );
 
         String auditDesc = (autoClosed
                 ? "정원 도달로 모집 자동 마감 및 운영 개시 ("
@@ -771,5 +752,198 @@ public class GroupJoinRequestService {
         );
 
         return rejectedCount;
+    }
+
+    /**
+     * 대기 중 가입 신청을 만료·거절하고 신청자에게 결과 알림을 보낸다.
+     * 모집 마감과 모집 취소가 같이 쓴다 (결과 문구만 다름).
+     */
+    private int rejectPendingJoinRequests(
+            Long groupId,
+            Long ownerId,
+            String groupTitle,
+            String resultText
+    ) {
+        mapper.expirePendingRequestsOnClose(groupId);
+
+        List<Map<String, Object>> pendingRequests =
+                mapper.findPendingRequestsForClose(groupId);
+        if (pendingRequests == null || pendingRequests.isEmpty()) {
+            return 0;
+        }
+
+        mapper.rejectAllPendingRequestsOnClose(groupId, ownerId);
+        for (Map<String, Object> pending : pendingRequests) {
+            Long pendingReqId =
+                    ((Number) pending.get("JOIN_REQUEST_ID")).longValue();
+            Long pendingMemberId =
+                    ((Number) pending.get("MEMBER_ID")).longValue();
+            notificationService.notifyMember(
+                    pendingMemberId,
+                    NotifType.JOIN_RESULT,
+                    pendingReqId,
+                    Map.of(
+                            "group", groupTitle,
+                            "result", resultText
+                    )
+            );
+        }
+        return pendingRequests.size();
+    }
+
+    // ==========================================
+    // 모집 중 나가기 / 모집 취소
+    // ==========================================
+
+    /** 모집 중 모임에서 회원이 바로 나간다 (정산·동의 없음, 나중에 다시 가입 신청 가능) */
+    @Transactional
+    public Map<String, Object> leaveRecruitingGroup(
+            Long groupId,
+            Long memberId
+    ) {
+        Map<String, Object> group = lockRecruitingGroup(
+                groupId,
+                memberId,
+                "모집 중인 모임에서만 바로 나갈 수 있어요. 운영 중인 모임은 탈퇴·정산 탭에서 신청해 주세요."
+        );
+
+        Long ownerId = ((Number) group.get("OWNER_ID")).longValue();
+        if (ownerId.equals(memberId)) {
+            throw new IllegalStateException(
+                    "모임장은 나갈 수 없어요. 모집을 취소해 주세요."
+            );
+        }
+
+        if (mapper.leaveRecruitingMember(groupId, memberId) != 1) {
+            throw new SecurityException(
+                    "이 모임에 참여 중인 회원이 아니에요."
+            );
+        }
+
+        // 모집 중에도 수령 순서·승계 신청이 있을 수 있어 같이 정리한다
+        mapper.rejectOpenPayoutRequestsOfMember(groupId, memberId);
+        mapper.cancelPendingLeaderTransfersOfMember(groupId, memberId);
+
+        notificationService.notifyMember(
+                ownerId,
+                NotifType.RECRUIT_MEMBER_LEFT,
+                groupId,
+                Map.of(
+                        "group", String.valueOf(group.get("TITLE")),
+                        "groupId", groupId
+                )
+        );
+
+        saveJoinAuditLog(
+                groupId,
+                memberId,
+                memberId,
+                "RECRUIT_LEAVE",
+                "모집 중 회원 나가기"
+        );
+
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new GroupSearchSyncEvent(groupId));
+        }
+
+        return Map.of(
+                "groupId", groupId,
+                "message", "모임에서 나갔어요."
+        );
+    }
+
+    /** 모임장이 모집 중 모임을 취소(종료)한다 → DISSOLVED */
+    @Transactional
+    public Map<String, Object> cancelRecruitment(
+            Long groupId,
+            Long ownerId
+    ) {
+        Map<String, Object> group = lockRecruitingGroup(
+                groupId,
+                ownerId,
+                "모집 중인 모임만 모집을 취소할 수 있어요."
+        );
+
+        Long actualOwnerId = ((Number) group.get("OWNER_ID")).longValue();
+        if (!actualOwnerId.equals(ownerId)) {
+            throw new SecurityException(
+                    "모임장만 모집을 취소할 수 있어요."
+            );
+        }
+
+        String groupTitle = String.valueOf(group.get("TITLE"));
+
+        // 회원 알림은 상태를 바꾸기 전에 보낸다 (모임장 제외 ACTIVE 회원)
+        notificationService.notifyGroup(
+                groupId,
+                NotifType.RECRUIT_CANCELLED,
+                groupId,
+                Map.of(
+                        "group", groupTitle,
+                        "groupId", groupId
+                ),
+                List.of(ownerId)
+        );
+
+        if (mapper.cancelRecruitingGroup(groupId) != 1) {
+            throw new IllegalStateException(
+                    "모집 취소 처리에 실패했어요."
+            );
+        }
+
+        int rejectedPendingCount = rejectPendingJoinRequests(
+                groupId,
+                ownerId,
+                groupTitle,
+                "모집 취소로 거절"
+        );
+
+        mapper.rejectOpenPayoutRequestsOfGroup(groupId);
+        mapper.cancelPendingLeaderTransfersOfGroup(groupId);
+        mapper.retireGroupAccountsOnCancel(groupId);
+
+        saveJoinAuditLog(
+                groupId,
+                ownerId,
+                null,
+                "RECRUIT_CANCEL",
+                "모임장 모집 취소"
+        );
+
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new GroupSearchSyncEvent(groupId));
+        }
+
+        return Map.of(
+                "groupId", groupId,
+                "status", "DISSOLVED",
+                "rejectedPendingCount", rejectedPendingCount,
+                "message", "모집을 취소했어요."
+        );
+    }
+
+    private Map<String, Object> lockRecruitingGroup(
+            Long groupId,
+            Long memberId,
+            String notRecruitingMessage
+    ) {
+        if (groupId == null || groupId <= 0
+                || memberId == null || memberId <= 0) {
+            throw new IllegalArgumentException(
+                    "모임 또는 회원 정보가 올바르지 않습니다."
+            );
+        }
+
+        Map<String, Object> group = mapper.lockGroup(groupId);
+        if (group == null) {
+            throw new IllegalArgumentException(
+                    "존재하지 않는 모임입니다."
+            );
+        }
+
+        if (!"RECRUITING".equals(String.valueOf(group.get("STATUS")))) {
+            throw new IllegalStateException(notRecruitingMessage);
+        }
+        return group;
     }
 }

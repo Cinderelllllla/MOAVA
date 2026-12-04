@@ -105,4 +105,74 @@ public class GroupCreateController {
                     .body(Map.of("message", e.getMessage()));
         }
     }
+
+    /** 모집 중 모임에서 회원이 바로 나간다 (정산·동의 없음) */
+    @PostMapping("/{groupId}/leave")
+    public ResponseEntity<?> leaveRecruitingGroup(
+            @PathVariable Long groupId,
+            Authentication authentication
+    ) {
+        Long memberId = loginMemberId(authentication);
+        if (memberId == null) {
+            return unauthorized();
+        }
+        return handleRecruitAction(() ->
+                groupJoinRequestService.leaveRecruitingGroup(groupId, memberId));
+    }
+
+    /** 모임장이 모집 중 모임을 취소(종료)한다 */
+    @PostMapping("/{groupId}/cancel-recruitment")
+    public ResponseEntity<?> cancelRecruitment(
+            @PathVariable Long groupId,
+            Authentication authentication
+    ) {
+        Long ownerId = loginMemberId(authentication);
+        if (ownerId == null) {
+            return unauthorized();
+        }
+        return handleRecruitAction(() ->
+                groupJoinRequestService.cancelRecruitment(groupId, ownerId));
+    }
+
+    private Long loginMemberId(Authentication authentication) {
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            return null;
+        }
+        try {
+            return Long.valueOf(authentication.getName());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private ResponseEntity<?> unauthorized() {
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("message", "로그인이 필요합니다."));
+    }
+
+    private ResponseEntity<?> handleRecruitAction(
+            java.util.function.Supplier<Map<String, Object>> action
+    ) {
+        try {
+            return ResponseEntity
+                    .ok()
+                    .cacheControl(CacheControl.noStore())
+                    .body(action.get());
+        } catch (SecurityException e) {
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity
+                    .badRequest()
+                    .body(Map.of("message", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", e.getMessage()));
+        }
+    }
 }

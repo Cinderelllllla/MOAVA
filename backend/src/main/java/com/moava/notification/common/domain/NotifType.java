@@ -43,6 +43,8 @@ public enum NotifType {
     /** 모집 중 모임장이 정원 수정 (MOA-105) → 모임장 제외 ACTIVE 회원 + 가입 신청 대기(PENDING) 회원. 인앱만, SMS 없음 */
     CAPACITY_CHANGED(Receiver.MEMBER, "모임 정원이 바뀌었어요", "{group} 정원이 {from}명에서 {to}명으로 바뀌었어요.", "/my-groups", false),
     PAYOUT_RECEIVED(Receiver.MEMBER, "곗돈 수령 완료가 기록됐어요", "{group}{round} 곗돈 수령 완료로 기록됐어요. 실제 송금은 발생하지 않는 기록용 표시이며, 이후 일반 탈퇴는 제한돼요.", "/operations?groupId={groupId}", false),
+    /** 모임장이 모집 중 모임을 취소 → 모임장 제외 ACTIVE 회원 */
+    RECRUIT_CANCELLED(Receiver.MEMBER, "모집이 취소됐어요", "{group} 모임장이 모집을 취소해 모임이 종료됐어요.", "/my-groups", false),
 
     // ── 유저(모임장) ──────────────────────────────────────────
     JOIN_REQUEST(Receiver.LEADER, "새 가입 신청이 있어요", "{member}님이 {group} 가입을 신청했어요. 7일 안에 처리하지 않으면 자동 만료돼요.", "/operations?groupId={groupId}&tab=joinRequests", false),
@@ -56,6 +58,8 @@ public enum NotifType {
     DISSOLVE_REJECTED(Receiver.LEADER, "해산 신청이 반려됐어요", "{group} 해산 신청이 반려됐어요. 사유: {reason}", "/procedures?groupId={groupId}&tab=dissolve", false),
     /** stage: 신청 / 재확인 요청(2회째) */
     WITHDRAW_REQUEST(Receiver.LEADER, "탈퇴 신청이 왔어요", "{member}님의 {group} 탈퇴 {stage}이(가) 있어요. 정산안을 등록해 주세요.", "/procedures?groupId={groupId}", false),
+    /** 모집 중 모임에서 회원이 나감 → 모임장 */
+    RECRUIT_MEMBER_LEFT(Receiver.LEADER, "모집 중 회원이 나갔어요", "{group} 모집 중에 회원 한 명이 나갔어요.", "/operations?groupId={groupId}", false),
 
     // ── 관리자 ────────────────────────────────────────────────
     ACCOUNT_VERIFY_REQ(Receiver.ADMIN, "계좌 소유 확인 요청", "{group} 모임 계좌({bank} ****{last4})의 소유 확인이 필요해요.", "/admin/groups", false),

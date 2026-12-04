@@ -62,6 +62,40 @@ export default function MyGroups() {
     }
   };
 
+  // 모집 중 모임: 회원은 바로 나가기, 모임장은 모집 취소 (운영 시작 후에는 탈퇴·정산 절차를 따른다)
+  const [leavingId, setLeavingId] = useState(null);
+  const runRecruitAction = async (g, { message, call, done, failed }) => {
+    if (leavingId) return;
+    const ok = await askConfirm(message);
+    if (!ok) return;
+    setLeavingId(g.groupId);
+    try {
+      await call(g.groupId);
+      toast(done);
+    } catch (e) {
+      toast(e?.message || failed);
+    } finally {
+      setLeavingId(null);
+      myGroups.reload();
+    }
+  };
+  const leaveGroup = (g) => runRecruitAction(g, {
+    message: `'${g.title}'에서 나갈까요?
+
+모집 중이라 정산 없이 바로 나가요. 나중에 다시 가입 신청할 수 있어요.`,
+    call: groups.leaveRecruitingGroup,
+    done: '모임에서 나갔어요.',
+    failed: '모임에서 나가지 못했어요.',
+  });
+  const cancelRecruit = (g) => runRecruitAction(g, {
+    message: `'${g.title}' 모집을 취소할까요?
+
+가입한 회원 모두에게 알림이 가고, 모임은 '해산 완료한 모임'으로 옮겨져요. 되돌릴 수 없어요.`,
+    call: groups.cancelGroupRecruitment,
+    done: '모집을 취소했어요.',
+    failed: '모집을 취소하지 못했어요.',
+  });
+
   // 분류 알약: 내가 만든 모임 · 가입한 모임 · 가입 신청한 모임 · 해산 완료한 모임 (처음엔 모임이 있는 첫 분류)
   // 해산 완료(DISSOLVED) 모임은 역할과 상관없이 마지막 분류로 따로 모은다 (MOA-105)
   const live = list.filter(g => g.status !== 'DISSOLVED');
@@ -247,6 +281,15 @@ export default function MyGroups() {
                         <button type="button" className="btn primary" onClick={() => nav(`/operations?groupId=${g.groupId}`)}>
                           모임 상세 →
                         </button>
+                        {g.status === 'RECRUITING' && (g.role === 'OWNER' ? (
+                          <button type="button" className="btn soft danger" disabled={leavingId != null} onClick={() => cancelRecruit(g)}>
+                            {leavingId === g.groupId ? '처리 중…' : '모집 취소'}
+                          </button>
+                        ) : (
+                          <button type="button" className="btn soft" disabled={leavingId != null} onClick={() => leaveGroup(g)}>
+                            {leavingId === g.groupId ? '처리 중…' : '모임 나가기'}
+                          </button>
+                        ))}
                       </div>
                     )}
                   </Card>

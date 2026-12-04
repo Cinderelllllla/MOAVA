@@ -155,4 +155,40 @@ public interface GroupJoinRequestMapper {
             @Param("groupId") Long groupId,
             @Param("decidedBy") Long decidedBy
     );
+
+    // ==========================================
+    // 모집 중 나가기 / 모집 취소
+    // ==========================================
+
+    /** 모집 중 회원 나가기: 행을 지워 나중에 다시 가입 신청할 수 있게 한다 */
+    int leaveRecruitingMember(
+            @Param("groupId") Long groupId,
+            @Param("memberId") Long memberId
+    );
+
+    int cancelRecruitingGroup(
+            @Param("groupId") Long groupId
+    );
+
+    int rejectOpenPayoutRequestsOfMember(
+            @Param("groupId") Long groupId,
+            @Param("memberId") Long memberId
+    );
+
+    int rejectOpenPayoutRequestsOfGroup(
+            @Param("groupId") Long groupId
+    );
+
+    int cancelPendingLeaderTransfersOfMember(
+            @Param("groupId") Long groupId,
+            @Param("memberId") Long memberId
+    );
+
+    int cancelPendingLeaderTransfersOfGroup(
+            @Param("groupId") Long groupId
+    );
+
+    int retireGroupAccountsOnCancel(
+            @Param("groupId") Long groupId
+    );
 }
