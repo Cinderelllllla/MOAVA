@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.moava.group.create.mapper.GroupInviteMapper">
+
+    <select id="findByInviteCode"
+            resultType="com.moava.group.create.dto.GroupInviteResponse">
+
+        SELECT
+            GROUP_ID AS "groupId",
+            TITLE AS "title",
+            PURPOSE AS "purpose",
+            REGION_SIDO AS "regionSido",
+            REGION_SIGUNGU AS "regionSigungu",
+            REGION_DONG AS "regionDong",
+            VISIBILITY AS "visibility"
+        FROM GYE_GROUP
+        WHERE INVITE_CODE = #{inviteCode}
+          AND STATUS NOT IN ('DISSOLVE_PENDING', 'DISSOLVED')
+
+    </select>
+
+    <!-- [L-11] 모임장 전용 초대 메타 조회 (공개/비공개·해산 여부는 서비스에서 판단) -->
+    <select id="findOwnerInviteMeta"
+            resultType="map">
+        SELECT
+            INVITE_CODE AS "inviteCode",
+            VISIBILITY AS "visibility",
+            STATUS AS "status"
+        FROM GYE_GROUP
+        WHERE GROUP_ID = #{groupId}
+        AND OWNER_ID = #{ownerId}
+    </select>
+
+</mapper>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- AI 수령 순서 추천 (MOA-34). 다른 팀 테이블은 읽기(SELECT)만 한다. -->
+<mapper namespace="com.moava.finance.mapper.AiPayoutMapper">
+
+    <select id="selectOwnerId" resultType="java.lang.Long">
+        SELECT OWNER_ID
+          FROM GYE_GROUP
+         WHERE GROUP_ID = #{groupId}
+    </select>
+
+    <select id="selectActiveMemberIds" resultType="java.lang.Long">
+        SELECT MEMBER_ID
+          FROM GYE_MEMBER
+         WHERE GROUP_ID = #{groupId}
+           AND STATUS = 'ACTIVE'
+         ORDER BY JOINED_AT, GYE_MEMBER_ID
+    </select>
+
+    <!-- [L-12] 회원별 최신 RISK_SCORE 연체 확률 (읽기 전용) -->
+    <select id="selectLatestRiskProbabilities" resultType="map">
+        SELECT MEMBER_ID AS "memberId", PROB AS "prob"
+          FROM (SELECT MEMBER_ID, PROB,
+                       ROW_NUMBER() OVER (PARTITION BY MEMBER_ID
+                                          ORDER BY SCORED_AT DESC, RISK_SCORE_ID DESC) AS RN
+                  FROM RISK_SCORE
+                 WHERE PROB IS NOT NULL
+                   AND MEMBER_ID IN
+                   <foreach collection="memberIds" item="id" open="(" separator="," close=")">#{id}</foreach>)
+         WHERE RN = 1
+    </select>
+
+    <!-- [L-12] 회원별 가입 시 매핑된 가상 신용 ID (읽기 전용) -->
+    <select id="selectSynIds" resultType="map">
+        SELECT MEMBER_ID AS "memberId", SYN_ID AS "synId"
+          FROM MEMBER
+         WHERE SYN_ID IS NOT NULL
+           AND MEMBER_ID IN
+           <foreach collection="memberIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+</mapper>

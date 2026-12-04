@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 내가 가입 신청한 모임 (승인 대기 중) 조회·취소 (MOA-105). 취소는 내 PENDING 신청 행만 지운다. -->
+<mapper namespace="com.moava.group.myrequest.mapper.MyJoinRequestMapper">
+
+    <resultMap id="myRequestMap" type="com.moava.group.myrequest.dto.MyJoinRequestResponse">
+        <constructor>
+            <arg column="REQUEST_ID"      javaType="java.lang.Long"/>
+            <arg column="GROUP_ID"        javaType="java.lang.Long"/>
+            <arg column="TITLE"           javaType="java.lang.String"/>
+            <arg column="STATUS"          javaType="java.lang.String"/>
+            <arg column="PURPOSE"         javaType="java.lang.String"/>
+            <arg column="REGION_SIDO"     javaType="java.lang.String"/>
+            <arg column="REGION_SIGUNGU"  javaType="java.lang.String"/>
+            <arg column="REGION_DONG"     javaType="java.lang.String"/>
+            <arg column="AMOUNT"          javaType="java.lang.Long"/>
+            <arg column="MAX_MEMBERS"     javaType="java.lang.Integer"/>
+            <arg column="CURRENT_MEMBERS" javaType="java.lang.Integer"/>
+            <arg column="MONTHS"          javaType="java.lang.Integer"/>
+            <arg column="PAY_DAY"         javaType="java.lang.Integer"/>
+            <arg column="VISIBILITY"      javaType="java.lang.String"/>
+            <arg column="DESCRIPTION"     javaType="java.lang.String"/>
+            <arg column="REQUESTED_AT"    javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 참여 인원은 내 계모임 목록(GroupQueryMapper.findMyOwnedGroups)과 같은 식: 모임장 제외 ACTIVE 회원 + 모임장 1 -->
+    <select id="findMyPendingRequests" resultMap="myRequestMap">
+        SELECT JR.JOIN_REQUEST_ID AS REQUEST_ID,
+               G.GROUP_ID,
+               G.TITLE,
+               G.STATUS,
+               G.PURPOSE,
+               G.REGION_SIDO,
+               G.REGION_SIGUNGU,
+               G.REGION_DONG,
+               G.AMOUNT,
+               G.MAX_MEMBERS,
+               (
+                   SELECT COUNT(DISTINCT GM.MEMBER_ID)
+                     FROM GYE_MEMBER GM
+                    WHERE GM.GROUP_ID = G.GROUP_ID
+                      AND GM.STATUS = 'ACTIVE'
+                      AND GM.MEMBER_ID != G.OWNER_ID
+               ) + 1 AS CURRENT_MEMBERS,
+               G.MONTHS,
+               G.PAY_DAY,
+               G.VISIBILITY,
+               G.DESCRIPTION,
+               TO_CHAR(JR.CREATED_AT, 'YYYY-MM-DD') AS REQUESTED_AT
+          FROM JOIN_REQUEST JR
+          JOIN GYE_GROUP G ON G.GROUP_ID = JR.GROUP_ID
+         WHERE JR.MEMBER_ID = #{memberId}
+           AND JR.STATUS = 'PENDING'
+         ORDER BY JR.CREATED_AT DESC, JR.JOIN_REQUEST_ID DESC
+    </select>
+    <select id="selectMyRequestForUpdate" resultType="map">
+        SELECT GROUP_ID AS "GROUP_ID",
+               STATUS   AS "STATUS"
+          FROM JOIN_REQUEST
+         WHERE JOIN_REQUEST_ID = #{requestId}
+           AND MEMBER_ID = #{memberId}
+           FOR UPDATE
+    </select>
+
+    <delete id="deletePendingRequest">
+        DELETE FROM JOIN_REQUEST
+         WHERE JOIN_REQUEST_ID = #{requestId}
+           AND MEMBER_ID = #{memberId}
+           AND STATUS = 'PENDING'
+    </delete>
+
+    <!-- GroupRulesMapper.insertAuditLog 와 같은 형식 (회원 행위라 ACTOR_ADMIN_ID 는 NULL) -->
+    <insert id="insertAuditLog">
+        INSERT INTO AUDIT_LOG (
+            AUDIT_LOG_ID,
+            GROUP_ID,
+            ACTOR_MEMBER_ID,
+            ACTOR_ADMIN_ID,
+            EVENT_TYPE,
+            DESCRIPTION,
+            CREATED_AT
+        ) VALUES (
+                     SEQ_AUDIT_LOG.NEXTVAL,
+                     #{groupId},
+                     #{actorMemberId},
+                     NULL,
+                     #{eventType},
+                     #{description},
+                     SYSDATE
+                 )
+    </insert>
+</mapper>

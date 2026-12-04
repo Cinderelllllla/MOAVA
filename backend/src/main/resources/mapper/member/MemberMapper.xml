@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.moava.member.mapper.MemberMapper">
+
+    <select id="findByEmail" resultType="com.moava.member.dto.MemberResponse">
+        SELECT MEMBER_ID AS ID, NAME, EMAIL, PHONE_ENC AS PHONE_ENC, REGION_SIDO AS REGION_SIDO, REGION_SIGUNGU AS REGION_SIGUNGU, REGION_DONG AS REGION_DONG, STATUS, BANNED_YN AS BANNED_YN, KEY_VER AS KEY_VER, SIGNUP_TYPE AS SIGNUP_TYPE
+          FROM MEMBER
+         WHERE LOWER(EMAIL) = LOWER(#{email})
+    </select>
+
+    <select id="findPasswordHashByEmail" resultType="string">
+        SELECT PASSWORD_HASH
+          FROM MEMBER
+         WHERE LOWER(EMAIL) = LOWER(#{email})
+         AND STATUS = 'ACTIVE'
+    </select>
+
+    <select id="existsByEmail" resultType="int">
+        SELECT COUNT(*)
+          FROM MEMBER
+         WHERE LOWER(EMAIL) = LOWER(#{email})
+    </select>  
+
+    <select id="findById"
+        parameterType="long"
+        resultType="com.moava.member.dto.MemberResponse">
+
+        SELECT
+            MEMBER_ID AS ID,
+            NAME,
+            EMAIL,
+            PHONE_ENC AS PHONE_ENC,
+            REGION_SIDO AS REGION_SIDO,
+            REGION_SIGUNGU AS REGION_SIGUNGU,
+            REGION_DONG AS REGION_DONG,
+            STATUS,
+            BANNED_YN,
+            KEY_VER,
+            SIGNUP_TYPE AS SIGNUP_TYPE
+        FROM MEMBER
+        WHERE MEMBER_ID = #{memberId}
+
+    </select>
+
+    <!-- 회원 1명 -->
+    <insert id="insertUser">
+        INSERT INTO MEMBER
+            (MEMBER_ID, NAME, EMAIL, PASSWORD_HASH, PHONE_ENC, REGION_SIDO,
+             REGION_SIGUNGU, REGION_DONG, STATUS, BANNED_YN, KEY_VER)
+        VALUES
+            (SEQ_MEMBER.NEXTVAL, #{name}, #{email}, #{passwordHash}, #{phoneEnc}, #{regionSido},
+             #{regionSigungu}, #{regionDong, jdbcType=VARCHAR}, 'ACTIVE', 'N', #{keyVer})
+    </insert>
+
+    <select id="findPasswordHashById" resultType="string">
+        SELECT PASSWORD_HASH
+        FROM MEMBER
+        WHERE MEMBER_ID = #{memberId}
+            AND STATUS = 'ACTIVE'
+    </select>
+
+    <select id="existsByEmailExceptMember" resultType="int">
+        SELECT COUNT(*)
+        FROM MEMBER
+        WHERE LOWER(EMAIL) = LOWER(#{email})
+            AND MEMBER_ID != #{memberId}
+    </select>
+
+    <update id="updateProfile">
+        UPDATE MEMBER
+        SET
+            NAME = #{name},
+            EMAIL = #{email},
+            PHONE_ENC = #{phoneEnc},
+            KEY_VER = #{keyVer},
+            REGION_SIDO = #{regionSido},
+            REGION_SIGUNGU = #{regionSigungu},
+            REGION_DONG = #{regionDong, jdbcType=VARCHAR},
+            UPDATED_AT = SYSDATE
+        WHERE MEMBER_ID = #{memberId}
+            AND STATUS = 'ACTIVE'
+    </update>
+
+    <update id="updatePassword">
+        UPDATE MEMBER
+        SET
+            PASSWORD_HASH = #{passwordHash},
+            UPDATED_AT = SYSDATE
+        WHERE MEMBER_ID = #{memberId}
+            AND STATUS = 'ACTIVE'
+    </update>
+
+    <update id="withdraw">
+        UPDATE MEMBER
+        SET
+            STATUS = 'WITHDRAWN',
+            WITHDRAWN_AT = SYSDATE,
+            PURGE_DUE_AT = SYSDATE + 30,
+            UPDATED_AT = SYSDATE
+        WHERE MEMBER_ID = #{memberId}
+            AND STATUS = 'ACTIVE'
+    </update>
+
+    <select id="countActiveGroupMemberships" resultType="int">
+        SELECT COUNT(*)
+        FROM GYE_MEMBER GM
+        JOIN GYE_GROUP GG
+            ON GG.GROUP_ID = GM.GROUP_ID
+        WHERE GM.MEMBER_ID = #{memberId}
+            AND GM.STATUS = 'ACTIVE'
+            AND GG.STATUS IN ('RECRUITING', 'ACTIVE', 'DISSOLVE_PENDING')
+    </select>
+
+    <select id="countOwnedActiveGroups" resultType="int">
+        SELECT COUNT(*)
+        FROM GYE_GROUP
+        WHERE OWNER_ID = #{memberId}
+            AND STATUS IN ('RECRUITING', 'ACTIVE', 'DISSOLVE_PENDING')
+    </select>
+
+    <!--탈퇴 회원의 대기중인 가입 신청 정리-->
+    <update id="rejectPendingJoinRequests">
+        UPDATE JOIN_REQUEST
+        SET STATUS = 'REJECTED',
+            DECIDED_AT = SYSDATE
+        WHERE MEMBER_ID = #{memberId}
+            AND STATUS = 'PENDING'
+    </update>
+
+    <!--탈퇴 회원의 선택 약관 동의 철회-->
+    <update id="revokeOptionalConsents">
+        UPDATE MEMBER_CONSENT
+        SET AGREED_YN = 'N',
+            REVOKED_AT = SYSDATE
+        WHERE MEMBER_ID = #{memberId}
+            AND AGREED_YN = 'Y'
+            AND TERMS_ID IN (SELECT TERMS_ID
+                            FROM TERMS_POLICY
+                            WHERE REQUIRED_YN = 'N')
+    </update>
+
+    <select id="findExpiredWithdrawnMember" resultType="java.lang.Long">
+        SELECT MEMBER_ID
+        FROM MEMBER
+        WHERE STATUS = 'WITHDRAWN'
+            AND PURGE_DUE_AT IS NOT NULL
+            AND PURGE_DUE_AT &lt;= SYSDATE
+    </select>
+
+    <update id="deleteWithdrawnMember">
+        UPDATE MEMBER
+        SET
+            NAME = '탈퇴회원',
+            EMAIL = NULL,
+            PASSWORD_HASH = NULL,
+            PHONE_ENC = NULL,
+            SYN_ID = NULL,
+            STATUS = 'DELETED',
+            PURGED_AT = SYSDATE,
+            UPDATED_AT = SYSDATE
+        WHERE MEMBER_ID = #{memberId}
+            AND STATUS = 'WITHDRAWN'
+            AND PURGE_DUE_AT &lt;= SYSDATE
+    </update>
+
+        <!-- 소셜 회원가입 -->
+    <insert id="insertSocialUser">
+        INSERT INTO MEMBER (
+            MEMBER_ID,
+            NAME,
+            EMAIL,
+            PASSWORD_HASH,
+            SIGNUP_TYPE,
+            PHONE_ENC,
+            REGION_SIDO,
+            REGION_SIGUNGU,
+            REGION_DONG,
+            STATUS,
+            BANNED_YN,
+            KEY_VER
+        )
+        VALUES (
+            SEQ_MEMBER.NEXTVAL,
+            #{name},
+            #{email},
+            NULL,
+            #{signupType},
+            #{phoneEnc},
+            #{regionSido},
+            #{regionSigungu},
+            #{regionDong, jdbcType=VARCHAR},
+            'ACTIVE',
+            'N',
+            #{keyVer}
+        )
+    </insert>
+
+    <!-- 회원 행 잠금 -->
+    <select id="lockMember" resultType="java.lang.Long">
+        SELECT MEMBER_ID
+        FROM MEMBER
+        WHERE MEMBER_ID = #{memberId}
+        FOR UPDATE
+    </select>
+
+    <!-- 활성 약관 ID 목록 -->
+    <select id="findActiveTermsIds" resultType="java.lang.Long">
+        SELECT TERMS_ID
+        FROM TERMS_POLICY
+        WHERE ACTIVE_YN = 'Y'
+            AND EFFECTIVE_AT &lt;= SYSDATE
+        ORDER BY TERMS_ID
+    </select>
+
+    <!-- 필수 약관 ID 목록 -->
+    <select id="findRequiredTermsIds" resultType="java.lang.Long">
+        SELECT TERMS_ID
+        FROM TERMS_POLICY
+        WHERE ACTIVE_YN = 'Y'
+            AND REQUIRED_YN = 'Y'
+            AND EFFECTIVE_AT &lt;= SYSDATE
+        ORDER BY TERMS_ID
+    </select>
+
+    <!-- 약관 동의 이력 저장 -->
+    <insert id="insertMemberConsent">
+        INSERT INTO MEMBER_CONSENT (
+            MEMBER_CONSENT_ID,
+            MEMBER_ID,
+            TERMS_ID,
+            AGREED_YN,
+            CONSENT_CHANNEL,
+            IP_ADDR_ENC,
+            KEY_VER,
+            AGREED_AT
+        )
+        VALUES (
+            SEQ_MEMBER_CONSENT.NEXTVAL,
+            #{memberId},
+            #{termsId},
+            'Y',
+            'SIGNUP',
+            #{ipAddrEnc, jdbcType=VARCHAR},
+            #{keyVer},
+            SYSDATE
+        )
+    </insert>
+
+    <!-- 가입 회원 가상 신용 ID(SYN_ID) 매핑 -->
+    <update id="updateSynId">
+        UPDATE MEMBER
+        SET SYN_ID = #{synId}
+        WHERE MEMBER_ID = #{memberId}
+            AND SYN_ID IS NULL
+    </update>
+
+    <!-- CREDIT_SNAPSHOT에서 아직 회원에 매핑되지 않은 SYN_ID 1건 조회 -->
+    <select id="findUnusedSynId" resultType="string">
+        SELECT SYN_ID
+        FROM (
+            SELECT c.SYN_ID
+            FROM CREDIT_SNAPSHOT c
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM MEMBER m
+                WHERE m.SYN_ID = c.SYN_ID
+            )
+            ORDER BY DBMS_RANDOM.VALUE
+        )
+        WHERE ROWNUM = 1
+    </select>
+</mapper>

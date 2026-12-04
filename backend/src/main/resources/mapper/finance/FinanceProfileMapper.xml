@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.moava.finance.mapper.FinanceProfileMapper">
+
+    <resultMap id="profileMap" type="com.moava.finance.dto.FinanceProfileRow">
+        <constructor>
+            <arg column="INCOME"       javaType="_long"/>
+            <arg column="FIXED_EXP"    javaType="_long"/>
+            <arg column="VARIABLE_EXP" javaType="_long"/>
+            <arg column="SAVING"       javaType="_long"/>
+            <arg column="RESERVE"      javaType="_long"/>
+            <arg column="GOAL_AMOUNT"  javaType="_long"/>
+            <arg column="CONSENT_YN"   javaType="java.lang.String"/>
+            <arg column="CONSENT_AT"   javaType="java.lang.String"/>
+            <arg column="JOURNEY_STEP" javaType="_int"/>
+            <arg column="UPDATED_AT"   javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="riskScoreMap" type="com.moava.finance.dto.RiskScoreRow">
+        <constructor>
+            <arg column="TIER"        javaType="java.lang.String"/>
+            <arg column="SAFETY_K"    javaType="java.math.BigDecimal"/>
+            <arg column="FALLBACK_YN" javaType="java.lang.String"/>
+            <arg column="SCORED_AT"   javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectProfile" resultMap="profileMap">
+        SELECT INCOME, FIXED_EXP, VARIABLE_EXP, SAVING, RESERVE, GOAL_AMOUNT,
+               CONSENT_YN,
+               TO_CHAR(CONSENT_AT, 'YYYY-MM-DD HH24:MI') AS CONSENT_AT,
+               JOURNEY_STEP,
+               TO_CHAR(UPDATED_AT, 'YYYY-MM-DD HH24:MI') AS UPDATED_AT
+          FROM FINANCE_PROFILE
+         WHERE MEMBER_ID = #{memberId}
+    </select>
+
+    <update id="upsertProfile">
+        MERGE INTO FINANCE_PROFILE t
+        USING (SELECT #{memberId} AS MEMBER_ID FROM DUAL) s
+           ON (t.MEMBER_ID = s.MEMBER_ID)
+         WHEN MATCHED THEN
+              UPDATE SET
+                     t.INCOME = #{income},
+                     t.FIXED_EXP = #{fixedExp},
+                     t.VARIABLE_EXP = #{variableExp},
+                     t.SAVING = #{saving},
+                     t.RESERVE = #{reserve},
+                     t.GOAL_AMOUNT = #{goalAmount},
+                     t.CONSENT_YN = #{consentYn},
+                     t.CONSENT_AT = CASE WHEN #{consentYn} = 'Y' THEN NVL(t.CONSENT_AT, SYSDATE) ELSE NULL END,
+                     t.JOURNEY_STEP = #{journeyStep},
+                     t.UPDATED_AT = SYSDATE
+         WHEN NOT MATCHED THEN
+              INSERT (MEMBER_ID, INCOME, FIXED_EXP, VARIABLE_EXP, SAVING, RESERVE, GOAL_AMOUNT,
+                      CONSENT_YN, CONSENT_AT, JOURNEY_STEP, UPDATED_AT)
+              VALUES (#{memberId}, #{income}, #{fixedExp}, #{variableExp}, #{saving}, #{reserve}, #{goalAmount},
+                      #{consentYn}, CASE WHEN #{consentYn} = 'Y' THEN SYSDATE ELSE NULL END, #{journeyStep}, SYSDATE)
+    </update>
+
+    <update id="updateJourneyStep">
+        UPDATE FINANCE_PROFILE
+           SET JOURNEY_STEP = #{journeyStep},
+               UPDATED_AT = SYSDATE
+         WHERE MEMBER_ID = #{memberId}
+    </update>
+
+    <select id="selectLatestRiskScore" resultMap="riskScoreMap">
+        SELECT TIER, SAFETY_K, FALLBACK_YN,
+               TO_CHAR(SCORED_AT, 'YYYY-MM-DD HH24:MI') AS SCORED_AT
+          FROM RISK_SCORE
+         WHERE MEMBER_ID = #{memberId}
+         ORDER BY SCORED_AT DESC, RISK_SCORE_ID DESC
+         FETCH FIRST 1 ROWS ONLY
+    </select>
+
+    <insert id="insertRiskScore">
+        INSERT INTO RISK_SCORE (RISK_SCORE_ID, MEMBER_ID, PROB, TIER, SAFETY_K, FALLBACK_YN, SCORED_AT)
+        VALUES (SEQ_RISK_SCORE.NEXTVAL, #{memberId}, #{prob}, #{tier}, #{safetyK}, #{fallbackYn}, SYSDATE)
+    </insert>
+
+    <!-- F09 ML 장애 대체값(PREVIOUS): 최신 1건의 PROB·TIER·SAFETY_K 를 그대로 복사, FALLBACK_YN='Y'.
+         확률을 자바로 꺼내지 않고 DB 안에서 복사한다. 기록이 없으면 0건 INSERT.
+         (NEXTVAL 과 ORDER BY 를 한 쿼리에 같이 쓰면 ORA-02287 이라 최신 행은 KEEP(DENSE_RANK LAST) 로 고른다) -->
+    <insert id="insertRiskScoreCopyOfLatest">
+        INSERT INTO RISK_SCORE (RISK_SCORE_ID, MEMBER_ID, PROB, TIER, SAFETY_K, FALLBACK_YN, SCORED_AT)
+        SELECT SEQ_RISK_SCORE.NEXTVAL, MEMBER_ID, PROB, TIER, SAFETY_K, 'Y', SYSDATE
+          FROM RISK_SCORE
+         WHERE RISK_SCORE_ID = (
+                SELECT MAX(RISK_SCORE_ID) KEEP (DENSE_RANK LAST ORDER BY SCORED_AT, RISK_SCORE_ID)
+                  FROM RISK_SCORE
+                 WHERE MEMBER_ID = #{memberId}
+               )
+    </insert>
+
+    <select id="countMemberConsents" resultType="int">
+        SELECT COUNT(*)
+          FROM MEMBER_CONSENT
+         WHERE MEMBER_ID = #{memberId}
+    </select>
+
+    <select id="countAgreedCreditAiConsent" resultType="int">
+        SELECT COUNT(*)
+          FROM MEMBER_CONSENT mc
+          JOIN TERMS_POLICY tp
+            ON tp.TERMS_ID = mc.TERMS_ID
+         WHERE mc.MEMBER_ID = #{memberId}
+           AND tp.TERMS_CODE = 'CREDIT_AI_PROFI'
+           AND mc.AGREED_YN = 'Y'
+    </select>
+</mapper>
