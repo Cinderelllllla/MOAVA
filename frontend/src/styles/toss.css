@@ -1352,3 +1352,8 @@ html{scrollbar-gutter:stable}
 html{scroll-padding-top:88px}
 :root[data-theme] .app-topnav>.content{padding-top:28px}
 @media(max-width:760px){:root[data-theme] .app-topnav>.content{padding-top:20px}}
+/* 좁은 화면(760px 이하): 하위 탭이 옆으로 넘쳐 "계모임 시…"처럼 잘리지 않게, 숨은 가로 스크롤 대신 줄을 바꿔 모두 보이게 (MOA-105, UI-02) */
+@media(max-width:760px){
+  :root[data-theme] .group-tabs-list{flex-wrap:wrap;overflow-x:visible;row-gap:0;width:100%}
+  :root[data-theme] .group-tab{height:44px;padding:0 10px;font-size:14px}
+}
