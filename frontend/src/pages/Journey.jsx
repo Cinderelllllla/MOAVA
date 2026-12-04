@@ -33,12 +33,14 @@ export function kosisPeriodText(baseYm) {
   if (month >= 1 && month <= 11) return `${year}년 ${month}월 기준`;
   return '';
 }
-/** 내 월지출과 같은 소득 분위 평균 가계지출 비교 한 줄. 비교할 수 없으면 아무것도 그리지 않는다(오류 문구 없음) */
+/** 내 월지출과 같은 소득 분위 평균 소비지출 비교 한 줄. 위 안내(평균 소비지출 · 비소비지출)와 같은 기준이 되도록
+ *  비소비지출(세금·보험료 등)을 합친 가계지출(total)이 아니라 소비지출(consumption)과 비교한다.
+ *  비교할 수 없으면 아무것도 그리지 않는다(오류 문구 없음) */
 function SpendingCompare({ hint, myExpense }) {
-  const avg = Number(hint?.total), mine = Number(myExpense);
+  const avg = Number(hint?.consumption), mine = Number(myExpense);
   if (!hint || !Number.isFinite(avg) || avg <= 0 || !Number.isFinite(mine) || mine <= 0) return null;
   const diff = mine - avg;
-  const base = `비슷한 소득대(${hint.decile}분위) 평균 지출 ${manwonText(avg)}`;
+  const base = `비슷한 소득대(${hint.decile}분위) 평균 소비지출 ${manwonText(avg)}`;
   const text = Math.abs(diff) <= avg * 0.05 ? `${base}과 비슷해요.`
     : diff < 0 ? `${base}보다 ${manwonText(-diff)} 적게 쓰고 있어요.`
       : `${base}보다 ${manwonText(diff)} 더 쓰고 있어요.`;

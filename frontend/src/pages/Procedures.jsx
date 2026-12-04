@@ -382,7 +382,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
           return (
             <div className="list-item" key={rid}>
               <div className="item-head">
-                <b>{r.memberName || `회원 #${r.memberId}`} · {r.roundNo}회차</b>
+                <b>{r.memberName || '이름 미확인 회원'} · {r.roundNo}회차</b>
                 <span className={`pill ${r.status === 'CONFIRMED' ? 'status-confirmed' : r.status === 'REJECTED' ? 'status-rejected' : ''}`}>{r.statusLabel || r.status}</span>
               </div>
               <p className="muted mini">
@@ -454,7 +454,7 @@ function OrderTab({ groupId, selectedGroup, isOwner, myMemberId, payouts, onChan
 
       {confirmedList.length > 0 && (
         <p className="info" style={{ marginTop: 14 }}>
-          확정 순서: {confirmedList.map(o => `${o.memberName || `회원 #${o.memberId}`} ${o.roundNo}회차`).join(', ')}
+          확정 순서: {confirmedList.map(o => `${o.memberName || '이름 미확인 회원'} ${o.roundNo}회차`).join(', ')}
         </p>
       )}
     </Card>
@@ -647,7 +647,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
           return (
             <div className="list-item" key={wid}>
               <div className="item-head">
-                <b>{w.memberName || `회원 #${w.memberId}`}의 탈퇴 · 정산 (#{wid})</b>
+                <b>{w.memberName || '이름 미확인 회원'}의 탈퇴 · 정산</b>
                 <span className="pill">
                   {w.statusLabel || w.status}
                   {(w.special || w.specialYn === 'Y') && ' · 특별 정산'}
@@ -749,7 +749,7 @@ function WithdrawTab({ groupId, isOwner, myMemberId, myPayoutReceived = false, w
                           <tbody>
                             {tState.items.map(t => (
                               <tr key={t.memberId}>
-                                <td>{t.memberName || `회원 #${t.memberId}`}</td>
+                                <td>{t.memberName || '이름 미확인 회원'}</td>
                                 <td>{t.memberStatus || '-'}</td>
                                 <td><span className="pill">{CONSENT_STATUS_LABELS[t.status] || t.status}</span></td>
                                 <td className="muted mini">{formatDateTime(t.exemptedAt || t.respondedAt)}</td>
@@ -805,7 +805,7 @@ function DissolveTab({ groupId, isOwner, dissolution, onChanged }) {
         <div className="info">
           <b>신청 사유:</b> {dissolution.reason}
           <br />
-          신청자: {dissolution.leaderName || `회원 #${dissolution.requestedBy}`} · 신청일: {dissolution.requestedAt || '-'}
+          신청자: {dissolution.leaderName || '이름 미확인 회원'} · 신청일: {dissolution.requestedAt || '-'}
           {dissolution.approvedAt && <> · 승인일: {dissolution.approvedAt}</>}
           <br />
           참여 회원 {dissolution.memberCount ?? 0}명 · 미처리 증빙 {dissolution.unconfirmedProofCount ?? 0}건 · 진행 중 탈퇴 {dissolution.activeWithdrawalCount ?? 0}건
@@ -1076,7 +1076,7 @@ export function WarningCard({ groupId, leader, dissolved }) {
                       return (
                           <div className="list-item" key={m.memberId}>
                             <div className="item-head">
-                              <b>{m.memberName || `회원 #${m.memberId}`}</b>
+                              <b>{m.memberName || '이름 미확인 회원'}</b>
                               <span className="actions">
                         <span className={`pill ${reviewable ? 'danger' : count === 1 ? 'warn' : ''}`}>경고 {count}/2회</span>
                                 {reviewable && <span className="pill danger">강제 탈퇴 검토 대상</span>}

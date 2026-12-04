@@ -460,33 +460,80 @@ export function monthlyCsvTemplate() {
   const lines = [CSV_HEADER, ...recentMonths().map(m => `${m.yearMonth.slice(0, 4)}-${m.yearMonth.slice(4)},,`)];
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }
+/** CSV 파일 → 글자. 메모장·엑셀 어느 쪽으로 저장해도 읽히게 UTF-8 로 먼저 읽고, 깨지면 EUC-KR(CP949)로 다시 읽는다 */
+export async function readCsvFileText(file) {
+  const bytes = await file.arrayBuffer();
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    try { return new TextDecoder('euc-kr').decode(bytes); }
+    catch { return new TextDecoder('utf-8').decode(bytes); }
+  }
+}
+const CSV_BOM = String.fromCharCode(0xfeff);
+/** 쉼표로 칸 나누기. 큰따옴표로 감싼 칸 안의 쉼표("1,000")와 "" (따옴표 두 개 = 따옴표 한 개)는 칸을 나누지 않는다 */
+function splitCsvLine(line) {
+  const cells = [];
+  let cur = '', quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i += 1; }
+      else if (ch === '"') quoted = false;
+      else cur += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { cells.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  cells.push(cur);
+  return cells.map(c => c.trim().replace(/^"(.*)"$/, '$1').trim());
+}
+/** 금액 칸 → 만 원 숫자. '1,000'·'300만'·'300만원'·'300 만 원' 허용. '원' 단위(예: 3000000원)는 만 원과 헷갈려 따로 알린다 */
+function parseManwon(cell) {
+  const s = String(cell ?? '').replace(/\s/g, '').replace(/,/g, '');
+  if (s === '') return { empty: true };
+  const m = /^(-?\d+(?:\.\d+)?)(만원|만)?$/.exec(s);
+  if (m) return { value: Number(m[1]) };
+  if (/^-?\d+(?:\.\d+)?원$/.test(s)) return { error: 'won' };
+  return { error: 'nan' };
+}
+/** 화면 안내용 허용 형식 */
+export const CSV_FORMAT_HINT = '연월 예: 2026-03 · 2026.3 · 2026/03 · 202603, 금액은 만 원 단위 숫자 (예: 300 또는 300만)';
 /** CSV 글자 → { rows:[{ yearMonth, income, expense }], errors:['3번째 줄: …'] }. 금액은 만 원 */
 export function parseMonthlyCsv(text) {
   const rows = [], errors = [];
   const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
+  let seenContent = false;   // 제목줄은 내용이 있는 첫 줄만 (앞에 빈 줄이 있어도 된다)
+  const ymError = n => `${n}번째 줄: 연월을 알 수 없어요 (예: 2026-03, 2026.3, 202603)`;
   lines.forEach((raw, i) => {
-    const line = raw.trim();
-    if (!line) return;
-    const cells = line.split(',').map(c => c.trim().replace(/^"(.*)"$/, '$1').trim());
+    const line = raw.split(CSV_BOM).join('').trim();
+    if (!line || /^,*$/.test(line)) return;   // 빈 줄 · 쉼표만 있는 줄 건너뜀
+    const first = !seenContent;
+    seenContent = true;
+    const cells = splitCsvLine(line);
     const n = i + 1;
-    const m = /^(\d{4})[-./]?(\d{1,2})$/.exec(cells[0] || '');
+    const m = /^(\d{4})\s*[-./년]?\s*(\d{1,2})\s*월?$/.exec(cells[0] || '');
     if (!m) {
-      if (i === 0) return;   // 첫 줄 제목
-      errors.push(`${n}번째 줄: 연월을 알 수 없어요 (예: 2026-01)`);
+      if (first) return;   // 첫 내용 줄은 제목줄 (글자가 깨져 있어도 건너뜀)
+      errors.push(ymError(n));
       return;
     }
     const month = Number(m[2]);
-    if (month < 1 || month > 12) { errors.push(`${n}번째 줄: 연월을 알 수 없어요 (예: 2026-01)`); return; }
+    if (month < 1 || month > 12) { errors.push(ymError(n)); return; }
     const ym = ymOf(m[1], month);
     if (!isRecentMonth(ym)) { errors.push(`${n}번째 줄: 최근 12개월이 아니에요 (${yearMonthLabel(ym)})`); return; }
-    if ((cells[1] ?? '') === '' && (cells[2] ?? '') === '') return;   // 빈 양식 줄은 조용히 건너뜀
-    const income = Number((cells[1] ?? '').replace(/\s/g, '')), expense = Number((cells[2] ?? '').replace(/\s/g, ''));
-    if (cells[1] === '' || cells[2] === '' || !Number.isFinite(income) || !Number.isFinite(expense)) {
-      errors.push(`${n}번째 줄: 수입·지출을 숫자로 적어 주세요`);
+    const inc = parseManwon(cells[1]), exp = parseManwon(cells[2]);
+    if (inc.empty && exp.empty) return;   // 빈 양식 줄은 조용히 건너뜀
+    if (inc.error === 'won' || exp.error === 'won') {
+      errors.push(`${n}번째 줄: 금액은 만 원 단위로 적어 주세요 (예: 300만 원이면 300)`);
       return;
     }
-    if (income < 0 || expense < 0) { errors.push(`${n}번째 줄: 음수는 넣을 수 없어요`); return; }
-    rows.push({ yearMonth: ym, income, expense });
+    if (inc.empty || exp.empty || inc.error || exp.error || !Number.isFinite(inc.value) || !Number.isFinite(exp.value)) {
+      errors.push(`${n}번째 줄: 수입·지출을 숫자로 적어 주세요 (예: 300 또는 300만)`);
+      return;
+    }
+    if (inc.value < 0 || exp.value < 0) { errors.push(`${n}번째 줄: 음수는 넣을 수 없어요`); return; }
+    rows.push({ yearMonth: ym, income: inc.value, expense: exp.value });
   });
   return { rows, errors };
 }

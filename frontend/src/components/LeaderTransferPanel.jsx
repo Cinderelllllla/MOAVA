@@ -142,7 +142,7 @@ export default function LeaderTransferPanel({ groupId }) {
         String(result?.groupId) !== String(groupId)
       ) {
         throw new Error(
-          '처리 결과 모임 ID가 일치하지 않습니다.'
+          '처리 결과의 모임 정보가 일치하지 않습니다.'
         );
       }
 
@@ -348,13 +348,13 @@ export default function LeaderTransferPanel({ groupId }) {
         <div style={{ marginTop: 12 }}>
 
           <h4>
-            승계 신청 #{data.transferId}
+            진행 중인 승계 신청
           </h4>
 
           <p>
-            현재 모임장 {data.fromMemberName || `회원 #${data.fromMemberId}`}
+            현재 모임장 {data.fromMemberName || '이름 미확인 회원'}
             {' → '}
-            대상 회원 {data.toMemberName || `회원 #${data.toMemberId}`}
+            대상 회원 {data.toMemberName || '이름 미확인 회원'}
           </p>
 
           <p>

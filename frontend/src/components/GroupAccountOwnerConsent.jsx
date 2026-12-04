@@ -142,7 +142,7 @@ export default function GroupAccountOwnerConsent({
     setLoading(true);
 
     if (!isValidId(groupId) || !isValidId(accountId)) {
-      setError('올바른 모임 및 신청 ID가 필요해요.');
+      setError('모임 또는 신청 정보를 확인할 수 없어요. 새로고침해 주세요.');
       setLoading(false);
       return;
     }
@@ -360,11 +360,7 @@ export default function GroupAccountOwnerConsent({
           <div
             className="group-info-rows account-change-compact-rows"
           >
-            <div>
-              <span>변경 신청 ID</span>
-              <strong>{info.gyeAccountId}</strong>
-            </div>
-
+            {/* DB 번호(gyeAccountId)는 화면에 보이지 않는다 — 내부 조회·제출에만 쓴다 */}
             <div>
               <span>변경할 은행</span>
               <strong>{info.bankName}</strong>

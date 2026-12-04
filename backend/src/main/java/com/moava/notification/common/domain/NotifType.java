@@ -47,7 +47,7 @@ public enum NotifType {
     // ── 유저(모임장) ──────────────────────────────────────────
     JOIN_REQUEST(Receiver.LEADER, "새 가입 신청이 있어요", "{member}님이 {group} 가입을 신청했어요. 7일 안에 처리하지 않으면 자동 만료돼요.", "/operations?groupId={groupId}&tab=joinRequests", false),
     /** 같은 모임 하루 1건 */
-    PROOF_PENDING(Receiver.LEADER, "확인할 납입 증빙이 있어요", "{group}에 새 납입 증빙이 올라왔어요. 증빙 화면에서 확인해 주세요.", "/evidence?groupId={groupId}", false),
+    PROOF_PENDING(Receiver.LEADER, "확인할 납입 증빙이 있어요", "{group}에 새 납입 증빙이 올라왔어요. 모임 상세의 납입 카드에서 확인해 주세요.", "/operations?groupId={groupId}&section=proofs", false),
     /** stage: 신청 / 수정 */
     ORDER_REQUEST(Receiver.LEADER, "수령 순서 신청이 왔어요", "{member}님이 {group} {round}회차 수령을 {stage}했어요. 검토 후 동의 요청을 보내 주세요.", "/procedures?groupId={groupId}", false),
     /** 관리자가 계좌 소유 확인을 마침 → 모임장 */

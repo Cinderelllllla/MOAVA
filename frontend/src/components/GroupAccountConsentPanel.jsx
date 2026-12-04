@@ -541,9 +541,8 @@ function GroupAccountConsentContent({ groupId, onActiveChange }) {
         className="muted mini"
         style={{ marginTop: 16 }}
       >
-        회원 전원 동의 및 신규 계좌 인증이 완료돼도
-        실제 계좌 변경과 잔액 이전은 별도의
-        안전성 검증 후 진행됩니다.
+        전원 동의 후 모임장이 최종 확정하면 모임 계좌가 바뀌고
+        모의 잔액이 새 계좌로 옮겨져요.
       </p>
     </div>
   );

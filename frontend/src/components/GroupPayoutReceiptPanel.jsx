@@ -65,7 +65,7 @@ export default function GroupPayoutReceiptPanel({ groupId, onMarked }) {
     if (!state.data?.leader || !state.data?.orderConfirmed || processingId !== null) {
       return;
     }
-    const label = member.memberName || `회원 #${member.memberId}`;
+    const label = member.memberName || '이름 미확인 회원';
     const roundText = member.confirmedRoundNo ? ` (${member.confirmedRoundNo}회차)` : '';
     const confirmed = await askConfirm(
       `${label}${roundText}님의 곗돈 수령 완료를 표시할까요?\n\n` +
@@ -109,7 +109,7 @@ export default function GroupPayoutReceiptPanel({ groupId, onMarked }) {
     const p = transfer?.preview;
     if (!p || !transfer.toFin || processingId !== null) return;
     const acc = (p.recipientAccounts || []).find(a => a.fintechUseNum === transfer.toFin);
-    const label = member.memberName || `회원 #${member.memberId}`;
+    const label = member.memberName || '이름 미확인 회원';
     const confirmed = await askConfirm(
       `${label}님에게 곗돈 ${Number(p.amount).toLocaleString('ko-KR')}원을 지급할까요?\n\n` +
         `받는 계좌: ${acc ? `${acc.bankName} ${acc.accountMasked}` : '-'}\n` +
@@ -193,7 +193,7 @@ export default function GroupPayoutReceiptPanel({ groupId, onMarked }) {
               <div className="list-item item-head">
                 <div>
                   <b>
-                    {member.memberName || `회원 #${member.memberId}`}
+                    {member.memberName || '이름 미확인 회원'}
                     {member.self && ' (나)'}
                   </b>
                   <p className="muted mini" style={{ marginTop: 4 }}>

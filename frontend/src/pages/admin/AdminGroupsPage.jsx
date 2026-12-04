@@ -513,7 +513,7 @@ export default function AdminGroupsPage() {
                   checked={filter.adminOnly}
                   onChange={e => handleAdminOnlyChange(e.target.checked)}
                 />
-                <span>관리자 조치만 보기 (ACTOR_ADMIN_ID IS NOT NULL)</span>
+                <span>관리자 조치만 보기</span>
               </label>
             </div>
           </div>

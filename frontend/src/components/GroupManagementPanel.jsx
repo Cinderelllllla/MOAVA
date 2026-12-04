@@ -150,7 +150,7 @@ function GroupManagement({ g, onReload }) {
       !Number.isSafeInteger(Number(groupId)) ||
       Number(groupId) <= 0
     ) {
-      toast('올바르지 않은 모임 ID예요.');
+      toast('모임 정보를 확인할 수 없어요.');
       return;
     }
 
@@ -383,7 +383,7 @@ function GroupManagement({ g, onReload }) {
 
     const displayName =
       request.memberName ||
-      `회원 #${request.memberId}`;
+      '이름 미확인 회원';
 
     if (!await askConfirm(
       `${displayName}님의 가입 신청을 ${actionLabel}하시겠어요?`
@@ -747,14 +747,10 @@ function GroupManagement({ g, onReload }) {
                 <div>
                   <strong>
                     {member.memberName ||
-                      `회원 #${member.memberId}`}
+                      '이름 미확인 회원'}
                   </strong>
 
                   <p className="muted mini">
-                    회원 ID: {member.memberId}
-
-                    {' · '}
-
                     가입일: {member.joinedAt
                       ? member.joinedAt
                           .replace('T', ' ')
@@ -839,7 +835,7 @@ function GroupManagement({ g, onReload }) {
                     <div className="item-head">
                       <strong>
                         {request.memberName ||
-                          `회원 #${request.memberId}`}
+                          '이름 미확인 회원'}
                       </strong>
 
                       <span className="pill">
