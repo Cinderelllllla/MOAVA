@@ -456,13 +456,29 @@ export async function removeMonth(yearMonth) {
    형식: 연월,수입(만원),지출(만원)   예) 2026-01,300,200   (연월은 2026-01 · 202601 · 2026.01 허용, 첫 줄 제목은 있어도 됨) */
 const CSV_HEADER = '연월,수입(만원),지출(만원)';
 /** 최근 12개월이 채워진 빈 양식 (엑셀에서 한글이 깨지지 않게 BOM 포함) */
+/** 메모장으로 열어도 무엇을 적을지 보이게 맨 위에 안내 줄을 둔다. '#' 으로 시작하는 줄은 불러올 때 읽지 않는다 */
+const CSV_GUIDE = [
+  '# [모아바 월별 수입·지출 양식] 단위: 만 원',
+  '# 각 달 뒤 쉼표 다음에 수입과 지출을 숫자로 적어 주세요. 예) 2026-01,300,200 (수입 300만 원 · 지출 200만 원)',
+  '# 금액에 쉼표(1,000)나 "원"을 붙이지 마세요. 적지 않은 달은 저장되지 않아요.',
+  '# 다 적었으면 그대로 저장(Ctrl+S)한 뒤 모아바에서 [CSV 불러오기]를 누르세요. #으로 시작하는 줄은 읽지 않아요.',
+];
 export function monthlyCsvTemplate() {
-  const lines = [CSV_HEADER, ...recentMonths().map(m => `${m.yearMonth.slice(0, 4)}-${m.yearMonth.slice(4)},,`)];
+  const example = recentMonths()[0].yearMonth;
+  const guide = CSV_GUIDE.map(line => line.replace('2026-01', `${example.slice(0, 4)}-${example.slice(4)}`));
+  const lines = [...guide, CSV_HEADER, ...recentMonths().map(m => `${m.yearMonth.slice(0, 4)}-${m.yearMonth.slice(4)},,`)];
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }
-/** CSV 파일 → 글자. 메모장·엑셀 어느 쪽으로 저장해도 읽히게 UTF-8 로 먼저 읽고, 깨지면 EUC-KR(CP949)로 다시 읽는다 */
+/** CSV 파일 → 글자. 메모장·엑셀 어느 쪽으로 저장해도 읽히게 UTF-8 로 먼저 읽고, 깨지면 EUC-KR(CP949)로 다시 읽는다.
+    메모장 '유니코드' · 엑셀 '유니코드 텍스트' 저장(UTF-16, 파일 맨 앞 FF FE / FE FF)도 읽는다 */
 export async function readCsvFileText(file) {
   const bytes = await file.arrayBuffer();
+  return decodeCsvBytes(bytes);
+}
+export function decodeCsvBytes(bytes) {
+  const head = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength));
+  if (head[0] === 0xff && head[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+  if (head[0] === 0xfe && head[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
@@ -471,8 +487,10 @@ export async function readCsvFileText(file) {
   }
 }
 const CSV_BOM = String.fromCharCode(0xfeff);
-/** 쉼표로 칸 나누기. 큰따옴표로 감싼 칸 안의 쉼표("1,000")와 "" (따옴표 두 개 = 따옴표 한 개)는 칸을 나누지 않는다 */
+/** 쉼표로 칸 나누기. 큰따옴표로 감싼 칸 안의 쉼표("1,000")와 "" (따옴표 두 개 = 따옴표 한 개)는 칸을 나누지 않는다.
+    쉼표가 없고 탭이 있으면(엑셀 '유니코드 텍스트'·탭으로 띄운 경우) 탭으로 나눈다 */
 function splitCsvLine(line) {
+  const sep = !line.includes(',') && line.includes('	') ? '	' : ',';
   const cells = [];
   let cur = '', quoted = false;
   for (let i = 0; i < line.length; i += 1) {
@@ -482,7 +500,7 @@ function splitCsvLine(line) {
       else if (ch === '"') quoted = false;
       else cur += ch;
     } else if (ch === '"') quoted = true;
-    else if (ch === ',') { cells.push(cur); cur = ''; }
+    else if (ch === sep) { cells.push(cur); cur = ''; }
     else cur += ch;
   }
   cells.push(cur);
@@ -497,6 +515,19 @@ function parseManwon(cell) {
   if (/^-?\d+(?:\.\d+)?원$/.test(s)) return { error: 'won' };
   return { error: 'nan' };
 }
+const MONTH_EN = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+/** 연월 칸 → { year, month } | null.
+    2026-03 · 2026.3 · 2026/03 · 2026. 3. · 2026년 3월 · 202603 · 엑셀이 날짜로 바꾼 2026-03-01 · Mar-26 · 26-Mar */
+function parseYearMonthCell(cell) {
+  const s = String(cell ?? '').trim();
+  let m = /^(\d{4})\s*[-./년]?\s*(\d{1,2})\s*[.월]?(?:\s*[-./]?\s*\d{1,2}\s*[.일]?)?$/.exec(s);
+  if (m) return { year: m[1], month: Number(m[2]) };
+  m = /^([A-Za-z]{3})[-\s/]?(\d{2}|\d{4})$/.exec(s) || null;
+  if (m && MONTH_EN[m[1].toLowerCase()]) return { year: m[2].length === 2 ? `20${m[2]}` : m[2], month: MONTH_EN[m[1].toLowerCase()] };
+  m = /^(\d{2})[-\s/]?([A-Za-z]{3})$/.exec(s);
+  if (m && MONTH_EN[m[2].toLowerCase()]) return { year: `20${m[1]}`, month: MONTH_EN[m[2].toLowerCase()] };
+  return null;
+}
 /** 화면 안내용 허용 형식 */
 export const CSV_FORMAT_HINT = '연월 예: 2026-03 · 2026.3 · 2026/03 · 202603, 금액은 만 원 단위 숫자 (예: 300 또는 300만)';
 /** CSV 글자 → { rows:[{ yearMonth, income, expense }], errors:['3번째 줄: …'] }. 금액은 만 원 */
@@ -508,19 +539,25 @@ export function parseMonthlyCsv(text) {
   lines.forEach((raw, i) => {
     const line = raw.split(CSV_BOM).join('').trim();
     if (!line || /^,*$/.test(line)) return;   // 빈 줄 · 쉼표만 있는 줄 건너뜀
+    if (/^"?\s*#/.test(line)) return;          // 양식 안내 줄 (엑셀이 따옴표로 감싸 저장해도 건너뜀)
     const first = !seenContent;
     seenContent = true;
     const cells = splitCsvLine(line);
     const n = i + 1;
-    const m = /^(\d{4})\s*[-./년]?\s*(\d{1,2})\s*월?$/.exec(cells[0] || '');
-    if (!m) {
+    const ymCell = parseYearMonthCell(cells[0]);
+    if (!ymCell) {
       if (first) return;   // 첫 내용 줄은 제목줄 (글자가 깨져 있어도 건너뜀)
       errors.push(ymError(n));
       return;
     }
-    const month = Number(m[2]);
+    const month = ymCell.month;
     if (month < 1 || month > 12) { errors.push(ymError(n)); return; }
-    const ym = ymOf(m[1], month);
+    // 따옴표 없이 1,000 처럼 쓰면 쉼표에서 칸이 더 나뉜다 → 엉뚱한 값으로 저장하지 않고 알려 준다 (끝에 붙은 빈 칸은 괜찮음)
+    if (cells.slice(3).some(c => c !== '')) {
+      errors.push(`${n}번째 줄: 칸이 3개보다 많아요. 금액에 쉼표(1,000)를 넣었다면 쉼표 없이 1000 으로 적어 주세요`);
+      return;
+    }
+    const ym = ymOf(ymCell.year, month);
     if (!isRecentMonth(ym)) { errors.push(`${n}번째 줄: 최근 12개월이 아니에요 (${yearMonthLabel(ym)})`); return; }
     const inc = parseManwon(cells[1]), exp = parseManwon(cells[2]);
     if (inc.empty && exp.empty) return;   // 빈 양식 줄은 조용히 건너뜀
