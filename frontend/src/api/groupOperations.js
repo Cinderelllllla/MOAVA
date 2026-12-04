@@ -10,6 +10,8 @@ export const AUDIT_EVENT_LABELS = {
   JOIN_APPROVE: '가입 승인',
   JOIN_REJECT: '가입 거절',
   JOIN_EXPIRE: '가입 신청 만료',
+  RECRUIT_LEAVE: '모집 중 나가기',
+  RECRUIT_CANCEL: '모집 취소',
   JOIN_CODE_VERIFY: '인증코드 확인',
   JOIN_CODE_LOCK: '인증코드 잠금',
   JOIN_CODE_REISSUE: '인증코드 재발급',
